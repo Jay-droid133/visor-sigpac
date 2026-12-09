@@ -404,10 +404,13 @@ async function copiar(txt) {
   catch (e) { toast('No se ha podido copiar. Coordenadas: ' + txt, 'warn', 15000); }
 }
 // Google Maps con una chincheta en el punto (en Android abre la app de Maps; desde ahí, «Cómo llegar»)
-function urlMaps(lat, lon) { return `https://www.google.com/maps/search/?api=1&query=${lat.toFixed(6)},${lon.toFixed(6)}`; }
-function abrirMaps(lat, lon) {
-  const w = window.open(urlMaps(lat, lon), '_blank'); // sin «noopener»: con él window.open siempre devuelve null
-  if (w) w.opener = null; else location.href = urlMaps(lat, lon); // ventana bloqueada: se va a Maps en esta misma pestaña
+function urlMaps(lat, lon, ruta) {
+  const c = `${lat.toFixed(6)},${lon.toFixed(6)}`;
+  return ruta ? `https://www.google.com/maps/dir/?api=1&destination=${c}` : `https://www.google.com/maps/search/?api=1&query=${c}`;
+}
+function abrirMaps(lat, lon, ruta) {
+  const url = urlMaps(lat, lon, ruta), w = window.open(url, '_blank'); // sin «noopener»: con él window.open siempre devuelve null
+  if (w) w.opener = null; else location.href = url; // ventana bloqueada: se va a Maps en esta misma pestaña
 }
 const nombreArchivo = s => (String(s || 'base').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w\-]+/g, '_').replace(/^_+|_+$/g, '') || 'base');
 const sello = () => { const d = new Date(); return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); };
@@ -822,35 +825,47 @@ if (HAY_MAPA) {
   gestoMaps();
 }
 
-/* Pulsación larga (móvil) o botón derecho (ordenador) en el mapa: abre ese punto en Google Maps.
-   En el móvil se abre al SOLTAR el dedo: Chrome solo deja abrir otra ventana tras levantarlo. */
-let ultimaLarga = 0;
+/* Pulsación larga (móvil) o botón derecho (ordenador) en el mapa: menú contextual del punto
+   (Google Maps, cómo llegar, copiar UTM, recinto SIGPAC). Google Maps se abre al tocar una opción
+   del menú: así Chrome en Android no lo bloquea, porque es un toque normal. */
+let ultimaLarga = 0, menuCtx = null;
 const trasPulsacionLarga = () => Date.now() - ultimaLarga < 800; // el toque que acompaña al gesto no abre el popup
 function gestoMaps() {
   const el = map.getContainer(), fuera = e => e.target.closest && e.target.closest('.leaflet-control, .leaflet-popup');
-  let t = null, id = null, x0 = 0, y0 = 0, larga = false, aviso = null;
-  const cancelar = () => { clearTimeout(t); t = null; id = null; larga = false; if (aviso) { aviso.parentNode && aviso.parentNode.remove(); aviso = null; } };
+  let t = null, id = null, x0 = 0, y0 = 0, larga = false;
+  const cancelar = () => { clearTimeout(t); t = null; id = null; larga = false; };
   el.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse' || fuera(e)) return;
     if (id !== null) { cancelar(); return; } // segundo dedo: es un pellizco
     id = e.pointerId; x0 = e.clientX; y0 = e.clientY;
-    t = setTimeout(() => { t = null; larga = true; if (navigator.vibrate) navigator.vibrate(40); aviso = toast('Suelte para abrir este punto en Google Maps', '', 4000); }, 550);
+    t = setTimeout(() => {
+      t = null; if (marcando) return;
+      larga = true; ultimaLarga = Date.now(); if (navigator.vibrate) navigator.vibrate(40);
+      abrirMenuCtx(map.mouseEventToLatLng({ clientX: x0, clientY: y0 }));
+    }, 550);
   });
-  el.addEventListener('pointermove', e => { if (e.pointerId === id && Math.hypot(e.clientX - x0, e.clientY - y0) > 12) cancelar(); });
-  el.addEventListener('pointerup', e => {
-    if (e.pointerId !== id) return;
-    const abrir = larga && !marcando, ll = map.mouseEventToLatLng({ clientX: x0, clientY: y0 });
-    cancelar();
-    if (abrir) { ultimaLarga = Date.now(); abrirMaps(ll.lat, ll.lng); }
-  });
+  el.addEventListener('pointermove', e => { if (e.pointerId === id && !larga && Math.hypot(e.clientX - x0, e.clientY - y0) > 12) cancelar(); });
+  el.addEventListener('pointerup', e => { if (e.pointerId !== id) return; if (larga) ultimaLarga = Date.now(); cancelar(); });
   el.addEventListener('pointercancel', e => { if (e.pointerId === id) cancelar(); });
   el.addEventListener('contextmenu', e => {
     if (fuera(e)) return; // en el popup y los controles, el menú normal (copiar texto…)
     e.preventDefault();
-    if (id !== null || e.pointerType === 'touch' || marcando) return; // táctil: lo resuelve la pulsación larga al soltar
-    const ll = map.mouseEventToLatLng(e); ultimaLarga = Date.now(); abrirMaps(ll.lat, ll.lng);
+    if (id !== null || e.pointerType === 'touch' || marcando) return; // táctil: lo resuelve la pulsación larga
+    ultimaLarga = Date.now(); abrirMenuCtx(map.mouseEventToLatLng(e));
   });
 }
+function abrirMenuCtx(ll) {
+  const lat = ll.lat, lon = ll.lng, u = utmDe(lat, lon);
+  const box = L.DomUtil.create('div', 'pp ctx');
+  box.innerHTML = `<div class="utm" style="font-size:14px">${fUTM(u)}</div><div class="geo" style="font-size:12px">huso ${u.h} · ${num(lat, 6)}°, ${num(lon, 6)}°</div><div class="b" style="margin-top:6px"></div>`;
+  const b = $('.b', box), op = (txt, fn) => { const x = document.createElement('button'); x.textContent = txt; x.onclick = () => { map.closePopup(menuCtx); fn(); }; b.appendChild(x); };
+  op('Abrir en Google Maps', () => abrirMaps(lat, lon));
+  op('Cómo llegar (Google Maps)', () => abrirMaps(lat, lon, true));
+  op('Copiar coordenadas UTM', () => copiar(fUTMcopia(u)));
+  op('Ver recinto SIGPAC de este punto', () => abrirPopup(ll, {}));
+  menuCtx = L.popup({ maxWidth: 260, closeOnClick: false, autoPanPaddingTopLeft: [10, 10], autoPanPaddingBottomRight: [10, GPS.watch !== null ? 70 : 20] }).setLatLng(ll).setContent(box).openOn(map);
+}
+function cerrarMenuCtx() { if (menuCtx && map.hasLayer(menuCtx)) { map.closePopup(menuCtx); return true; } return false; }
 
 // Contorno exterior de la parcela: se eliminan los lados compartidos entre recintos
 function contorno(rec) {
@@ -931,7 +946,7 @@ function verParcela(it) {
 /* ───────────── Toque en el mapa: coordenadas, SIGPAC y acciones ───────────── */
 let marcando = null; // {tipo, desc, mover:id}
 function clicMapa(e) {
-  if (trasPulsacionLarga()) return;
+  if (trasPulsacionLarga() || cerrarMenuCtx()) return; // un toque fuera del menú solo lo cierra
   if (marcando) { const m = marcando; finMarcar(); guardarPunto(m, e.latlng.lat, e.latlng.lng, null, 'mapa'); return; }
   if (S.ajustes.toque) { anadirEnPunto(e.latlng.lat, e.latlng.lng); return; }
   abrirPopup(e.latlng, {});
@@ -968,7 +983,7 @@ async function abrirPopup(ll, op) {
     <div class="geo">Lat ${num(lat, 6)}° · Lon ${num(lon, 6)}°</div>
     <div class="sig">Consultando el SIGPAC…</div>
     <div class="b"></div>
-    <div class="gmh">${HOVER ? 'Botón derecho' : 'Pulsación larga'} en el mapa: abrir el punto en Google Maps</div>`;
+    <div class="gmh">${HOVER ? 'Botón derecho' : 'Pulsación larga'} en el mapa: menú con Google Maps y cómo llegar</div>`;
   const b = $('.b', box), sig = $('.sig', box);
   const boton = (txt, fn, pri) => { const x = document.createElement('button'); x.textContent = txt; if (pri) x.className = 'pri'; x.onclick = fn; b.appendChild(x); return x; };
   boton('Copiar coordenadas UTM', () => copiar(fUTMcopia(u)));

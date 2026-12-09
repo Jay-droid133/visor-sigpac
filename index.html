@@ -403,14 +403,27 @@ async function copiar(txt) {
   try { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('Copiado: ' + txt); }
   catch (e) { toast('No se ha podido copiar. Coordenadas: ' + txt, 'warn', 15000); }
 }
-// Google Maps con una chincheta en el punto (en Android abre la app de Maps; desde ahí, «Cómo llegar»)
-function urlMaps(lat, lon, ruta) {
+// Google Maps con una chincheta en el punto (en Android abre la app de Maps; desde ahí, «Cómo llegar»).
+// En Android se usa el enlace «geo:», que es el único que deja poner nombre a la chincheta:
+// geo:0,0?q=lat,lon(nombre). En el ordenador y en iPhone, el enlace web (la chincheta sale sin nombre).
+const ANDROID = /Android/i.test(navigator.userAgent);
+function urlMaps(lat, lon, ruta, etiqueta) {
   const c = `${lat.toFixed(6)},${lon.toFixed(6)}`;
-  return ruta ? `https://www.google.com/maps/dir/?api=1&destination=${c}` : `https://www.google.com/maps/search/?api=1&query=${c}`;
+  if (ruta) return `https://www.google.com/maps/dir/?api=1&destination=${c}`;
+  if (ANDROID) { const e = String(etiqueta || '').replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim(); return `geo:0,0?q=${c}` + (e ? `(${encodeURIComponent(e)})` : ''); }
+  return `https://www.google.com/maps/search/?api=1&query=${c}`;
 }
-function abrirMaps(lat, lon, ruta) {
-  const url = urlMaps(lat, lon, ruta), w = window.open(url, '_blank'); // sin «noopener»: con él window.open siempre devuelve null
+function abrirMaps(lat, lon, ruta, etiqueta) {
+  const url = urlMaps(lat, lon, ruta, etiqueta);
+  if (url.startsWith('geo:')) { EXT.abrir(url); return; }
+  const w = window.open(url, '_blank'); // sin «noopener»: con él window.open siempre devuelve null
   if (w) w.opener = null; else location.href = url; // ventana bloqueada: se va a Maps en esta misma pestaña
+}
+const EXT = { abrir(url) { location.href = url; } }; // abre la app de Maps; la página se queda donde está (las pruebas lo sustituyen)
+// Nombre de la chincheta: lo que es el punto (si lo hay) y el nombre de la base territorial
+function etiquetaMaps(punto) {
+  const que = punto ? TIPOS[punto.tipo] + (punto.desc ? ' – ' + punto.desc : '') : '';
+  return [que, base().nombre].filter(Boolean).join(' · ');
 }
 const nombreArchivo = s => (String(s || 'base').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w\-]+/g, '_').replace(/^_+|_+$/g, '') || 'base');
 const sello = () => { const d = new Date(); return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); };
@@ -855,14 +868,20 @@ function gestoMaps() {
   });
 }
 function abrirMenuCtx(ll) {
+  // Si se pulsa sobre un punto guardado (a menos de 24 px), el menú es de ese punto: su posición exacta y su nombre
+  const cp = map.latLngToContainerPoint(ll);
+  const pt = refsPuntos(base().puntos).map(([p, ref]) => ({ p, ref, d: cp.distanceTo(map.latLngToContainerPoint([p.lat, p.lon])) }))
+    .filter(x => x.d < 24).sort((a, b) => a.d - b.d)[0];
+  if (pt) ll = L.latLng(pt.p.lat, pt.p.lon);
   const lat = ll.lat, lon = ll.lng, u = utmDe(lat, lon);
   const box = L.DomUtil.create('div', 'pp ctx');
-  box.innerHTML = `<div class="utm" style="font-size:14px">${fUTM(u)}</div><div class="geo" style="font-size:12px">huso ${u.h} · ${num(lat, 6)}°, ${num(lon, 6)}°</div><div class="b" style="margin-top:6px"></div>`;
+  box.innerHTML = (pt ? `<b>${esc(pt.ref)} · ${esc(TIPOS[pt.p.tipo])}${pt.p.desc ? ' – ' + esc(pt.p.desc) : ''}</b>` : '') +
+    `<div class="utm" style="font-size:14px">${fUTM(u)}</div><div class="geo" style="font-size:12px">huso ${u.h} · ${num(lat, 6)}°, ${num(lon, 6)}°</div><div class="b" style="margin-top:6px"></div>`;
   const b = $('.b', box), op = (txt, fn) => { const x = document.createElement('button'); x.textContent = txt; x.onclick = () => { map.closePopup(menuCtx); fn(); }; b.appendChild(x); };
-  op('Abrir en Google Maps', () => abrirMaps(lat, lon));
+  op('Abrir en Google Maps', () => abrirMaps(lat, lon, false, etiquetaMaps(pt && pt.p)));
   op('Cómo llegar (Google Maps)', () => abrirMaps(lat, lon, true));
   op('Copiar coordenadas UTM', () => copiar(fUTMcopia(u)));
-  op('Ver recinto SIGPAC de este punto', () => abrirPopup(ll, {}));
+  op('Ver recinto SIGPAC de este punto', () => abrirPopup(ll, pt ? { punto: pt.p, ref: pt.ref } : {}));
   menuCtx = L.popup({ maxWidth: 260, closeOnClick: false, autoPanPaddingTopLeft: [10, 10], autoPanPaddingBottomRight: [10, GPS.watch !== null ? 70 : 20] }).setLatLng(ll).setContent(box).openOn(map);
 }
 function cerrarMenuCtx() { if (menuCtx && map.hasLayer(menuCtx)) { map.closePopup(menuCtx); return true; } return false; }
@@ -1040,7 +1059,7 @@ $('#pts').addEventListener('click', e => {
   const a = bt.dataset.a;
   if (a === 'ver' && map) { map.setView([p.lat, p.lon], Math.max(map.getZoom(), 17)); if (esMovil()) abrirPanel(false); }
   if (a === 'cop') copiar(fUTMcopia(utmDe(p.lat, p.lon)));
-  if (a === 'gm') abrirMaps(p.lat, p.lon);
+  if (a === 'gm') abrirMaps(p.lat, p.lon, false, etiquetaMaps(p));
   if (a === 'mov') empezarMarcar({ tipo: p.tipo, desc: p.desc, mover: p.id });
   if (a === 'del' && confirm(`¿Borrar «${TIPOS[p.tipo]}${p.desc ? ' – ' + p.desc : ''}»?`)) borrarPunto(p.id);
 });
@@ -1378,7 +1397,7 @@ pintarBases(); cargarSelMun(); pintar();
 base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
-window.__bts = { GEO, S, DATA, analizarPares, imprimir, totales, get map() { return map; } }; // para pruebas
+window.__bts = { GEO, S, DATA, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; } }; // para pruebas
 })();
 </script>
 </body>

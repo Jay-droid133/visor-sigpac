@@ -1211,7 +1211,7 @@ $('#menuBase').addEventListener('click', e => {
   }
   if (m === 'importar') $('#fileImp').click();
   if (m === 'spGuardar') guardarEnSP(b);
-  if (m === 'spAbrir') { if (enlaceApp()) EXT.ventana(S.ajustes.paUrl); }
+  if (m === 'spAbrir') { if (enlaceApp()) EXT.ventana(urlApp()); }
   if (m === 'spConectar') conectarApp();
 });
 document.addEventListener('click', e => { const mb = $('#menuBase'); if (mb.open && !mb.contains(e.target)) mb.open = false; });
@@ -1276,8 +1276,11 @@ function conectarApp() {
   if (u && !/^https:\/\/apps\.powerapps\.com\/play\//i.test(u)) { toast('Ese enlace no es de una app de Power Apps (debe empezar por https://apps.powerapps.com/play/).', 'err'); return; }
   S.ajustes.paUrl = u; guardar(); toast(u ? 'Visor conectado con Power Apps.' : 'Visor desconectado de Power Apps.');
 }
+// skipMobileRedirect=1: en el móvil, abrir la app en el navegador y no en la página «abrir aplicación»,
+// porque la app nativa de Power Apps pierde los parámetros del enlace (probado en Android, 12/2026).
+const urlApp = () => { const u = S.ajustes.paUrl; return u + (u.includes('?') ? '&' : '?') + 'skipMobileRedirect=1'; };
 async function urlGuardarSP(b) {
-  const q = { accion: 'guardar', id: b.id, nombre: b.nombre, mod: String(b.modificada || Date.now()), resumen: resumenSP(b), d: await empaquetar(b) };
+  const q = { accion: 'guardar', id: b.id, nombre: b.nombre, mod: String(b.modificada || Date.now()), resumen: resumenSP(b), d: await empaquetar(b), skipMobileRedirect: '1' };
   const u = S.ajustes.paUrl;
   return u + (u.includes('?') ? '&' : '?') + Object.entries(q).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
 }
@@ -1296,7 +1299,7 @@ async function guardarEnSP(b) {
     try { await navigator.clipboard.writeText(texto); copiada = true; } catch (e) { /* sin portapapeles: solo el enlace */ }
     if (url.length > MAX_URL) {
       if (!copiada) { toast(`La base «${b.nombre}» es demasiado grande para mandarla por enlace y no se ha podido copiar. Use «Guardar en archivo».`, 'err', 15000); return; }
-      EXT.ventana(S.ajustes.paUrl);
+      EXT.ventana(urlApp());
       toast(`«${b.nombre}» es grande para el enlace: está copiada. En la app, pulse «Pegar del visor», pegue y «Guardar».`, 'warn', 20000);
       return;
     }

@@ -132,6 +132,7 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .ctl button{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;background:#fff;border-radius:6px;padding:0}
 .ctl button+button{border-top:1px solid var(--line);border-radius:0 0 6px 6px}
 .ctl button.on{color:#fff;background:var(--manejo)}
+.selcapa select{border:0;border-radius:6px;padding:6px 8px;min-height:36px;font-size:14px;font-weight:600;background:#fff;color:var(--ink);cursor:pointer}
 .ctl button.follow{color:#fff;background:#0d3f86}
 .ctl svg{width:22px;height:22px}
 .gps{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:900;background:rgba(29,35,41,.92);color:#fff;border-radius:22px;
@@ -362,6 +363,7 @@ table.rel tr.bad td{color:#b00400}
       <div class="btns"><button class="btn" id="btCsv">CSV para Excel</button><button class="btn" id="btKml">KML para Google Earth</button></div>
       <h2>Sobre los datos</h2>
       <p class="hint">Recintos y superficies oficiales: servicios públicos del SIGPAC (sigpac-hubcloud.es). Fondos: IGN (PNOA y cartografía base). Parcelario superpuesto: recintos del SIGPAC (FEGA) o Dirección General del Catastro. Las superficies marcadas con * se han calculado a partir de la geometría porque el SIGPAC no devolvió la cifra oficial; la que vale es la oficial.</p>
+      <p class="hint">Versión del visor: <b id="verVisor"></b>.</p>
       <p class="hint">Todo se guarda en este navegador. Para pasar una base del móvil al PC, use «Opciones → Guardar en archivo» y ábralo en el otro equipo.</p>
     </section>
   </aside>
@@ -500,6 +502,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
+const VERSION = '10/12/2026'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -884,8 +887,16 @@ if (HAY_MAPA) {
   catastro = capaCat(); sigpacR = capaSig();
   L.control.layers(fondos, { 'Recintos SIGPAC': sigpacR, 'Parcelario de Catastro': catastro }, { position: 'topright' }).addTo(map);
   // Un solo parcelario a la vez; lo elegido en el mapa vale también para imprimir
-  map.on('overlayadd', e => { S.ajustes.capa = e.layer === sigpacR ? 'sigpac' : 'cat'; aplicarCapa(); guardar(); });
-  map.on('overlayremove', e => { if (S.ajustes.capa === (e.layer === sigpacR ? 'sigpac' : 'cat')) { S.ajustes.capa = 'no'; aplicarCapa(); guardar(); } });
+  map.on('overlayadd', e => cambiarCapa(e.layer === sigpacR ? 'sigpac' : 'cat'));
+  map.on('overlayremove', e => { if (S.ajustes.capa === (e.layer === sigpacR ? 'sigpac' : 'cat')) cambiarCapa('no'); });
+  // El parcelario, también a la vista en el propio mapa (el botón de capas queda plegado y no se ve)
+  const SelCapa = L.Control.extend({ options: { position: 'topright' }, onAdd() {
+    const d = L.DomUtil.create('div', 'leaflet-bar selcapa');
+    d.innerHTML = '<select id="selCapaMapa" aria-label="Parcelario sobre el mapa" title="Parcelario sobre el mapa"><option value="no">Sin parcelario</option><option value="sigpac">Recintos SIGPAC</option><option value="cat">Catastro</option></select>';
+    L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d); return d; } });
+  map.addControl(new SelCapa());
+  $('#selCapaMapa').onchange = e => cambiarCapa(e.target.value);
+  map.on('zoomend', () => { if (S.ajustes.capa === 'sigpac' && map.getZoom() < 13 && !avisoZoomSig) { avisoZoomSig = true; toast('Los recintos SIGPAC se dibujan al acercarse (zoom 13 o más).', 'warn', 6000); } });
   L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
   grpParc = L.featureGroup().addTo(map); grpPts = L.featureGroup().addTo(map); grpRec = L.featureGroup();
   map.on('zoomend', verEtiquetasRec);
@@ -1027,8 +1038,13 @@ function verEtiquetasRec() {
   const on = S.ajustes.modo === 'recinto' && map.getZoom() >= 16;
   if (on && !map.hasLayer(grpRec)) grpRec.addTo(map); else if (!on && map.hasLayer(grpRec)) map.removeLayer(grpRec);
 }
+let avisoZoomSig = false;
+function cambiarCapa(c) {
+  S.ajustes.capa = c; guardar(); aplicarCapa();
+  if (c === 'sigpac' && map && map.getZoom() < 13) { avisoZoomSig = true; toast('Recintos SIGPAC elegidos: se dibujan al acercarse (zoom 13 o más).', 'warn', 8000); }
+}
 function aplicarCapa() {
-  const c = S.ajustes.capa, sel = $('#selCapa'); if (sel) sel.value = c;
+  const c = S.ajustes.capa; for (const s of ['#selCapa', '#selCapaMapa']) { const e = $(s); if (e) e.value = c; }
   if (!map) return;
   for (const [l, k] of [[sigpacR, 'sigpac'], [catastro, 'cat']]) { if (k === c) { if (!map.hasLayer(l)) l.addTo(map); } else if (map.hasLayer(l)) map.removeLayer(l); }
 }
@@ -1454,7 +1470,7 @@ function pintarDatos() { CAMPOS.forEach(([k]) => { $('#in' + k[0].toUpperCase() 
 CAMPOS.forEach(([k]) => { $('#in' + k[0].toUpperCase() + k.slice(1)).oninput = e => { base()[k] = k === 'rega' ? e.target.value.toUpperCase() : e.target.value; guardar(); }; });
 pintarDatos();
 $('#selFondo').value = S.ajustes.fondo; $('#selFondo').onchange = e => { S.ajustes.fondo = e.target.value; guardar(); };
-$('#selCapa').onchange = e => { S.ajustes.capa = e.target.value; guardar(); aplicarCapa(); };
+$('#selCapa').onchange = e => cambiarCapa(e.target.value);
 aplicarCapa();
 $('#selModo').value = S.ajustes.modo;
 $('#selModo').onchange = e => {
@@ -1632,7 +1648,7 @@ if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 window.__bts = { GEO, S, DATA, htmlPaginas, datosTxt, datos, anadir, get sigpacR() { return sigpacR; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar };
-rotuloInstalada();
+rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas
 })();
 </script>

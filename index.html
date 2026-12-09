@@ -128,6 +128,7 @@ details.adv summary{cursor:pointer;color:var(--mut)}
   box-shadow:0 1px 3px rgba(0,0,0,.35);-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pmk{width:0;height:0}
 .lblr{width:0;height:0}
+.chincheta{background:none;border:0;cursor:grab;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
 .lblr span{position:absolute;transform:translate(-50%,15px);font:700 11.5px/1 "Segoe UI",Arial,sans-serif;color:#fff;white-space:nowrap;
   text-shadow:0 0 3px #000,0 0 2px #000,0 0 1px #000;pointer-events:none}
 .pmk .sym{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;font-size:12px}
@@ -155,6 +156,9 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .pp .sig{margin:8px 0;padding:7px 8px;background:var(--bg);border-radius:6px}
 .pp .sig.err{background:var(--red-bg);color:#9b0400}
 .pp .b{display:flex;flex-direction:column;gap:5px}
+.pp .b.g2{display:grid;grid-template-columns:1fr 1fr;margin-top:5px}
+.pp .b.g2 button{text-align:center;padding:7px 4px}
+.leaflet-container.con-popup .selcapa{display:none}
 .pp .b button{border:1px solid #b9c1c8;background:#fff;border-radius:6px;padding:8px 10px;text-align:left;font-weight:600;font-size:13.5px}
 .pp .b button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .pp .b button:disabled{opacity:.5}
@@ -343,7 +347,7 @@ table.rel tr.bad td{color:#b00400}
         <div class="btns"><button class="btn pri" id="utmOk">Guardar punto</button><button class="btn" id="utmNo">Cancelar</button></div>
         <p class="hint">Coordenadas UTM en ETRS89 (las del SIGPAC y el Catastro).</p>
       </div>
-      <p class="hint">También puede tocar cualquier sitio del mapa y elegir «Guardar como puerta de entrada» o «Guardar como instalación de manejo».</p>
+      <p class="hint">También puede mantener pulsado el mapa (en el ordenador, botón derecho): se clava una chincheta, que puede arrastrar para afinar, y en su menú «Guardar ubicación» pregunta el tipo.</p>
       <h2>Puntos de esta base territorial</h2>
       <ul class="pts" id="pts"></ul>
       <h2>Ajustes de coordenadas</h2>
@@ -506,7 +510,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (3)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (4)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -929,6 +933,9 @@ if (HAY_MAPA) {
     L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d); return d; } });
   map.addControl(new SelCapa());
   $('#selCapaMapa').onchange = e => cambiarCapa(e.target.value);
+  // con un popup o menú abierto se esconde el desplegable del parcelario, que quedaría encima
+  map.on('popupopen', () => map.getContainer().classList.add('con-popup'));
+  map.on('popupclose', () => map.getContainer().classList.remove('con-popup'));
   map.on('zoomend', () => { if (S.ajustes.capa === 'sigpac' && map.getZoom() < 13 && !avisoZoomSig) { avisoZoomSig = true; toast('Los recintos SIGPAC se dibujan al acercarse (zoom 13 o más).', 'warn', 6000); } });
   L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
   grpParc = L.featureGroup().addTo(map); grpPts = L.featureGroup().addTo(map); grpRec = L.featureGroup();
@@ -952,7 +959,7 @@ if (HAY_MAPA) {
 let ultimaLarga = 0, menuCtx = null;
 const trasPulsacionLarga = () => Date.now() - ultimaLarga < 800; // el toque que acompaña al gesto no abre el popup
 function gestoMaps() {
-  const el = map.getContainer(), fuera = e => e.target.closest && e.target.closest('.leaflet-control, .leaflet-popup');
+  const el = map.getContainer(), fuera = e => e.target.closest && e.target.closest('.leaflet-control, .leaflet-popup, .chincheta'); // la chincheta se arrastra
   let t = null, id = null, x0 = 0, y0 = 0, larga = false;
   const cancelar = () => { clearTimeout(t); t = null; id = null; larga = false; };
   el.addEventListener('pointerdown', e => {
@@ -980,7 +987,8 @@ function abrirMenuCtx(ll) {
   const cp = map.latLngToContainerPoint(ll);
   const pt = refsPuntos(base().puntos).map(([p, ref]) => ({ p, ref, d: cp.distanceTo(map.latLngToContainerPoint([p.lat, p.lon])) }))
     .filter(x => x.d < 24).sort((a, b) => a.d - b.d)[0];
-  if (pt) ll = L.latLng(pt.p.lat, pt.p.lon);
+  if (!pt) { ponerChincheta(ll); return; } // en un sitio libre: chincheta para guardar la ubicación
+  ll = L.latLng(pt.p.lat, pt.p.lon);
   const lat = ll.lat, lon = ll.lng, u = utmDe(lat, lon);
   const box = L.DomUtil.create('div', 'pp ctx');
   box.innerHTML = (pt ? `<b>${esc(pt.ref)} · ${esc(TIPOS[pt.p.tipo])}${pt.p.desc ? ' – ' + esc(pt.p.desc) : ''}</b>` : '') +
@@ -993,6 +1001,56 @@ function abrirMenuCtx(ll) {
   menuCtx = L.popup({ maxWidth: 260, closeOnClick: false, autoPanPaddingTopLeft: [10, 10], autoPanPaddingBottomRight: [10, GPS.watch !== null ? 70 : 20] }).setLatLng(ll).setContent(box).openOn(map);
 }
 function cerrarMenuCtx() { if (menuCtx && map.hasLayer(menuCtx)) { map.closePopup(menuCtx); return true; } return false; }
+
+/* Chincheta (JJ, 10/12/2026): la pulsación larga (o el botón derecho) la clava donde estaba el dedo. Se puede arrastrar
+   para afinar y se queda hasta que se quita, se guarda o se clava en otro sitio. Su menú guarda la ubicación como
+   punto de la base: primero «Guardar ubicación» y luego el tipo, con una descripción opcional. */
+let chincheta = null;
+function ponerChincheta(ll) {
+  if (!chincheta) {
+    chincheta = L.marker(ll, { draggable: true, keyboard: false, zIndexOffset: 1000, autoPan: true, title: 'Chincheta: arrástrela para afinar',
+      icon: L.divIcon({ className: 'chincheta', iconSize: [30, 42], iconAnchor: [15, 41],
+        html: '<svg viewBox="0 0 30 42" width="30" height="42"><path d="M15 1C7.3 1 1 7.2 1 14.9 1 25.4 15 41 15 41s14-15.6 14-26.1C29 7.2 22.7 1 15 1z" fill="#11607e" stroke="#fff" stroke-width="2"/><circle cx="15" cy="15" r="5" fill="#fff"/></svg>' }) });
+    chincheta.on('dragstart', cerrarMenuCtx);
+    chincheta.on('dragend', () => menuChincheta());
+    chincheta.on('click', ev => { L.DomEvent.stop(ev); if (trasPulsacionLarga()) return; menuChincheta(); });
+  } else chincheta.setLatLng(ll);
+  if (!map.hasLayer(chincheta)) chincheta.addTo(map);
+  menuChincheta();
+}
+function quitarChincheta() { cerrarMenuCtx(); if (chincheta && map.hasLayer(chincheta)) map.removeLayer(chincheta); }
+function menuChincheta(paso) {
+  if (!chincheta) return;
+  const ll = chincheta.getLatLng(), lat = ll.lat, lon = ll.lng, u = utmDe(lat, lon);
+  const box = L.DomUtil.create('div', 'pp ctx');
+  const boton = (html, fn, cls, donde) => { const x = document.createElement('button'); x.innerHTML = html; if (cls) x.className = cls; x.onclick = fn; $(donde || '.b', box).appendChild(x); return x; };
+  if (paso === 'tipo') {
+    box.innerHTML = `<b>Guardar ubicación</b><div class="geo" style="font-size:12px">${fUTM(u)} · huso ${u.h}</div>
+      <label class="fld" style="margin:8px 0 6px"><span>Descripción (opcional)</span><input type="text" class="ctxDesc" autocomplete="off" placeholder="Manga, embarcadero, corrales…"></label>
+      <div style="font-weight:600;margin:2px 0 5px">¿Qué tipo de ubicación es?</div><div class="b"></div>`;
+    for (const tp of Object.keys(TIPOS)) boton(`<span class="sym ${tp}" style="width:20px;height:20px;font-size:10px;vertical-align:middle;margin-right:6px">${LETRA[tp]}</span>${esc(TIPOS[tp])}`, () => {
+      const desc = $('.ctxDesc', box).value.trim(); quitarChincheta(); guardarPunto({ tipo: tp, desc }, lat, lon, null, 'mapa');
+    });
+    boton('Volver', () => menuChincheta());
+  } else {
+    // compacto: en el móvil el mapa es bajo y el menú no debe taparlo entero
+    box.innerHTML = `<div class="utm" style="font-size:14px">${fUTM(u)} <span class="geo" style="font-size:12px;font-weight:400">huso ${u.h}</span></div>
+      <div class="sig" style="margin:5px 0">Consultando el SIGPAC…</div><div class="b"></div><div class="b g2"></div><div class="gmh">Arrastre la chincheta para afinar.</div>`;
+    const cerrar = fn => () => { cerrarMenuCtx(); fn(); };
+    boton('Guardar ubicación', () => menuChincheta('tipo'), 'pri');
+    boton('Copiar UTM', cerrar(() => copiar(fUTMcopia(u))), '', '.g2');
+    boton('Google Maps', cerrar(() => abrirMaps(lat, lon, false, etiquetaMaps(null))), '', '.g2');
+    boton('Cómo llegar', cerrar(() => abrirMaps(lat, lon, true)), '', '.g2');
+    boton('Quitar chincheta', quitarChincheta, 'del', '.g2');
+    const sig = $('.sig', box);
+    consultaPunto(lat, lon).then(async q => {
+      if (!q) { sig.textContent = 'Aquí no hay ningún recinto SIGPAC.'; return; }
+      const mn = await nombreMun(q.provincia, q.municipio);
+      sig.innerHTML = `<b>${esc(mn || 'Municipio ' + q.municipio)}</b> · Pol. <b>${q.poligono}</b> · Parc. <b>${q.parcela}</b> · Rec. ${q.recinto}`;
+    }).catch(() => { sig.textContent = 'No se ha podido consultar el SIGPAC.'; sig.classList.add('err'); });
+  }
+  menuCtx = L.popup({ maxWidth: 280, closeOnClick: false, offset: L.point(0, -36), autoPanPaddingTopLeft: [10, 10], autoPanPaddingBottomRight: [10, GPS.watch !== null ? 70 : 20] }).setLatLng(ll).setContent(box).openOn(map);
+}
 
 // Contorno exterior de la parcela: se eliminan los lados compartidos entre recintos
 function contorno(rec) {
@@ -1136,18 +1194,14 @@ async function abrirPopup(ll, op) {
     <div class="geo">Lat ${num(lat, 6)}° · Lon ${num(lon, 6)}°</div>
     <div class="sig">Consultando el SIGPAC…</div>
     <div class="b"></div>
-    <div class="gmh">${HOVER ? 'Botón derecho' : 'Pulsación larga'} en el mapa: menú con Google Maps y cómo llegar</div>`;
+    <div class="gmh">${HOVER ? 'Botón derecho' : 'Pulsación larga'} en el mapa: chincheta para guardar la ubicación, Google Maps y cómo llegar</div>`;
   const b = $('.b', box), sig = $('.sig', box);
   const boton = (txt, fn, pri) => { const x = document.createElement('button'); x.textContent = txt; if (pri) x.className = 'pri'; x.onclick = fn; b.appendChild(x); return x; };
   boton('Copiar coordenadas UTM', () => copiar(fUTMcopia(u)));
   if (op.punto) {
     boton('Mover este punto (tocar en el mapa)', () => { map.closePopup(); empezarMarcar({ tipo: op.punto.tipo, desc: op.punto.desc, mover: op.punto.id }); });
     boton('Borrar este punto', () => { if (confirm('¿Borrar este punto?')) { borrarPunto(op.punto.id); map.closePopup(); } });
-  } else {
-    const acc = op.gps ? op.gps.acc : null, org = op.gps ? 'gps' : 'mapa';
-    boton('Guardar como puerta de entrada', () => { map.closePopup(); guardarPunto({ tipo: 'puerta', desc: '' }, lat, lon, acc, org); });
-    boton('Guardar como instalación de manejo', () => { map.closePopup(); guardarPunto({ tipo: 'manejo', desc: '' }, lat, lon, acc, org); });
-  }
+  } // guardar una ubicación nueva: solo con la pulsación larga (chincheta) o desde la pestaña Puntos (JJ, 10/12/2026)
   popup = L.popup({ maxWidth: 300, autoPanPaddingTopLeft: [10, 10], autoPanPaddingBottomRight: [10, GPS.watch !== null ? 70 : 20] }).setLatLng(ll).setContent(box).openOn(map);
   consultaPunto(lat, lon).then(async q => {
     if (!q) { sig.textContent = 'Aquí no hay ningún recinto SIGPAC.'; return; }
@@ -1710,8 +1764,8 @@ pintarBases(); cargarSelMun(); pintar();
 base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
-window.__bts = { GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
-  empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar };
+window.__bts = { get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+  empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto };
 rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas
 })();

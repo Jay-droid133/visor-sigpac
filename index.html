@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d2329">
+<title>Base territorial SIGPAC</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
+      integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw=="
+      crossorigin="anonymous" referrerpolicy="no-referrer">
+<style>
+/* Visor de base territorial SIGPAC — un solo archivo, sin instalación.
+   Pantalla: panel lateral (o inferior en el móvil) + mapa. Impresión: A4 apaisado (plano) + A4 vertical (relación). */
+:root{--ink:#1d2329;--mut:#5d6873;--line:#d8dde2;--bg:#f4f5f6;--panel:#fff;--red:#e10600;--red-bg:#fdecea;
+  --ok:#0b7a3e;--puerta:#0b7a3e;--manejo:#1c5fc4;--otro:#7a4fb8;--warn:#a85d00;--warn-bg:#fff4e0;--focus:#1c5fc4}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+
+/* Cabecera */
+.top{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--ink);color:#fff;flex:none}
+.top h1{font-size:16px;margin:0;font-weight:600;white-space:nowrap}
+.top h1 span{color:#ff6b63}
+.basesel{display:flex;align-items:center;gap:6px;margin-left:auto;flex:1;justify-content:flex-end;max-width:560px}
+.basesel label{font-size:13px;color:#c9d1d8;white-space:nowrap}
+.basesel select{flex:1;max-width:320px;padding:6px 8px;border-radius:6px;border:1px solid #4a545e;background:#2b333b;color:#fff;font-size:15px}
+.menu{position:relative}
+.menu>summary{list-style:none;padding:6px 10px;border:1px solid #4a545e;border-radius:6px;background:#2b333b;cursor:pointer;white-space:nowrap;font-size:14px}
+.menu>summary::-webkit-details-marker{display:none}
+.menu .dd{position:absolute;right:0;top:calc(100% + 4px);background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;
+  box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:2000;min-width:230px;padding:6px}
+.menu .dd button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 10px;border-radius:6px}
+.menu .dd button:hover{background:var(--bg)}
+.menu .dd hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+
+/* Estructura */
+main{flex:1;display:flex;min-height:0}
+#side{width:410px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#mapwrap{flex:1;position:relative;min-height:0}
+#map{position:absolute;inset:0;background:#dfe3e6}
+.tabs{display:flex;border-bottom:1px solid var(--line);flex:none;background:#fff}
+.tabs button{flex:1;border:0;background:none;padding:11px 6px;font-weight:600;color:var(--mut);border-bottom:3px solid transparent;font-size:14px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--red)}
+.tabs .tg{display:none;flex:none;width:48px;font-size:18px}
+.pane{display:none;overflow:auto;padding:12px 14px 24px;flex:1}
+.pane.on{display:block}
+h2{font-size:13px;text-transform:none;color:var(--mut);margin:14px 0 6px;font-weight:600}
+h2:first-child{margin-top:2px}
+.row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.fld{display:flex;flex-direction:column;gap:3px;flex:1}
+.fld>span{font-size:12.5px;color:var(--mut)}
+input[type=text],input[type=number],select,textarea{border:1px solid #b9c1c8;border-radius:6px;padding:8px 9px;background:#fff;font-size:16px;width:100%}
+textarea{resize:vertical;min-height:84px;font-family:Consolas,"Cascadia Mono",ui-monospace,monospace}
+details.adv{margin:8px 0;font-size:14px}
+details.adv summary{cursor:pointer;color:var(--mut)}
+.btn{border:1px solid #b9c1c8;background:#fff;border-radius:6px;padding:8px 12px;min-height:40px;font-weight:600;font-size:14px}
+.btn:hover{background:var(--bg)}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.pri:hover{background:#c10500}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chk{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:14px}
+.chk input{width:20px;height:20px}
+.hint{font-size:12.5px;color:var(--mut);margin:6px 0}
+.msg{font-size:13.5px;padding:8px 10px;border-radius:6px;margin:8px 0}
+.msg.err{background:var(--red-bg);color:#9b0400}
+.msg.warn{background:var(--warn-bg);color:#6e3d00}
+
+/* Lista de parcelas */
+.lista{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--line)}
+.it{display:grid;grid-template-columns:34px 1fr auto;gap:2px 10px;padding:9px 2px;border-bottom:1px solid var(--line);align-items:start}
+.it .num{grid-row:span 2;width:30px;height:30px;border-radius:50%;border:2px solid var(--red);color:var(--red);font-weight:700;
+  display:flex;align-items:center;justify-content:center;font-size:14px;background:#fff}
+.it .tit{font-weight:600}
+.it .tit small{font-weight:400;color:var(--mut)}
+.it .sup{text-align:right;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.it .det{font-size:13px;color:var(--mut);grid-column:2/4}
+.it .acc{grid-column:2/4;display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+.it .acc button{border:1px solid var(--line);background:#fff;border-radius:5px;min-width:38px;height:34px;padding:0 8px;font-size:13px}
+.it .acc button:hover{background:var(--bg)}
+.it.bad{background:var(--red-bg)}
+.it.bad .tit,.it.bad .sup{color:#b00400}
+.it.bad .num{background:var(--red);color:#fff}
+.it.load .sup{color:var(--mut);font-weight:400}
+.it.dup{outline:2px solid var(--warn)}
+.tot{margin-top:12px;border:2px solid var(--ink);border-radius:8px;padding:10px 12px}
+.tot .big{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:20px}
+.tot .big span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tot table{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}
+.tot td{padding:3px 0;border-top:1px solid var(--line)}
+.tot td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:2px}
+.bar i{display:block;height:100%;background:var(--red)}
+.empty{color:var(--mut);padding:16px 4px;font-size:14px}
+
+/* Puntos */
+.pts{list-style:none;padding:0;margin:8px 0 0;border-top:1px solid var(--line)}
+.pt{padding:9px 2px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:38px 1fr;gap:2px 10px}
+.pt .ref{grid-row:span 3}
+.pt input{padding:5px 7px;font-size:15px}
+.pt .co{font-size:13px;font-variant-numeric:tabular-nums}
+.pt .co small{color:var(--mut)}
+.pt .acc{display:flex;gap:4px;flex-wrap:wrap}
+.pt .acc button{border:1px solid var(--line);background:#fff;border-radius:5px;height:32px;padding:0 9px;font-size:13px}
+.sym{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;color:#fff;font-weight:700;font-size:13px;
+  border:2px solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.45);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sym.puerta{background:var(--puerta);border-radius:4px}
+.sym.manejo{background:var(--manejo);border-radius:50%}
+.sym.otro{background:var(--otro);border-radius:50% 50% 50% 0}
+
+/* Mapa: etiquetas y controles */
+.lbl{width:0;height:0}
+.lbl span{position:absolute;transform:translate(-50%,-50%);min-width:26px;height:26px;padding:0 5px;border-radius:13px;background:#fff;
+  border:2.5px solid var(--red);color:var(--red);font:700 14px/21px "Segoe UI",Arial,sans-serif;text-align:center;white-space:nowrap;
+  box-shadow:0 1px 3px rgba(0,0,0,.35);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pmk{width:0;height:0}
+.pmk .sym{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;font-size:12px}
+.leaflet-container{font:13px/1.4 "Segoe UI",system-ui,Arial,sans-serif}
+.ctl{background:#fff;border-radius:6px;box-shadow:0 1px 5px rgba(0,0,0,.35)}
+.ctl button{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;background:#fff;border-radius:6px;padding:0}
+.ctl button+button{border-top:1px solid var(--line);border-radius:0 0 6px 6px}
+.ctl button.on{color:#fff;background:var(--manejo)}
+.ctl button.follow{color:#fff;background:#0d3f86}
+.ctl svg{width:22px;height:22px}
+.gps{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:900;background:rgba(29,35,41,.92);color:#fff;border-radius:22px;
+  padding:7px 14px;font-size:13.5px;display:none;align-items:center;gap:10px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.3);border:0}
+.gps.on{display:flex}
+.gps b{font-variant-numeric:tabular-nums}
+.banner{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:950;background:var(--ink);color:#fff;border-radius:8px;
+  padding:8px 8px 8px 14px;display:none;gap:10px;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.35);max-width:92%;font-size:14px}
+.banner.on{display:flex}
+.banner button{border:0;border-radius:6px;padding:7px 12px;background:#fff;color:var(--ink);font-weight:600}
+.pick #map{cursor:crosshair}
+.pick #map .leaflet-interactive{cursor:crosshair}
+.pp{min-width:230px;font-size:13.5px}
+.pp .utm{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;margin:2px 0}
+.pp .geo{color:var(--mut);font-variant-numeric:tabular-nums}
+.pp .sig{margin:8px 0;padding:7px 8px;background:var(--bg);border-radius:6px}
+.pp .sig.err{background:var(--red-bg);color:#9b0400}
+.pp .b{display:flex;flex-direction:column;gap:5px}
+.pp .b button{border:1px solid #b9c1c8;background:#fff;border-radius:6px;padding:8px 10px;text-align:left;font-weight:600;font-size:13.5px}
+.pp .b button.pri{background:var(--red);border-color:var(--red);color:#fff}
+.pp .b button:disabled{opacity:.5}
+.tt b{color:var(--red)}
+
+/* Avisos */
+#toasts{position:fixed;right:14px;bottom:14px;z-index:5000;display:flex;flex-direction:column;gap:8px;max-width:min(420px,calc(100vw - 28px))}
+.toast{background:var(--ink);color:#fff;padding:10px 14px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.3);font-size:14px;display:flex;gap:10px;align-items:flex-start}
+.toast.err{background:#9b0400}
+.toast.warn{background:#7a4600}
+.toast button{margin-left:auto;background:none;border:0;color:#fff;font-size:18px;line-height:1;padding:0 2px}
+#fatal{display:none;background:var(--red-bg);color:#9b0400;padding:10px 14px;border-bottom:1px solid #f3b9b5;font-size:14px;flex:none}
+
+/* Vista previa de impresión */
+#pv{display:none;position:fixed;inset:0;z-index:6000;background:#5b636b;overflow:auto}
+#pv.on{display:block}
+.pvbar{position:sticky;top:0;z-index:10;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--ink);color:#fff;padding:8px 12px}
+.pvbar .st{flex:1;font-size:14px;min-width:200px}
+.pvbar .btn{min-height:38px;color:var(--ink)}
+.pvhold{margin:16px auto;transform-origin:top left}
+.pvsc{transform-origin:top left;width:max-content}
+.pg{background:#fff;color:#000;margin:0 0 16px;box-shadow:0 3px 14px rgba(0,0,0,.35);overflow:hidden;font-family:"Segoe UI",Arial,sans-serif}
+.pg-map{width:297mm;height:210mm;padding:9mm 10mm}
+.pg-rel{width:210mm;min-height:297mm;padding:12mm}
+.ph{display:flex;justify-content:space-between;align-items:flex-end;gap:12mm;border-bottom:2px solid #000;padding-bottom:2mm;margin-bottom:2.5mm}
+.ph h1{font-size:19pt;margin:0;line-height:1.1}
+.ph p{margin:1mm 0 0;font-size:9.5pt;color:#333}
+.ph .dt{text-align:right;font-size:9.5pt;white-space:nowrap}
+.pmapbox{position:relative;width:277mm;height:148mm;border:1px solid #000}
+#pmap{position:absolute;inset:0;background:#fff}
+.north{position:absolute;top:4mm;right:4mm;z-index:800;width:15mm;height:20mm;background:rgba(255,255,255,.88);border:1px solid #000;border-radius:2px;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pf{display:grid;grid-template-columns:auto 1fr auto;gap:6mm;align-items:start;margin-top:2.5mm;font-size:9pt}
+.leg{display:flex;gap:5mm;flex-wrap:wrap;align-items:center}
+.leg span{display:inline-flex;align-items:center;gap:1.8mm}
+.leg i{display:inline-block;width:7mm;height:4mm;border:2px solid var(--red);background:rgba(225,6,0,.25);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.leg .sym{width:5.5mm;height:5.5mm;font-size:7pt;border-width:1px}
+.pf .tot2{text-align:right;font-weight:700;font-size:11pt;white-space:nowrap}
+.pf .src{grid-column:1/4;color:#444;font-size:7.5pt}
+.pg .leaflet-control-scale-line{font-size:10px;border-color:#000;border-width:2px;background:rgba(255,255,255,.85);color:#000;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pg .leaflet-control-attribution{font-size:8px}
+.pg .lbl span{font-size:15px;line-height:22px;min-width:28px;height:28px;border-width:3px}
+table.rel{width:100%;border-collapse:collapse;font-size:9.5pt}
+table.rel th,table.rel td{border:1px solid #777;padding:1.2mm 1.6mm;vertical-align:top}
+table.rel th{background:#e9ecef;text-align:left;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+table.rel td.n,table.rel th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.rel tr{break-inside:avoid}
+table.rel tr.tt td{font-weight:700;border-top:2px solid #000;font-size:10.5pt}
+table.rel tr.bad td{color:#b00400}
+.pg h3{font-size:11pt;margin:6mm 0 2mm}
+.pg .nota{font-size:8pt;color:#333;margin-top:4mm}
+
+/* Móvil */
+@media (max-width:760px){
+  .top{padding:6px 8px;gap:6px}
+  .top h1{font-size:14px}
+  .top h1 .lg{display:none}
+  .basesel label{display:none}
+  main{flex-direction:column}
+  #side{order:2;width:auto;height:46px;border-right:0;border-top:1px solid var(--line);transition:height .2s}
+  #side.open{height:58%}
+  #mapwrap{order:1}
+  .tabs .tg{display:block}
+  .gps{bottom:12px;font-size:12.5px;padding:6px 12px}
+  .pp{min-width:210px;font-size:13px}
+  .pp .b button{padding:7px 9px}
+  #toasts{left:10px;right:10px;bottom:56px}
+  .pvhold{margin:8px}
+}
+@media (prefers-reduced-motion:reduce){#side{transition:none}}
+
+/* Impresión */
+@page{size:A4 portrait;margin:0}
+@page apaisada{size:A4 landscape;margin:0}
+@media print{
+  html,body{height:auto;overflow:visible;background:#fff;display:block}
+  body>*:not(#pv){display:none!important}
+  #pv{display:block!important;position:static;background:#fff;overflow:visible}
+  .pvbar{display:none!important}
+  .pvhold{margin:0!important;width:auto!important;height:auto!important}
+  .pvsc{transform:none!important;width:auto}
+  .pg{box-shadow:none;margin:0}
+  .pg-map{page:apaisada;break-after:page}
+  .pg-rel{min-height:0}
+}
+</style>
+</head>
+<body>
+<div id="fatal" role="alert"></div>
+<header class="top">
+  <h1><span>■</span> Base territorial <span class="lg" style="color:#c9d1d8;font-weight:400">· SIGPAC</span></h1>
+  <div class="basesel">
+    <label for="selBase">Base territorial</label>
+    <select id="selBase" aria-label="Base territorial"></select>
+    <details class="menu" id="menuBase">
+      <summary aria-label="Opciones de la base territorial">Opciones ▾</summary>
+      <div class="dd">
+        <button data-m="nueva">Nueva base territorial…</button>
+        <button data-m="renombrar">Cambiar nombre…</button>
+        <button data-m="duplicar">Duplicar</button>
+        <button data-m="borrar">Borrar esta base…</button>
+        <hr>
+        <button data-m="exportar">Guardar en archivo (.json)</button>
+        <button data-m="importar">Abrir archivo (.json)…</button>
+      </div>
+    </details>
+    <input type="file" id="fileImp" accept=".json,application/json" hidden>
+  </div>
+</header>
+<main>
+  <aside id="side">
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-t="parc" id="tabParc">Parcelas</button>
+      <button role="tab" aria-selected="false" data-t="pts">Puntos</button>
+      <button role="tab" aria-selected="false" data-t="imp">Imprimir</button>
+      <button class="tg" id="tgSide" aria-label="Mostrar u ocultar el panel">▴</button>
+    </div>
+
+    <section class="pane on" id="p-parc">
+      <h2>Añadir parcelas</h2>
+      <div class="row">
+        <label class="fld" style="flex:0 0 42%"><span>Provincia</span><select id="selProv"></select></label>
+        <label class="fld"><span>Municipio</span><select id="selMun"><option value="">Cargando…</option></select></label>
+      </div>
+      <div class="row" id="munManual" hidden>
+        <label class="fld"><span>No se ha podido cargar la lista. Código de municipio:</span><input type="number" id="munCod" min="1" max="999" inputmode="numeric"></label>
+      </div>
+      <details class="adv"><summary>Agregado y zona (normalmente 0)</summary>
+        <div class="row" style="margin-top:6px">
+          <label class="fld"><span>Agregado</span><input type="number" id="inAgr" value="0" min="0" inputmode="numeric"></label>
+          <label class="fld"><span>Zona</span><input type="number" id="inZona" value="0" min="0" inputmode="numeric"></label>
+        </div>
+      </details>
+      <label class="fld"><span>Polígono y parcela: uno por línea o separados por comas (6 47 · 6/47 · 6-47), o pegue el texto tal cual («polígono 5 parcelas 228, 230 y 232»)</span>
+        <textarea id="inPares" placeholder="6 47&#10;6/48&#10;polígono 5 parcelas 228, 230 y 232" spellcheck="false" autocapitalize="off"></textarea></label>
+      <div class="btns"><button class="btn pri" id="btAdd">Añadir a la lista</button></div>
+      <div id="parseMsg"></div>
+      <label class="chk"><input type="checkbox" id="chkToque"> Añadir parcelas tocando el mapa (un toque, una parcela)</label>
+
+      <h2 id="hLista">Parcelas</h2>
+      <ul class="lista" id="lista"></ul>
+      <div class="btns">
+        <button class="btn" id="btFit">Encuadrar todo</button>
+        <button class="btn" id="btRenum" title="Asigna 1, 2, 3… sin huecos, en el orden actual">Renumerar</button>
+        <button class="btn" id="btRetry">Reintentar fallidas</button>
+        <button class="btn" id="btVaciar">Vaciar lista</button>
+      </div>
+      <div id="totales"></div>
+    </section>
+
+    <section class="pane" id="p-pts">
+      <h2>Guardar un punto</h2>
+      <div class="row">
+        <label class="fld" style="flex:0 0 46%"><span>Tipo</span>
+          <select id="ptTipo"><option value="puerta">Puerta de entrada</option><option value="manejo">Instalaciones de manejo</option><option value="otro">Otro punto</option></select></label>
+        <label class="fld"><span>Descripción (opcional)</span><input type="text" id="ptDesc" placeholder="Manga, embarcadero, corrales…"></label>
+      </div>
+      <div class="btns">
+        <button class="btn dark" id="ptGps">Mi posición (GPS)</button>
+        <button class="btn" id="ptMapa">Tocar en el mapa</button>
+        <button class="btn" id="ptUtm">Escribir UTM</button>
+      </div>
+      <div id="utmForm" hidden>
+        <div class="row" style="margin-top:8px">
+          <label class="fld"><span>X (m)</span><input type="number" id="utmX" inputmode="decimal" placeholder="680123"></label>
+          <label class="fld"><span>Y (m)</span><input type="number" id="utmY" inputmode="decimal" placeholder="4345678"></label>
+          <label class="fld" style="flex:0 0 72px"><span>Huso</span><select id="utmH"><option>29</option><option>30</option><option>31</option></select></label>
+        </div>
+        <div class="btns"><button class="btn pri" id="utmOk">Guardar punto</button><button class="btn" id="utmNo">Cancelar</button></div>
+        <p class="hint">Coordenadas UTM en ETRS89 (las del SIGPAC y el Catastro).</p>
+      </div>
+      <p class="hint">También puede tocar cualquier sitio del mapa y elegir «Guardar como puerta de entrada» o «Guardar como instalación de manejo».</p>
+      <h2>Puntos de esta base territorial</h2>
+      <ul class="pts" id="pts"></ul>
+      <h2>Ajustes de coordenadas</h2>
+      <label class="fld"><span>Huso UTM para mostrar coordenadas</span>
+        <select id="selHuso"><option value="auto">Automático según la longitud</option><option value="29">Forzar huso 29</option><option value="30">Forzar huso 30</option></select></label>
+      <p class="hint">Extremadura queda entre los husos 29 y 30 (el límite es el meridiano 6° O, cerca de Mérida y Trujillo). Si sus documentos usan siempre el mismo huso, fíjelo aquí.</p>
+    </section>
+
+    <section class="pane" id="p-imp">
+      <h2>Plano para imprimir</h2>
+      <label class="fld"><span>Título del plano (código REGA, explotación…)</span><input type="text" id="inTitulo"></label>
+      <div class="row" style="margin-top:8px">
+        <label class="fld"><span>Fondo</span><select id="selFondo"><option value="pnoa">Ortofoto PNOA</option><option value="ign">Cartografía IGN</option></select></label>
+      </div>
+      <label class="chk"><input type="checkbox" id="chkCat"> Superponer el parcelario de Catastro</label>
+      <label class="chk"><input type="checkbox" id="chkPtsImp" checked> Incluir puerta e instalaciones de manejo</label>
+      <div class="btns"><button class="btn pri" id="btPrint">Imprimir…</button></div>
+      <p class="hint">Hoja 1: plano en A4 apaisado. Hoja 2 y siguientes: relación anexa con la superficie total. Para obtener un PDF, elija «Guardar como PDF» en el diálogo de impresión.</p>
+      <h2>Exportar</h2>
+      <div class="btns"><button class="btn" id="btCsv">CSV para Excel</button><button class="btn" id="btKml">KML para Google Earth</button></div>
+      <h2>Sobre los datos</h2>
+      <p class="hint">Recintos y superficies oficiales: servicios públicos del SIGPAC (sigpac-hubcloud.es). Fondos: IGN (PNOA y cartografía base). Parcelario: Dirección General del Catastro. Las superficies marcadas con * se han calculado a partir de la geometría porque el SIGPAC no devolvió la cifra oficial; la que vale es la oficial.</p>
+      <p class="hint">Todo se guarda en este navegador. Para pasar una base del móvil al PC, use «Opciones → Guardar en archivo» y ábralo en el otro equipo.</p>
+    </section>
+  </aside>
+  <div id="mapwrap">
+    <div id="map" aria-label="Mapa"></div>
+    <div class="banner" id="banner"><span id="bannerTxt"></span><button id="bannerNo">Cancelar</button></div>
+    <button class="gps" id="gpsBox" title="Ver la parcela donde estoy"></button>
+  </div>
+</main>
+
+<div id="pv" aria-modal="true" role="dialog" aria-label="Vista previa de impresión">
+  <div class="pvbar"><span class="st" id="pvSt">Preparando…</span>
+    <button class="btn" id="pvPrint" disabled>Imprimir</button><button class="btn" id="pvClose">Cerrar</button></div>
+  <div class="pvhold" id="pvHold"><div class="pvsc" id="pvSc"></div></div>
+</div>
+<div id="toasts" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"
+        integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g=="
+        crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+(function () {
+'use strict';
+
+/* ───────────── Utilidades ───────────── */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = (v, d) => (v == null || !isFinite(v)) ? '—' : Number(v).toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
+const ha = v => num(v, 4);
+const csvNum = (v, d) => (v == null || !isFinite(v)) ? '' : Number(v).toFixed(d).replace('.', ',');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const hoy = () => { const d = new Date(); return d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }); };
+const fechaHora = t => new Date(t).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function fatal(msg) { const f = $('#fatal'); f.textContent = msg; f.style.display = 'block'; }
+window.addEventListener('error', e => { console.error(e.error || e.message); toast('Error inesperado: ' + (e.message || 'desconocido') + '. Si se repite, recargue la página (F5); su lista está guardada.', 'err'); });
+window.addEventListener('unhandledrejection', e => { console.error(e.reason); toast('Error inesperado: ' + ((e.reason && e.reason.message) || e.reason) + '.', 'err'); });
+
+function toast(text, kind, ms) {
+  const box = $('#toasts'); const t = document.createElement('div');
+  t.className = 'toast ' + (kind || ''); t.setAttribute('role', kind === 'err' ? 'alert' : 'status');
+  const sp = document.createElement('span'); sp.textContent = text; t.appendChild(sp);
+  const x = document.createElement('button'); x.textContent = '×'; x.setAttribute('aria-label', 'Cerrar'); x.onclick = () => t.remove(); t.appendChild(x);
+  box.appendChild(t); while (box.children.length > 4) box.firstChild.remove();
+  setTimeout(() => t.remove(), ms || (kind === 'err' ? 12000 : 5000));
+  return sp;
+}
+
+function descargar(nombre, contenido, tipo) {
+  try {
+    const blob = new Blob([contenido], { type: tipo });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  } catch (e) { toast('No se ha podido generar el archivo: ' + e.message, 'err'); }
+}
+async function copiar(txt) {
+  try { await navigator.clipboard.writeText(txt); toast('Copiado: ' + txt); return; } catch (e) { /* alternativa */ }
+  try { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('Copiado: ' + txt); }
+  catch (e) { toast('No se ha podido copiar. Coordenadas: ' + txt, 'warn', 15000); }
+}
+const nombreArchivo = s => (String(s || 'base').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w\-]+/g, '_').replace(/^_+|_+$/g, '') || 'base');
+const sello = () => { const d = new Date(); return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); };
+
+/* ───────────── Geodesia: UTM ETRS89 (GRS80), series de Krüger ───────────── */
+const GEO = (() => {
+  const a = 6378137, f = 1 / 298.257222101, k0 = 0.9996, E0 = 500000;
+  const n = f / (2 - f), n2 = n * n, n3 = n2 * n;
+  const A = a / (1 + n) * (1 + n2 / 4 + n2 * n2 / 64);
+  const al = [n / 2 - 2 * n2 / 3 + 5 * n3 / 16, 13 * n2 / 48 - 3 * n3 / 5, 61 * n3 / 240];
+  const be = [n / 2 - 2 * n2 / 3 + 37 * n3 / 96, n2 / 48 + n3 / 15, 17 * n3 / 480];
+  const de = [2 * n - 2 * n2 / 3 - 2 * n3, 7 * n2 / 3 - 8 * n3 / 5, 56 * n3 / 15];
+  const sn = 2 * Math.sqrt(n) / (1 + n), rad = Math.PI / 180;
+  const husoDe = lon => Math.floor((lon + 180) / 6) + 1;
+  function aUTM(lat, lon, huso) {
+    const h = huso || husoDe(lon), l0 = (h * 6 - 183) * rad, p = lat * rad, dl = lon * rad - l0;
+    const t = Math.sinh(Math.atanh(Math.sin(p)) - sn * Math.atanh(sn * Math.sin(p)));
+    const xi = Math.atan(t / Math.cos(dl)), eta = Math.atanh(Math.sin(dl) / Math.sqrt(1 + t * t));
+    let E = eta, N = xi;
+    for (let j = 1; j <= 3; j++) { E += al[j - 1] * Math.cos(2 * j * xi) * Math.sinh(2 * j * eta); N += al[j - 1] * Math.sin(2 * j * xi) * Math.cosh(2 * j * eta); }
+    return { x: E0 + k0 * A * E, y: k0 * A * N, h };
+  }
+  function deUTM(x, y, h) {
+    const xi = y / (k0 * A), eta = (x - E0) / (k0 * A);
+    let xp = xi, ep = eta;
+    for (let j = 1; j <= 3; j++) { xp -= be[j - 1] * Math.sin(2 * j * xi) * Math.cosh(2 * j * eta); ep -= be[j - 1] * Math.cos(2 * j * xi) * Math.sinh(2 * j * eta); }
+    const chi = Math.asin(Math.sin(xp) / Math.cosh(ep));
+    let p = chi; for (let j = 1; j <= 3; j++) p += de[j - 1] * Math.sin(2 * j * chi);
+    return { lat: p / rad, lon: (h * 6 - 183) + Math.atan(Math.sinh(ep) / Math.cos(xp)) / rad };
+  }
+  // Superficie (ha) de una geometría GeoJSON en lon/lat, en el plano UTM (como la cartografía oficial)
+  function areaHa(g) {
+    if (!g) return 0;
+    const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+    let first = polys[0] && polys[0][0] && polys[0][0][0]; if (!first) return 0;
+    const h = husoDe(first[0]); let tot = 0;
+    for (const poly of polys) poly.forEach((ring, i) => {
+      let s = 0; const pts = ring.map(c => aUTM(c[1], c[0], h));
+      for (let k = 0, m = pts.length; k < m; k++) { const p1 = pts[k], p2 = pts[(k + 1) % m]; s += p1.x * p2.y - p2.x * p1.y; }
+      tot += (i === 0 ? 1 : -1) * Math.abs(s / 2);
+    });
+    return tot / 10000;
+  }
+  return { aUTM, deUTM, areaHa, husoDe };
+})();
+function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajustes.huso; return GEO.aUTM(lat, lon, h); }
+const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
+const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
+
+/* ───────────── Datos fijos ───────────── */
+const SIGPAC = 'https://sigpac-hubcloud.es';
+const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
+  11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
+  21: 'Huelva', 22: 'Huesca', 23: 'Jaén', 24: 'León', 25: 'Lleida', 26: 'La Rioja', 27: 'Lugo', 28: 'Madrid', 29: 'Málaga', 30: 'Murcia', 31: 'Navarra',
+  32: 'Ourense', 33: 'Asturias', 34: 'Palencia', 35: 'Las Palmas', 36: 'Pontevedra', 37: 'Salamanca', 38: 'S. C. de Tenerife', 39: 'Cantabria', 40: 'Segovia',
+  41: 'Sevilla', 42: 'Soria', 43: 'Tarragona', 44: 'Teruel', 45: 'Toledo', 46: 'Valencia', 47: 'Valladolid', 48: 'Bizkaia', 49: 'Zamora', 50: 'Zaragoza' };
+const TIPOS = { puerta: 'Puerta de entrada', manejo: 'Instalaciones de manejo', otro: 'Otro punto' };
+const LETRA = { puerta: 'P', manejo: 'M', otro: 'O' };
+const ROJO = '#e10600';
+
+/* ───────────── Estado y almacenamiento local ───────────── */
+const LS = { estado: 'bts.estado.v1', cache: 'bts.cache.v1', mun: 'bts.mun.v1.' };
+function lsGet(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+let avisoLS = false;
+function lsSet(k, v) {
+  try { localStorage.setItem(k, JSON.stringify(v)); return true; }
+  catch (e) { if (!avisoLS) { avisoLS = true; toast('No se puede guardar en este navegador (' + e.name + '). La lista se perderá al cerrar; use «Opciones → Guardar en archivo».', 'warn', 15000); } return false; }
+}
+function nuevaBase(nombre) { return { id: uid(), nombre, titulo: nombre, items: [], puntos: [], creada: Date.now() }; }
+let S = lsGet(LS.estado);
+if (!S || typeof S !== 'object' || !S.bases) S = { bases: {}, cur: null, ajustes: {} };
+S.ajustes = Object.assign({ huso: 'auto', fondo: 'pnoa', catastro: false, toque: false, ptsImp: true, prov: 6, mun: {} }, S.ajustes || {});
+if (!Object.keys(S.bases).length) { const b = nuevaBase('Base territorial 1'); S.bases[b.id] = b; S.cur = b.id; }
+if (!S.bases[S.cur]) S.cur = Object.keys(S.bases)[0];
+for (const b of Object.values(S.bases)) { b.items = Array.isArray(b.items) ? b.items : []; b.puntos = Array.isArray(b.puntos) ? b.puntos : []; }
+const base = () => S.bases[S.cur];
+let tGuardar = null;
+function guardar() { clearTimeout(tGuardar); tGuardar = setTimeout(() => lsSet(LS.estado, S), 150); }
+
+let CACHE = lsGet(LS.cache) || {};
+function cacheSet(k, rec) {
+  CACHE[k] = { t: Date.now(), rec };
+  for (let i = 0; i < 6; i++) {
+    try { localStorage.setItem(LS.cache, JSON.stringify(CACHE)); return; }
+    catch (e) { // sin espacio: se descartan las más antiguas que no estén en uso
+      const enUso = new Set(Object.values(S.bases).flatMap(b => b.items.map(clave)));
+      const viejas = Object.keys(CACHE).sort((a, b) => (enUso.has(a) - enUso.has(b)) || (CACHE[a].t - CACHE[b].t));
+      viejas.slice(0, Math.max(1, Math.ceil(viejas.length / 3))).forEach(x => { if (x !== k) delete CACHE[x]; });
+    }
+  }
+}
+
+/* ───────────── Red ───────────── */
+function errorHumano(e) {
+  if (!e) return 'Error desconocido.';
+  if (e.humano) return e.message;
+  if (e.name === 'AbortError') return 'El SIGPAC no ha respondido a tiempo. Puede estar saturado; pruebe con «Reintentar».';
+  if (e.name === 'SyntaxError') return 'El SIGPAC ha devuelto una respuesta no válida.';
+  if (navigator.onLine === false) return 'No hay conexión a Internet.';
+  return 'No se ha podido conectar con el SIGPAC (sigpac-hubcloud.es). Puede estar caído o bloqueado por la red; pruebe más tarde.';
+}
+async function getJSON(url, ms) {
+  let ultimo;
+  for (let i = 0; i < 2; i++) {
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), ms || 45000);
+    try {
+      const r = await fetch(url, { signal: ctl.signal });
+      if (!r.ok) { const e = new Error('El SIGPAC ha devuelto un error (HTTP ' + r.status + ').'); e.humano = true; e.http = r.status; throw e; }
+      return await r.json();
+    } catch (e) { ultimo = e; if (e.http && e.http < 500) break; if (i === 0) await sleep(800); }
+    finally { clearTimeout(tm); }
+  }
+  const e = new Error(errorHumano(ultimo)); e.humano = true; throw e;
+}
+function limitador(n) {
+  let act = 0; const q = [];
+  const sig = () => { if (act >= n || !q.length) return; act++; const t = q.shift(); t.fn().then(t.ok, t.ko).finally(() => { act--; sig(); }); };
+  return fn => new Promise((ok, ko) => { q.push({ fn, ok, ko }); sig(); });
+}
+const limParc = limitador(3), limRec = limitador(6);
+const urlRecintos = it => `${SIGPAC}/ogcapi/collections/recintos/items?f=json&provincia=${it.p}&municipio=${it.m}&agregado=${it.a}&zona=${it.z}&poligono=${it.pol}&parcela=${it.par}&limit=1000`;
+const urlRecinfo = (it, r) => `${SIGPAC}/servicioconsultassigpac/query/recinfo/${it.p}/${it.m}/${it.a}/${it.z}/${it.pol}/${it.par}/${r}.geojson`;
+const urlPunto = (lat, lon) => `${SIGPAC}/servicioconsultassigpac/query/recinfobypoint/4258/${lon.toFixed(7)}/${lat.toFixed(7)}.geojson`;
+
+const MUNS = {};
+async function municipios(p) {
+  if (MUNS[p]) return MUNS[p];
+  const c = lsGet(LS.mun + p);
+  if (c && c.length) return (MUNS[p] = c);
+  const j = await getJSON(`${SIGPAC}/codigossigpac/municipio${p}.json`, 30000);
+  const l = (j.codigos || []).map(x => ({ c: +x.codigo, n: String(x.descripcion || '') })).filter(x => x.c);
+  if (!l.length) { const e = new Error('El SIGPAC no ha devuelto municipios para la provincia ' + p + '.'); e.humano = true; throw e; }
+  lsSet(LS.mun + p, l); return (MUNS[p] = l);
+}
+async function nombreMun(p, m) { try { const l = await municipios(p); const x = l.find(x => x.c === +m); return x ? x.n : ''; } catch (e) { return ''; } }
+
+/* ───────────── Parcelas: datos ───────────── */
+const clave = it => `${it.p}-${it.m}-${it.a}-${it.z}-${it.pol}-${it.par}`;
+const DATA = new Map(); // clave → {st:'cargando'|'ok'|'noexiste'|'error', rec:[], err, cacheT, aviso}
+
+async function descargarParcela(it) {
+  const j = await getJSON(urlRecintos(it), 60000);
+  const feats = (j.features || []).filter(f => f && f.geometry && f.properties);
+  return Promise.all(feats.map(f => limRec(async () => {
+    const pr = f.properties;
+    const r = { r: +pr.recinto, g: f.geometry, pend: pr.pendiente_media, alt: pr.altitud };
+    try {
+      const ri = await getJSON(urlRecinfo(it, pr.recinto), 30000);
+      const q = ri.features && ri.features[0] && ri.features[0].properties;
+      if (!q || q.superficie == null || !isFinite(+q.superficie)) throw new Error('sin superficie');
+      return Object.assign(r, { sup: +q.superficie, uso: q.uso_sigpac || '?', reg: q.coef_regadio, adm: q.admisibilidad, inc: q.incidencias, calc: false });
+    } catch (e) {
+      return Object.assign(r, { sup: Math.round(GEO.areaHa(f.geometry) * 10000) / 10000, uso: 'sin dato', calc: true });
+    }
+  }))).then(rec => rec.sort((a, b) => a.r - b.r));
+}
+async function cargarParcela(it, forzar) {
+  const k = clave(it), d = DATA.get(k);
+  if (d && !forzar && (d.st === 'cargando' || d.fresco || d.st === 'noexiste')) return;
+  const c = CACHE[k];
+  DATA.set(k, c ? { st: 'ok', rec: c.rec, cacheT: c.t, refrescando: true } : { st: 'cargando' });
+  pintar();
+  try {
+    const rec = await limParc(() => descargarParcela(it));
+    if (!rec.length) { DATA.set(k, { st: 'noexiste' }); delete CACHE[k]; }
+    else { DATA.set(k, { st: 'ok', rec, fresco: true }); cacheSet(k, rec); }
+  } catch (e) {
+    DATA.set(k, c ? { st: 'ok', rec: c.rec, cacheT: c.t, aviso: e.message } : { st: 'error', err: e.message });
+  }
+  pintar();
+}
+function resumen(rec) {
+  const usos = {}; let sup = 0, calc = false;
+  for (const r of rec) { sup += r.sup; usos[r.uso] = (usos[r.uso] || 0) + r.sup; if (r.calc) calc = true; }
+  return { sup: Math.round(sup * 10000) / 10000, usos, calc, n: rec.length };
+}
+const usosTxt = (usos, sep) => Object.entries(usos).sort((a, b) => b[1] - a[1]).map(([u, s]) => `${u} ${ha(s)}`).join(sep || ' · ');
+function totales() {
+  const t = { sup: 0, usos: {}, ok: 0, mal: 0, err: 0, carg: 0, calc: false, cache: false };
+  for (const it of base().items) {
+    const d = DATA.get(clave(it));
+    if (!d || d.st === 'cargando') { t.carg++; continue; }
+    if (d.st === 'noexiste') { t.mal++; continue; }
+    if (d.st === 'error') { t.err++; continue; }
+    const r = resumen(d.rec); t.ok++; t.sup += r.sup; if (r.calc) t.calc = true; if (d.cacheT && !d.fresco) t.cache = true;
+    for (const [u, s] of Object.entries(r.usos)) t.usos[u] = (t.usos[u] || 0) + s;
+  }
+  t.sup = Math.round(t.sup * 10000) / 10000;
+  return t;
+}
+
+/* ───────────── Alta de parcelas ───────────── */
+function analizarPares(txt) {
+  const norm = String(txt).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  if (/\b(pol|parc|par\b)/.test(norm)) return analizarFrase(norm);
+  const ok = [], malos = [];
+  for (const tok of txt.split(/[\n;,]+/).map(s => s.trim()).filter(Boolean)) {
+    const m = tok.match(/^(\d{1,4})\s*[\/\-\s]\s*(\d{1,6})$/);
+    if (m) ok.push({ pol: +m[1], par: +m[2] }); else malos.push(tok);
+  }
+  return { ok, malos };
+}
+/* Texto libre como lo mandan las visitas: «polígono 5 parcelas 228, 230, 231 y 232»,
+   «parcela 12 del polígono 3», varios polígonos seguidos… Los números tras recinto,
+   municipio, provincia, agregado, zona, etc. se ignoran, y también las superficies (3,5 ha). */
+function analizarFrase(norm) {
+  const ok = [], malos = [];
+  const POL = /^(pol|pols|polig|poligonos?)$/, PAR = /^(par|parc|parcelas?)$/;
+  const SALTA = /^(rec|mun|term|prov|agr|zon|hoj|sup|ref|cat|coor|utm|huso|cod)/;
+  const UNIDAD = /^(ha|has|hect\w*|m|m2|metros?|ca|as)$/;
+  const toks = [...norm.matchAll(/(\d+)\s*\/\s*(\d+)|\d+(?:[.,]\d+)?|[a-zñ]+/g)];
+  let pol = null, modo = null, grupo = [], prev = null;
+  const cerrar = p => { for (const n of grupo) p == null ? malos.push(`parcela ${n} (falta el polígono)`) : ok.push({ pol: p, par: n }); grupo = []; };
+  const numero = n => {
+    if (modo === 'pol' || modo === 'polDe') { pol = n; if (modo === 'polDe') cerrar(n); modo = 'par'; }
+    else if (modo === 'par') grupo.push(n);
+    else if (modo !== 'salta') malos.push(String(n));
+  };
+  for (let i = 0; i < toks.length; i++) {
+    const t = toks[i][0], sig = toks[i + 1] && toks[i + 1][0];
+    if (/^[a-zñ]/.test(t)) {
+      if (POL.test(t)) { if (prev === 'de' || prev === 'del' || prev === 'en') modo = 'polDe'; else { cerrar(pol); modo = 'pol'; } }
+      else if (PAR.test(t)) { cerrar(pol); modo = 'par'; }
+      else if (SALTA.test(t)) modo = 'salta';
+      prev = t; continue;
+    }
+    prev = null;
+    if (sig && UNIDAD.test(sig)) continue; // superficie, no es parcela
+    if (toks[i][1] != null) { // «5/228»
+      if (modo === 'par' && pol != null) { grupo.push(+toks[i][1], +toks[i][2]); }
+      else { ok.push({ pol: +toks[i][1], par: +toks[i][2] }); }
+      continue;
+    }
+    const partes = /^\d{1,3}\.\d{3}$/.test(t) ? [t.replace('.', '')] : t.split(/[.,]/);
+    for (const s of partes) numero(+s);
+  }
+  cerrar(pol);
+  return { ok, malos };
+}
+function siguienteOrden() { return base().items.reduce((m, it) => Math.max(m, it.ord), 0) + 1; }
+function anadir(lista) { // lista de {p,m,mn,a,z,pol,par}; devuelve nº añadidas
+  const b = base(), rep = [], nuevos = [];
+  for (const x of lista) {
+    const k = clave(x), ya = b.items.find(it => clave(it) === k);
+    if (ya) { rep.push(`${x.pol}/${x.par} (ya es la nº ${ya.ord})`); continue; }
+    const it = Object.assign({ id: uid(), ord: siguienteOrden() }, x);
+    b.items.push(it); nuevos.push(it);
+  }
+  if (rep.length) toast('Parcela repetida, no se añade otra vez: ' + rep.join(', ') + '.', 'warn', 9000);
+  guardar(); pintar();
+  nuevos.forEach(it => cargarParcela(it));
+  if (nuevos.length) esperarYEncuadrar(nuevos);
+  return nuevos.length;
+}
+async function esperarYEncuadrar(nuevos) {
+  for (let i = 0; i < 120; i++) { if (nuevos.every(it => { const d = DATA.get(clave(it)); return d && d.st !== 'cargando'; })) break; await sleep(500); }
+  encuadrar();
+}
+
+/* ───────────── Interfaz: provincia y municipio ───────────── */
+const selProv = $('#selProv'), selMun = $('#selMun');
+(function () {
+  const o = (v, t) => `<option value="${v}">${esc(t)}</option>`;
+  let h = o(6, 'Badajoz (06)') + o(10, 'Cáceres (10)') + '<option disabled>──────────</option>';
+  for (const [c, n] of Object.entries(PROV)) if (c != 6 && c != 10) h += o(c, `${n} (${String(c).padStart(2, '0')})`);
+  selProv.innerHTML = h; selProv.value = String(S.ajustes.prov || 6);
+})();
+async function cargarSelMun() {
+  const p = +selProv.value; selMun.innerHTML = '<option value="">Cargando municipios…</option>'; selMun.disabled = true; $('#munManual').hidden = true;
+  try {
+    const l = await municipios(p);
+    if (+selProv.value !== p) return;
+    selMun.innerHTML = '<option value="">— Elija municipio —</option>' +
+      l.slice().sort((a, b) => a.n.localeCompare(b.n, 'es')).map(x => `<option value="${x.c}">${esc(x.n)} (${x.c})</option>`).join('');
+    selMun.disabled = false;
+    const prev = S.ajustes.mun[p]; if (prev) selMun.value = String(prev);
+  } catch (e) {
+    selMun.innerHTML = '<option value="">Lista no disponible</option>'; $('#munManual').hidden = false;
+    toast('No se ha podido cargar la lista de municipios: ' + e.message + ' Puede escribir el código del municipio.', 'err');
+  }
+}
+selProv.onchange = () => { S.ajustes.prov = +selProv.value; guardar(); cargarSelMun(); };
+selMun.onchange = () => { S.ajustes.mun[selProv.value] = +selMun.value; guardar(); };
+
+$('#btAdd').onclick = async () => {
+  const p = +selProv.value;
+  let m = +selMun.value || +$('#munCod').value;
+  const pm = $('#parseMsg'); pm.innerHTML = '';
+  if (!m) { pm.innerHTML = '<div class="msg err">Elija primero el municipio.</div>'; return; }
+  const { ok, malos } = analizarPares($('#inPares').value);
+  if (malos.length) pm.innerHTML = `<div class="msg err">No se entienden estas entradas (se esperaba «polígono parcela», por ejemplo 6 47, o un texto como «polígono 5 parcelas 228 y 230»): <b>${esc(malos.join(' | '))}</b></div>`;
+  if (!ok.length) { if (!malos.length) pm.innerHTML = '<div class="msg err">Escriba al menos un polígono y parcela.</div>'; return; }
+  const a = +$('#inAgr').value || 0, z = +$('#inZona').value || 0;
+  const mn = await nombreMun(p, m);
+  const vistos = new Set(), lista = [];
+  for (const x of ok) { const k = x.pol + '/' + x.par; if (vistos.has(k)) { toast(`La parcela ${k} está repetida en lo que ha escrito; solo se añade una vez.`, 'warn'); continue; } vistos.add(k); lista.push({ p, m, mn, a, z, pol: x.pol, par: x.par }); }
+  const n = anadir(lista);
+  if (!malos.length) $('#inPares').value = '';
+  if (n) toast(`${n} parcela${n > 1 ? 's' : ''} añadida${n > 1 ? 's' : ''}. Consultando el SIGPAC…`);
+};
+$('#inPares').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('#btAdd').click(); });
+
+/* ───────────── Interfaz: lista y totales ───────────── */
+function pintarLista() {
+  const b = base(), ul = $('#lista');
+  $('#hLista').textContent = `Parcelas de «${b.nombre}» (${b.items.length})`;
+  if (!b.items.length) { ul.innerHTML = '<li class="empty">Todavía no hay parcelas. Elija municipio y escriba polígono y parcela, o active «Añadir parcelas tocando el mapa».</li>'; return; }
+  ul.innerHTML = b.items.map((it, i) => {
+    const d = DATA.get(clave(it)) || { st: 'cargando' };
+    const lugar = `${esc(it.mn || 'Municipio ' + it.m)} · ${esc(PROV[it.p] || 'Prov. ' + it.p)}${(it.a || it.z) ? ` · Agr. ${it.a} Zona ${it.z}` : ''}`;
+    let cls = '', sup = '', det = '';
+    if (d.st === 'cargando') { cls = 'load'; sup = 'consultando…'; det = ''; }
+    else if (d.st === 'noexiste') { cls = 'bad'; sup = 'no existe'; det = 'El SIGPAC no tiene esta parcela. No cuenta en el total.'; }
+    else if (d.st === 'error') { cls = 'bad'; sup = 'sin datos'; det = esc(d.err) + ' No cuenta en el total.'; }
+    else {
+      const r = resumen(d.rec);
+      sup = ha(r.sup) + ' ha' + (r.calc ? ' *' : '');
+      det = `${r.n} recinto${r.n > 1 ? 's' : ''} · ${esc(usosTxt(r.usos))}`;
+      if (r.calc) det += ' · * superficie calculada, no oficial';
+      if (d.cacheT && !d.fresco) det += d.aviso ? ` · <b>datos guardados del ${fechaHora(d.cacheT)}</b> (${esc(d.aviso)})` : ' · actualizando…';
+    }
+    return `<li class="it ${cls}" data-id="${it.id}">
+      <span class="num">${it.ord}</span>
+      <span class="tit">Pol. ${it.pol} · Parc. ${it.par} <small>${lugar}</small></span>
+      <span class="sup">${sup}</span>
+      <span class="det">${det}</span>
+      <span class="acc">
+        <button data-a="ver" title="Ver en el mapa">Ver</button>
+        <button data-a="sub" title="Subir (intercambia el número con la anterior)" ${i ? '' : 'disabled'} aria-label="Subir">↑</button>
+        <button data-a="baj" title="Bajar (intercambia el número con la siguiente)" ${i < b.items.length - 1 ? '' : 'disabled'} aria-label="Bajar">↓</button>
+        ${d.st === 'error' || (d.st === 'ok' && (resumen(d.rec).calc || d.aviso)) ? '<button data-a="rep">Reintentar</button>' : ''}
+        <button data-a="del" title="Quitar de la lista" aria-label="Quitar">Quitar</button>
+      </span></li>`;
+  }).join('');
+}
+$('#lista').addEventListener('click', e => {
+  const bt = e.target.closest('button[data-a]'); if (!bt) return;
+  const b = base(), id = bt.closest('[data-id]').dataset.id, i = b.items.findIndex(x => x.id === id); if (i < 0) return;
+  const it = b.items[i], a = bt.dataset.a;
+  if (a === 'del') { b.items.splice(i, 1); toast(`Quitada la parcela nº ${it.ord} (${it.pol}/${it.par}). Los demás números no cambian.`); }
+  else if (a === 'sub' || a === 'baj') {
+    const j = a === 'sub' ? i - 1 : i + 1; const o = b.items[j]; if (!o) return;
+    [it.ord, o.ord] = [o.ord, it.ord]; b.items[i] = o; b.items[j] = it;
+  }
+  else if (a === 'ver') { verParcela(it); return; }
+  else if (a === 'rep') { cargarParcela(it, true); return; }
+  guardar(); pintar();
+});
+$('#btRenum').onclick = () => { base().items.forEach((it, i) => it.ord = i + 1); guardar(); pintar(); toast('Parcelas renumeradas de 1 a ' + base().items.length + '.'); };
+$('#btVaciar').onclick = () => { const b = base(); if (!b.items.length) return; if (!confirm(`¿Quitar las ${b.items.length} parcelas de «${b.nombre}»? Los puntos guardados se conservan.`)) return; b.items = []; guardar(); pintar(); };
+$('#btRetry').onclick = () => { let n = 0; for (const it of base().items) { const d = DATA.get(clave(it)); if (d && (d.st === 'error' || d.aviso || (d.st === 'ok' && resumen(d.rec).calc))) { cargarParcela(it, true); n++; } } toast(n ? `Reintentando ${n} parcela(s)…` : 'No hay parcelas fallidas.'); };
+$('#btFit').onclick = () => encuadrar();
+
+function pintarTotales() {
+  const t = totales(), el = $('#totales'), b = base();
+  if (!b.items.length) { el.innerHTML = ''; return; }
+  const filas = Object.entries(t.usos).sort((a, c) => c[1] - a[1]).map(([u, s]) =>
+    `<tr><td><b>${esc(u)}</b><div class="bar"><i style="width:${t.sup ? (s / t.sup * 100).toFixed(1) : 0}%"></i></div></td><td class="n">${ha(s)} ha</td><td class="n">${t.sup ? num(s / t.sup * 100, 1) : '0'} %</td></tr>`).join('');
+  let av = '';
+  if (t.carg) av += `<div class="msg warn">Consultando ${t.carg} parcela(s) en el SIGPAC…</div>`;
+  if (t.mal) av += `<div class="msg err">${t.mal} parcela(s) no existen en el SIGPAC y no cuentan en el total.</div>`;
+  if (t.err) av += `<div class="msg err">${t.err} parcela(s) sin datos por un error de conexión; no cuentan. Pulse «Reintentar fallidas».</div>`;
+  if (t.calc) av += `<div class="msg warn">Hay superficies marcadas con * calculadas a partir de la geometría, porque el SIGPAC no devolvió la cifra oficial. La que vale es la oficial: pulse «Reintentar fallidas» más tarde.</div>`;
+  if (t.cache) av += `<div class="msg warn">Algunas parcelas muestran datos guardados de una consulta anterior porque el SIGPAC no responde ahora.</div>`;
+  el.innerHTML = `<div class="tot"><div class="big"><span>Total (${t.ok} parcela${t.ok === 1 ? '' : 's'})</span><span>${ha(t.sup)} ha</span></div>
+    ${filas ? `<table><tbody>${filas}</tbody></table>` : ''}</div>${av}`;
+  // resumen en la pestaña del móvil
+  $('#tabParc').textContent = window.innerWidth <= 760 && t.ok ? `Parcelas · ${num(t.sup, 2)} ha` : 'Parcelas';
+}
+
+/* ───────────── Mapa ───────────── */
+const HAY_MAPA = typeof window.L !== 'undefined';
+if (!HAY_MAPA) fatal('No se ha podido cargar la librería del mapa (Leaflet) desde Internet (cdnjs.cloudflare.com). La lista y los totales funcionan, pero no el mapa ni la impresión. Compruebe la conexión y recargue (F5).');
+const capaPNOA = () => L.tileLayer('https://www.ign.es/wmts/pnoa-ma?service=WMTS&request=GetTile&version=1.0.0&format=image/jpeg&layer=OI.OrthoimageCoverage&style=default&tilematrixset=GoogleMapsCompatible&tilematrix={z}&tilerow={y}&tilecol={x}',
+  { maxZoom: 20, maxNativeZoom: 20, attribution: 'Ortofoto PNOA © IGN' });
+const capaIGN = () => L.tileLayer('https://www.ign.es/wmts/ign-base?service=WMTS&request=GetTile&version=1.0.0&format=image/png&layer=IGNBaseTodo&style=default&tilematrixset=GoogleMapsCompatible&tilematrix={z}&tilerow={y}&tilecol={x}',
+  { maxZoom: 20, maxNativeZoom: 20, attribution: 'Cartografía © IGN' });
+const capaCat = () => L.tileLayer.wms('https://ovc.catastro.meh.es/Cartografia/WMS/ServidorWMS.aspx',
+  { layers: 'Catastro', format: 'image/png', transparent: true, version: '1.1.1', maxZoom: 20, attribution: 'Parcelario © D. G. del Catastro', opacity: 0.9 });
+const HOVER = window.matchMedia && window.matchMedia('(hover: hover)').matches;
+
+let map = null, grpParc = null, grpPts = null, fondos = {}, catastro = null, popup = null;
+if (HAY_MAPA) {
+  map = L.map('map', { zoomControl: true, maxZoom: 20, tap: false }).setView([39.2, -6.15], 8);
+  fondos = { 'Ortofoto PNOA': capaPNOA(), 'Cartografía IGN': capaIGN() };
+  (S.ajustes.fondo === 'ign' ? fondos['Cartografía IGN'] : fondos['Ortofoto PNOA']).addTo(map);
+  catastro = capaCat();
+  L.control.layers(fondos, { 'Parcelario de Catastro': catastro }, { position: 'topright' }).addTo(map);
+  L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
+  grpParc = L.featureGroup().addTo(map); grpPts = L.featureGroup().addTo(map);
+  map.on('baselayerchange', e => { S.ajustes.fondo = e.name === 'Cartografía IGN' ? 'ign' : 'pnoa'; $('#selFondo').value = S.ajustes.fondo; guardar(); });
+  map.on('click', clicMapa);
+  // Control de ubicación
+  const Loc = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
+    const d = L.DomUtil.create('div', 'ctl leaflet-bar');
+    d.innerHTML = `<button id="btLoc" title="Mi ubicación en vivo" aria-label="Mi ubicación en vivo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button>`;
+    L.DomEvent.disableClickPropagation(d); return d; } });
+  map.addControl(new Loc());
+  $('#btLoc').onclick = botonUbicacion;
+  map.on('dragstart', () => { if (GPS.seguir) { GPS.seguir = false; estadoBotonGPS(); } });
+}
+
+// Contorno exterior de la parcela: se eliminan los lados compartidos entre recintos
+function contorno(rec) {
+  const cnt = new Map(), segs = [];
+  const kp = c => c[0].toFixed(8) + ',' + c[1].toFixed(8);
+  for (const r of rec) {
+    const polys = r.g.type === 'Polygon' ? [r.g.coordinates] : r.g.type === 'MultiPolygon' ? r.g.coordinates : [];
+    for (const poly of polys) for (const ring of poly) for (let i = 0; i < ring.length - 1; i++) {
+      const a = ring[i], b = ring[i + 1], ka = kp(a), kb = kp(b); if (ka === kb) continue;
+      const k = ka < kb ? ka + '|' + kb : kb + '|' + ka; cnt.set(k, (cnt.get(k) || 0) + 1); segs.push([k, a, b]);
+    }
+  }
+  return segs.filter(s => cnt.get(s[0]) === 1).map(s => [[s[1][1], s[1][0]], [s[2][1], s[2][0]]]);
+}
+// Punto interior más alejado del borde (para la etiqueta), en el recinto más grande
+function puntoEtiqueta(rec) {
+  let mejor = null;
+  for (const r of rec) { const polys = r.g.type === 'Polygon' ? [r.g.coordinates] : r.g.coordinates || []; for (const p of polys) { const s = GEO.areaHa({ type: 'Polygon', coordinates: [p[0]] }); if (!mejor || s > mejor.s) mejor = { s, ring: p[0] }; } }
+  if (!mejor) return null;
+  const ring = mejor.ring, lat0 = ring[0][1], kx = Math.cos(lat0 * Math.PI / 180) * 111320, ky = 110540;
+  const P = ring.map(c => [c[0] * kx, c[1] * ky]);
+  const dentro = (x, y) => { let d = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) d = !d; } return d; };
+  const dist = (x, y) => { let m = Infinity; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, ay] = P[j], [bx, by] = P[i]; const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy; let t = L2 ? ((x - ax) * dx + (y - ay) * dy) / L2 : 0; t = Math.max(0, Math.min(1, t)); const ex = ax + t * dx - x, ey = ay + t * dy - y; m = Math.min(m, ex * ex + ey * ey); } return Math.sqrt(m); };
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const [x, y] of P) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  let best = null, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = x1 - x0, h = y1 - y0;
+  for (let it = 0; it < 3; it++) {
+    const N = 18;
+    for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
+      const x = cx - w / 2 + w * i / N, y = cy - h / 2 + h * j / N; if (!dentro(x, y)) continue;
+      const dd = dist(x, y); if (!best || dd > best.d) best = { x, y, d: dd };
+    }
+    if (!best) break; cx = best.x; cy = best.y; w /= 6; h /= 6;
+  }
+  if (!best) { best = { x: P[0][0], y: P[0][1] }; }
+  return [best.y / ky, best.x / kx];
+}
+const iconoNum = n => L.divIcon({ className: 'lbl', html: `<span>${n}</span>`, iconSize: [0, 0] });
+const iconoPunto = (tipo, ref) => L.divIcon({ className: 'pmk', html: `<span class="sym ${tipo}">${esc(ref)}</span>`, iconSize: [0, 0] });
+function textoParcela(it, d) {
+  const r = resumen(d.rec);
+  return `<div class="tt"><b>Nº ${it.ord}</b> · Pol. ${it.pol} Parc. ${it.par}<br>${esc(it.mn || '')}<br>${r.n} recinto(s) · <b>${ha(r.sup)} ha</b>${r.calc ? ' *' : ''}<br>${esc(usosTxt(r.usos))}</div>`;
+}
+function capaParcela(it, d, interactivo) {
+  const g = L.featureGroup();
+  const fill = L.geoJSON({ type: 'FeatureCollection', features: d.rec.map(r => ({ type: 'Feature', geometry: r.g, properties: {} })) },
+    { style: { color: ROJO, weight: 0.8, opacity: 0.7, fillColor: ROJO, fillOpacity: 0.22, dashArray: '3 3' }, interactive: interactivo });
+  g.addLayer(fill);
+  g.addLayer(L.polyline(contorno(d.rec), { color: ROJO, weight: 3, opacity: 1, interactive: false, lineCap: 'round' }));
+  const pe = puntoEtiqueta(d.rec);
+  if (pe) g.addLayer(L.marker(pe, { icon: iconoNum(it.ord), interactive: false, keyboard: false }));
+  if (interactivo && HOVER) fill.bindTooltip(textoParcela(it, d), { sticky: true });
+  return g;
+}
+function pintarMapa() {
+  if (!map) return;
+  grpParc.clearLayers(); grpPts.clearLayers();
+  for (const it of base().items) { const d = DATA.get(clave(it)); if (d && d.st === 'ok' && d.rec.length) grpParc.addLayer(capaParcela(it, d, true)); }
+  for (const [p, ref] of refsPuntos(base().puntos)) {
+    const m = L.marker([p.lat, p.lon], { icon: iconoPunto(p.tipo, ref), keyboard: false });
+    m.on('click', ev => { L.DomEvent.stop(ev); abrirPopup(L.latLng(p.lat, p.lon), { punto: p, ref }); });
+    grpPts.addLayer(m);
+  }
+}
+function limites(incluirPuntos) {
+  const bb = L.latLngBounds([]);
+  for (const it of base().items) { const d = DATA.get(clave(it)); if (d && d.st === 'ok') for (const r of d.rec) bb.extend(L.geoJSON(r.g).getBounds()); }
+  if (incluirPuntos) for (const p of base().puntos) bb.extend([p.lat, p.lon]);
+  return bb;
+}
+function encuadrar() { if (!map) return; const bb = limites(true); if (bb.isValid()) map.fitBounds(bb, { padding: [30, 30], maxZoom: 18 }); }
+function verParcela(it) {
+  const d = DATA.get(clave(it));
+  if (!map || !d || d.st !== 'ok') { toast('Esta parcela no tiene geometría que mostrar.', 'warn'); return; }
+  const bb = L.latLngBounds([]); d.rec.forEach(r => bb.extend(L.geoJSON(r.g).getBounds()));
+  map.fitBounds(bb, { padding: [40, 40], maxZoom: 18 }); if (esMovil()) abrirPanel(false);
+}
+
+/* ───────────── Toque en el mapa: coordenadas, SIGPAC y acciones ───────────── */
+let marcando = null; // {tipo, desc, mover:id}
+function clicMapa(e) {
+  if (marcando) { const m = marcando; finMarcar(); guardarPunto(m, e.latlng.lat, e.latlng.lng, null, 'mapa'); return; }
+  if (S.ajustes.toque) { anadirEnPunto(e.latlng.lat, e.latlng.lng); return; }
+  abrirPopup(e.latlng, {});
+}
+async function anadirEnPunto(lat, lon) {
+  const s = toast('Buscando la parcela en el SIGPAC…');
+  try {
+    const q = await consultaPunto(lat, lon);
+    if (!q) { toast('En ese punto no hay ningún recinto SIGPAC.', 'warn'); return; }
+    const mn = await nombreMun(q.provincia, q.municipio);
+    const n = anadir([{ p: +q.provincia, m: +q.municipio, mn, a: +q.agregado || 0, z: +q.zona || 0, pol: +q.poligono, par: +q.parcela }]);
+    if (n) toast(`Añadida la parcela ${q.poligono}/${q.parcela} de ${mn || 'municipio ' + q.municipio}.`);
+  } catch (e) { toast(e.message, 'err'); }
+  s.parentNode && s.parentNode.remove();
+}
+async function consultaPunto(lat, lon) {
+  const j = await getJSON(urlPunto(lat, lon), 30000);
+  const f = j && j.features && j.features[0];
+  return f ? f.properties : null;
+}
+function parcelaListaEn(q) {
+  if (!q) return null;
+  return base().items.find(it => it.p == q.provincia && it.m == q.municipio && it.a == (q.agregado || 0) && it.z == (q.zona || 0) && it.pol == q.poligono && it.par == q.parcela);
+}
+async function abrirPopup(ll, op) {
+  if (!map) return;
+  if (esMovil() && $('#side').classList.contains('open')) { abrirPanel(false); await sleep(300); }
+  const lat = ll.lat, lon = ll.lng, u = utmDe(lat, lon);
+  const box = L.DomUtil.create('div', 'pp');
+  const titulo = op.punto ? `<b><span class="sym ${op.punto.tipo}" style="width:22px;height:22px;font-size:10px;vertical-align:middle">${esc(op.ref)}</span> ${esc(TIPOS[op.punto.tipo])}</b>${op.punto.desc ? ' · ' + esc(op.punto.desc) : ''}<br>`
+    : op.gps ? `<b>Mi posición</b> (± ${Math.round(op.gps.acc)} m)<br>` : '';
+  box.innerHTML = `${titulo}<div style="color:var(--mut);font-size:12px">UTM ETRS89 · huso ${u.h}</div>
+    <div class="utm">${fUTM(u)}</div>
+    <div class="geo">Lat ${num(lat, 6)}° · Lon ${num(lon, 6)}°</div>
+    <div class="sig">Consultando el SIGPAC…</div>
+    <div class="b"></div>`;
+  const b = $('.b', box), sig = $('.sig', box);
+  const boton = (txt, fn, pri) => { const x = document.createElement('button'); x.textContent = txt; if (pri) x.className = 'pri'; x.onclick = fn; b.appendChild(x); return x; };
+  boton('Copiar coordenadas UTM', () => copiar(fUTMcopia(u)));
+  if (op.punto) {
+    boton('Mover este punto (tocar en el mapa)', () => { map.closePopup(); empezarMarcar({ tipo: op.punto.tipo, desc: op.punto.desc, mover: op.punto.id }); });
+    boton('Borrar este punto', () => { if (confirm('¿Borrar este punto?')) { borrarPunto(op.punto.id); map.closePopup(); } });
+  } else {
+    const acc = op.gps ? op.gps.acc : null, org = op.gps ? 'gps' : 'mapa';
+    boton('Guardar como puerta de entrada', () => { map.closePopup(); guardarPunto({ tipo: 'puerta', desc: '' }, lat, lon, acc, org); });
+    boton('Guardar como instalación de manejo', () => { map.closePopup(); guardarPunto({ tipo: 'manejo', desc: '' }, lat, lon, acc, org); });
+  }
+  popup = L.popup({ maxWidth: 300, autoPanPaddingTopLeft: [10, 10], autoPanPaddingBottomRight: [10, GPS.watch !== null ? 70 : 20] }).setLatLng(ll).setContent(box).openOn(map);
+  consultaPunto(lat, lon).then(async q => {
+    if (!q) { sig.textContent = 'Aquí no hay ningún recinto SIGPAC.'; return; }
+    const mn = await nombreMun(q.provincia, q.municipio);
+    const it = parcelaListaEn(q);
+    sig.innerHTML = `<b>${esc(mn || 'Municipio ' + q.municipio)}</b> (${q.provincia}-${q.municipio})<br>Pol. <b>${q.poligono}</b> · Parc. <b>${q.parcela}</b> · Rec. ${q.recinto}<br>Uso <b>${esc(q.uso_sigpac || '?')}</b> · recinto de ${ha(+q.superficie)} ha` +
+      (it ? `<br><span style="color:var(--red);font-weight:700">Está en la lista con el nº ${it.ord}</span>` : '');
+    if (!it) {
+      const x = document.createElement('button'); x.className = 'pri'; x.textContent = `Añadir la parcela ${q.poligono}/${q.parcela} a la lista`;
+      x.onclick = () => { anadir([{ p: +q.provincia, m: +q.municipio, mn, a: +q.agregado || 0, z: +q.zona || 0, pol: +q.poligono, par: +q.parcela }]); map.closePopup(); };
+      b.insertBefore(x, b.firstChild);
+    }
+    if (popup) popup.update();
+  }).catch(e => { sig.className = 'sig err'; sig.textContent = e.message; if (popup) popup.update(); });
+}
+
+/* ───────────── Puntos: puerta e instalaciones ───────────── */
+function refsPuntos(pts) { const c = {}; return pts.map(p => { c[p.tipo] = (c[p.tipo] || 0) + 1; return [p, LETRA[p.tipo] + c[p.tipo]]; }); }
+function guardarPunto(m, lat, lon, prec, origen) {
+  const b = base();
+  if (m.mover) { const p = b.puntos.find(x => x.id === m.mover); if (p) Object.assign(p, { lat, lon, prec, origen, fecha: Date.now() }); toast('Punto movido.'); }
+  else { b.puntos.push({ id: uid(), tipo: m.tipo, desc: m.desc || '', lat, lon, prec, origen, fecha: Date.now() }); toast(`Guardado: ${TIPOS[m.tipo]}${prec ? ' (± ' + Math.round(prec) + ' m)' : ''}. ${fUTM(utmDe(lat, lon))}`); }
+  guardar(); pintar();
+}
+function borrarPunto(id) { const b = base(); b.puntos = b.puntos.filter(p => p.id !== id); guardar(); pintar(); }
+function pintarPuntos() {
+  const ul = $('#pts'), pts = base().puntos;
+  if (!pts.length) { ul.innerHTML = '<li class="empty">Sin puntos. Guarde la puerta de entrada y las instalaciones de manejo con el GPS, tocando el mapa o escribiendo sus coordenadas UTM.</li>'; return; }
+  const org = { gps: 'GPS', mapa: 'marcado en el mapa', utm: 'escrito a mano' };
+  ul.innerHTML = refsPuntos(pts).map(([p, ref]) => {
+    const u = utmDe(p.lat, p.lon);
+    return `<li class="pt" data-id="${p.id}"><span class="ref"><span class="sym ${p.tipo}">${esc(ref)}</span></span>
+      <span><b>${esc(TIPOS[p.tipo])}</b></span>
+      <input type="text" value="${esc(p.desc)}" placeholder="Descripción" aria-label="Descripción">
+      <span class="co"><b>${fUTM(u)}</b> <small>huso ${u.h}</small><br><small>${num(p.lat, 6)}°, ${num(p.lon, 6)}° · ${org[p.origen] || ''}${p.prec ? ' ± ' + Math.round(p.prec) + ' m' : ''} · ${fechaHora(p.fecha)}</small></span>
+      <span class="acc" style="grid-column:2"><button data-a="ver">Ver</button><button data-a="cop">Copiar</button><button data-a="mov">Mover</button><button data-a="del">Borrar</button></span></li>`;
+  }).join('');
+}
+$('#pts').addEventListener('change', e => { if (e.target.matches('input')) { const p = base().puntos.find(x => x.id === e.target.closest('[data-id]').dataset.id); if (p) { p.desc = e.target.value.trim(); guardar(); pintarMapa(); } } });
+$('#pts').addEventListener('click', e => {
+  const bt = e.target.closest('button[data-a]'); if (!bt) return;
+  const p = base().puntos.find(x => x.id === bt.closest('[data-id]').dataset.id); if (!p) return;
+  const a = bt.dataset.a;
+  if (a === 'ver' && map) { map.setView([p.lat, p.lon], Math.max(map.getZoom(), 17)); if (esMovil()) abrirPanel(false); }
+  if (a === 'cop') copiar(fUTMcopia(utmDe(p.lat, p.lon)));
+  if (a === 'mov') empezarMarcar({ tipo: p.tipo, desc: p.desc, mover: p.id });
+  if (a === 'del' && confirm(`¿Borrar «${TIPOS[p.tipo]}${p.desc ? ' – ' + p.desc : ''}»?`)) borrarPunto(p.id);
+});
+function empezarMarcar(m) {
+  if (!map) { toast('El mapa no está disponible.', 'err'); return; }
+  marcando = m; document.body.classList.add('pick');
+  $('#bannerTxt').textContent = (m.mover ? 'Toque la nueva posición de: ' : 'Toque en el mapa la posición de: ') + TIPOS[m.tipo] + (m.desc ? ' (' + m.desc + ')' : '');
+  $('#banner').classList.add('on'); if (esMovil()) abrirPanel(false);
+}
+function finMarcar() { marcando = null; document.body.classList.remove('pick'); $('#banner').classList.remove('on'); }
+$('#bannerNo').onclick = finMarcar;
+const nuevoPt = () => ({ tipo: $('#ptTipo').value, desc: $('#ptDesc').value.trim() });
+$('#ptMapa').onclick = () => { empezarMarcar(nuevoPt()); $('#ptDesc').value = ''; };
+$('#ptUtm').onclick = () => { const f = $('#utmForm'); f.hidden = !f.hidden; if (!f.hidden) { $('#utmH').value = S.ajustes.huso === 'auto' ? '29' : S.ajustes.huso; $('#utmX').focus(); } };
+$('#utmNo').onclick = () => { $('#utmForm').hidden = true; };
+$('#utmOk').onclick = () => {
+  const x = parseFloat(String($('#utmX').value).replace(',', '.')), y = parseFloat(String($('#utmY').value).replace(',', '.')), h = +$('#utmH').value;
+  if (!(x > 100000 && x < 900000) || !(y > 3000000 && y < 5000000)) { toast('Coordenadas no válidas: X debe tener 6 cifras (100000–900000) e Y 7 cifras (p. ej. 4345678).', 'err'); return; }
+  const g = GEO.deUTM(x, y, h);
+  guardarPunto(nuevoPt(), g.lat, g.lon, null, 'utm'); $('#ptDesc').value = ''; $('#utmX').value = ''; $('#utmY').value = ''; $('#utmForm').hidden = true;
+  if (map) map.setView([g.lat, g.lon], Math.max(map.getZoom(), 16));
+};
+$('#ptGps').onclick = async () => {
+  const m = nuevoPt(); const sp = toast('Obteniendo la posición GPS… espere unos segundos al aire libre.', '', 20000);
+  try {
+    const pos = await mejorPosicion(15000, 6, a => { sp.textContent = `Obteniendo la posición GPS… precisión actual ± ${Math.round(a)} m`; });
+    sp.parentNode && sp.parentNode.remove();
+    guardarPunto(m, pos.lat, pos.lon, pos.acc, 'gps'); $('#ptDesc').value = '';
+    if (pos.acc > 30) toast(`Ojo: la precisión es baja (± ${Math.round(pos.acc)} m). Puede moverlo luego con «Mover».`, 'warn', 9000);
+    if (map) map.setView([pos.lat, pos.lon], Math.max(map.getZoom(), 17));
+  } catch (e) { sp.parentNode && sp.parentNode.remove(); toast(e.message, 'err'); }
+};
+$('#selHuso').value = S.ajustes.huso;
+$('#selHuso').onchange = e => { S.ajustes.huso = e.target.value; guardar(); pintarPuntos(); actualizarGpsBox(); };
+
+/* ───────────── Ubicación en vivo ───────────── */
+const GPS = { watch: null, seguir: false, ult: null, mk: null, circ: null };
+function errorGeo(e) {
+  if (!('geolocation' in navigator)) return 'Este navegador no permite obtener la ubicación.';
+  if (window.isSecureContext === false) return 'La ubicación solo funciona si la página se abre desde una dirección https:// (o como archivo en el PC). Ahora está abierta desde una dirección http:// sin cifrar.';
+  if (e && e.code === 1) return 'Permiso de ubicación denegado. Actívelo en el navegador (icono a la izquierda de la dirección) y en el móvil (Ajustes → Ubicación).';
+  if (e && e.code === 2) return 'No se puede obtener la ubicación (sin señal GPS ni red). Pruebe al aire libre.';
+  if (e && e.code === 3) return 'La ubicación tarda demasiado. Pruebe al aire libre o espere unos segundos.';
+  return 'No se ha podido obtener la ubicación' + (e && e.message ? ': ' + e.message : '.');
+}
+function mejorPosicion(maxMs, objetivo, progreso) {
+  return new Promise((ok, ko) => {
+    if (!('geolocation' in navigator) || window.isSecureContext === false) { ko(new Error(errorGeo())); return; }
+    let best = null, id = null;
+    const fin = () => { navigator.geolocation.clearWatch(id); clearTimeout(t); if (best) ok(best); else ko(new Error(errorGeo({ code: 3 }))); };
+    const t = setTimeout(fin, maxMs);
+    id = navigator.geolocation.watchPosition(p => {
+      const c = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy };
+      if (!best || c.acc < best.acc) best = c; progreso && progreso(best.acc);
+      if (best.acc <= objetivo) fin();
+    }, e => { if (e.code === 1 || !best) { navigator.geolocation.clearWatch(id); clearTimeout(t); ko(new Error(errorGeo(e))); } },
+    { enableHighAccuracy: true, maximumAge: 0, timeout: maxMs });
+  });
+}
+function botonUbicacion() {
+  if (GPS.watch === null) { iniciarGPS(); return; }
+  if (!GPS.seguir) { GPS.seguir = true; if (GPS.ult) map.setView([GPS.ult.lat, GPS.ult.lon], Math.max(map.getZoom(), 17)); estadoBotonGPS(); return; }
+  pararGPS();
+}
+function iniciarGPS() {
+  if (!('geolocation' in navigator) || window.isSecureContext === false) { toast(errorGeo(), 'err', 15000); return; }
+  GPS.seguir = true; GPS.primera = true;
+  GPS.watch = navigator.geolocation.watchPosition(p => {
+    GPS.ult = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, t: Date.now() };
+    const ll = [GPS.ult.lat, GPS.ult.lon];
+    if (!GPS.mk) {
+      GPS.circ = L.circle(ll, { radius: GPS.ult.acc, color: '#1c7cf4', weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map);
+      GPS.mk = L.circleMarker(ll, { radius: 8, color: '#fff', weight: 3, fillColor: '#1c7cf4', fillOpacity: 1 }).addTo(map);
+      GPS.mk.on('click', ev => { L.DomEvent.stop(ev); popupGPS(); });
+    } else { GPS.mk.setLatLng(ll); GPS.circ.setLatLng(ll).setRadius(GPS.ult.acc); }
+    if (GPS.seguir) map.setView(ll, GPS.primera ? Math.max(map.getZoom(), 17) : map.getZoom(), { animate: !GPS.primera });
+    GPS.primera = false; actualizarGpsBox();
+  }, e => { toast(errorGeo(e), 'err', 15000); if (e.code === 1) pararGPS(); },
+  { enableHighAccuracy: true, maximumAge: 2000, timeout: 30000 });
+  estadoBotonGPS(); actualizarGpsBox();
+}
+function pararGPS() {
+  if (GPS.watch !== null) navigator.geolocation.clearWatch(GPS.watch);
+  GPS.watch = null; GPS.seguir = false; GPS.ult = null;
+  if (GPS.mk) { map.removeLayer(GPS.mk); map.removeLayer(GPS.circ); GPS.mk = GPS.circ = null; }
+  estadoBotonGPS(); actualizarGpsBox();
+}
+function estadoBotonGPS() {
+  const b = $('#btLoc'); if (!b) return;
+  b.className = GPS.watch === null ? '' : GPS.seguir ? 'follow' : 'on';
+  b.title = GPS.watch === null ? 'Mi ubicación en vivo' : GPS.seguir ? 'Siguiendo mi posición (pulse para apagar)' : 'Volver a centrar en mi posición';
+}
+function actualizarGpsBox() {
+  const el = $('#gpsBox');
+  if (GPS.watch === null) { el.classList.remove('on'); return; }
+  el.classList.add('on');
+  if (!GPS.ult) { el.innerHTML = 'Buscando señal GPS…'; return; }
+  const u = utmDe(GPS.ult.lat, GPS.ult.lon);
+  el.innerHTML = `<span>± ${Math.round(GPS.ult.acc)} m</span><b>${fUTM(u)}</b><span>H${u.h}</span><span style="text-decoration:underline">¿Qué parcela?</span>`;
+}
+function popupGPS() { if (GPS.ult) abrirPopup(L.latLng(GPS.ult.lat, GPS.ult.lon), { gps: GPS.ult }); }
+$('#gpsBox').onclick = popupGPS;
+
+/* ───────────── Bases territoriales ───────────── */
+function pintarBases() {
+  const sel = $('#selBase');
+  sel.innerHTML = Object.values(S.bases).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map(b => `<option value="${b.id}">${esc(b.nombre)}</option>`).join('');
+  sel.value = S.cur;
+}
+$('#selBase').onchange = e => { S.cur = e.target.value; guardar(); cambiarBase(); };
+function cambiarBase() {
+  if (map) map.closePopup();
+  pintarBases(); $('#inTitulo').value = base().titulo || base().nombre; pintar();
+  base().items.forEach(it => cargarParcela(it)); setTimeout(encuadrar, 300);
+}
+function nombreLibre(n) { let x = n, i = 2; const usados = new Set(Object.values(S.bases).map(b => b.nombre)); while (usados.has(x)) x = `${n} (${i++})`; return x; }
+$('#menuBase').addEventListener('click', e => {
+  const bt = e.target.closest('button[data-m]'); if (!bt) return; $('#menuBase').open = false;
+  const m = bt.dataset.m, b = base();
+  if (m === 'nueva') { const n = (prompt('Nombre de la nueva base territorial (por ejemplo, código REGA o nombre de la explotación):', '') || '').trim(); if (!n) return; const nb = nuevaBase(nombreLibre(n)); S.bases[nb.id] = nb; S.cur = nb.id; guardar(); cambiarBase(); toast(`Creada «${nb.nombre}».`); }
+  if (m === 'renombrar') { const n = (prompt('Nuevo nombre:', b.nombre) || '').trim(); if (!n || n === b.nombre) return; if (!b.titulo || b.titulo === b.nombre) b.titulo = n; b.nombre = n; guardar(); cambiarBase(); }
+  if (m === 'duplicar') { const nb = JSON.parse(JSON.stringify(b)); nb.id = uid(); nb.nombre = nombreLibre(b.nombre + ' (copia)'); nb.creada = Date.now(); S.bases[nb.id] = nb; S.cur = nb.id; guardar(); cambiarBase(); }
+  if (m === 'borrar') {
+    if (!confirm(`¿Borrar la base territorial «${b.nombre}» con sus ${b.items.length} parcelas y ${b.puntos.length} puntos? No se puede deshacer.`)) return;
+    delete S.bases[b.id]; if (!Object.keys(S.bases).length) { const nb = nuevaBase('Base territorial 1'); S.bases[nb.id] = nb; }
+    S.cur = Object.keys(S.bases)[0]; guardar(); cambiarBase();
+  }
+  if (m === 'exportar') {
+    const out = { formato: 'base-territorial-sigpac', version: 1, guardado: new Date().toISOString(), base: { nombre: b.nombre, titulo: b.titulo, items: b.items, puntos: b.puntos } };
+    descargar(`${nombreArchivo(b.nombre)}_${sello()}.json`, JSON.stringify(out, null, 1), 'application/json');
+  }
+  if (m === 'importar') $('#fileImp').click();
+});
+document.addEventListener('click', e => { const mb = $('#menuBase'); if (mb.open && !mb.contains(e.target)) mb.open = false; });
+$('#fileImp').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    if (!j || j.formato !== 'base-territorial-sigpac' || !j.base) throw new Error('el archivo no es una base territorial guardada con este visor');
+    const src = j.base, nb = nuevaBase(nombreLibre(String(src.nombre || 'Base importada')));
+    nb.titulo = String(src.titulo || nb.nombre);
+    const ent = v => Math.max(0, parseInt(v, 10) || 0);
+    nb.items = (Array.isArray(src.items) ? src.items : []).filter(x => x && x.p && x.m && x.pol && x.par)
+      .map(x => ({ id: uid(), ord: ent(x.ord), p: ent(x.p), m: ent(x.m), mn: String(x.mn || ''), a: ent(x.a), z: ent(x.z), pol: ent(x.pol), par: ent(x.par) }));
+    nb.puntos = (Array.isArray(src.puntos) ? src.puntos : []).filter(p => p && isFinite(p.lat) && isFinite(p.lon))
+      .map(p => ({ id: uid(), tipo: TIPOS[p.tipo] ? p.tipo : 'otro', desc: String(p.desc || ''), lat: +p.lat, lon: +p.lon, prec: p.prec == null ? null : +p.prec, origen: ['gps', 'mapa', 'utm'].includes(p.origen) ? p.origen : 'mapa', fecha: +p.fecha || Date.now() }));
+    S.bases[nb.id] = nb; S.cur = nb.id; guardar(); cambiarBase();
+    toast(`Abierta «${nb.nombre}»: ${nb.items.length} parcelas y ${nb.puntos.length} puntos.`);
+  } catch (err) { toast('No se ha podido abrir el archivo: ' + err.message + '.', 'err'); }
+};
+
+/* ───────────── Pestañas y panel móvil ───────────── */
+const esMovil = () => window.innerWidth <= 760;
+function abrirPanel(abrir) {
+  const s = $('#side'); s.classList.toggle('open', abrir); $('#tgSide').textContent = abrir ? '▾' : '▴';
+  if (map) setTimeout(() => map.invalidateSize(), 260);
+}
+$$('.tabs button[data-t]').forEach(b => b.onclick = () => {
+  const yaSel = b.getAttribute('aria-selected') === 'true';
+  $$('.tabs button[data-t]').forEach(x => x.setAttribute('aria-selected', x === b));
+  $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.t));
+  if (esMovil()) abrirPanel(yaSel ? !$('#side').classList.contains('open') : true);
+});
+$('#tgSide').onclick = () => abrirPanel(!$('#side').classList.contains('open'));
+window.addEventListener('resize', () => { if (map) map.invalidateSize(); pintarTotales(); });
+
+/* ───────────── Ajustes de impresión ───────────── */
+$('#inTitulo').value = base().titulo || base().nombre;
+$('#inTitulo').oninput = e => { base().titulo = e.target.value; guardar(); };
+$('#selFondo').value = S.ajustes.fondo; $('#selFondo').onchange = e => { S.ajustes.fondo = e.target.value; guardar(); };
+$('#chkCat').checked = !!S.ajustes.catastro; $('#chkCat').onchange = e => { S.ajustes.catastro = e.target.checked; guardar(); };
+$('#chkPtsImp').checked = S.ajustes.ptsImp !== false; $('#chkPtsImp').onchange = e => { S.ajustes.ptsImp = e.target.checked; guardar(); };
+$('#chkToque').checked = !!S.ajustes.toque; $('#chkToque').onchange = e => { S.ajustes.toque = e.target.checked; guardar(); if (e.target.checked) { toast('Toque una parcela en el mapa para añadirla al final de la lista.'); if (esMovil()) abrirPanel(false); } };
+
+/* ───────────── Impresión ───────────── */
+let pmap = null, pvEstado = { listo: false };
+function escalaAprox(m) {
+  const c = m.getCenter(), z = m.getZoom();
+  const mpp = 40075016.686 * Math.cos(c.lat * Math.PI / 180) / (256 * Math.pow(2, z));
+  const den = mpp / (0.0254 / 96);
+  const p = Math.pow(10, Math.floor(Math.log10(den)) - 1);
+  return Math.round(den / p) * p;
+}
+function htmlPaginas(b, t, puntos) {
+  const munis = [...new Set(b.items.map(it => it.mn || ('Mun. ' + it.m)))];
+  const filas = b.items.map(it => {
+    const d = DATA.get(clave(it)) || { st: 'cargando' };
+    const lugar = esc(it.mn || 'Municipio ' + it.m) + (it.p != 6 && it.p != 10 ? ' (' + esc(PROV[it.p] || it.p) + ')' : '');
+    const pp = `<td class="n">${it.ord}</td><td>${lugar}</td><td class="n">${it.pol}</td><td class="n">${it.par}</td>`;
+    if (d.st === 'ok') { const r = resumen(d.rec); return `<tr>${pp}<td class="n">${r.n}</td><td>${esc(usosTxt(r.usos, '; '))}</td><td class="n">${ha(r.sup)}${r.calc ? ' *' : ''}</td></tr>`; }
+    const txt = d.st === 'noexiste' ? 'No existe en el SIGPAC (no se suma)' : d.st === 'error' ? 'Sin datos: error de conexión (no se suma)' : 'Pendiente de datos (no se suma)';
+    return `<tr class="bad">${pp}<td class="n">—</td><td>${txt}</td><td class="n">—</td></tr>`;
+  }).join('');
+  const usos = Object.entries(t.usos).sort((a, c) => c[1] - a[1]).map(([u, s]) => `<tr><td>${esc(u)}</td><td class="n">${ha(s)}</td><td class="n">${t.sup ? num(s / t.sup * 100, 1) : 0} %</td></tr>`).join('');
+  const ptsHtml = puntos.length ? `<h3>Puerta de entrada e instalaciones de manejo</h3>
+    <table class="rel"><thead><tr><th>Ref.</th><th>Tipo</th><th>Descripción</th><th class="n">UTM X</th><th class="n">UTM Y</th><th class="n">Huso</th><th class="n">Latitud</th><th class="n">Longitud</th></tr></thead><tbody>
+    ${puntos.map(([p, ref]) => { const u = utmDe(p.lat, p.lon); return `<tr><td>${esc(ref)}</td><td>${esc(TIPOS[p.tipo])}</td><td>${esc(p.desc)}</td><td class="n">${Math.round(u.x)}</td><td class="n">${Math.round(u.y)}</td><td class="n">${u.h}</td><td class="n">${num(p.lat, 6)}</td><td class="n">${num(p.lon, 6)}</td></tr>`; }).join('')}
+    </tbody></table><p class="nota">Coordenadas UTM en el sistema ETRS89. ${puntos.some(([p]) => p.prec) ? 'Puntos tomados con GPS con la precisión indicada al guardarlos.' : ''}</p>` : '';
+  const leyPts = puntos.length ? [...new Set(puntos.map(([p]) => p.tipo))].map(tp => `<span><span class="sym ${tp}">${LETRA[tp]}</span>${esc(TIPOS[tp])}</span>`).join('') : '';
+  const titulo = esc(b.titulo || b.nombre);
+  return `<section class="pg pg-map">
+    <div class="ph"><div><h1>${titulo}</h1><p>Base territorial · Plano de parcelas SIGPAC · ${esc(munis.join(', ') || '—')}</p></div><div class="dt">Fecha: ${hoy()}<br>Hoja 1</div></div>
+    <div class="pmapbox"><div id="pmap"></div>
+      <svg class="north" viewBox="0 0 40 54" aria-label="Norte"><polygon points="20,5 30,38 20,31 10,38" fill="#000"/><polygon points="20,5 20,31 10,38" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="20" y="51" text-anchor="middle" font-family="Arial" font-weight="700" font-size="13">N</text></svg>
+    </div>
+    <div class="pf">
+      <div class="leg"><span><i></i>Parcela SIGPAC (nº de orden)</span>${leyPts}</div>
+      <div id="pEscala"></div>
+      <div class="tot2">Superficie total: ${ha(t.sup)} ha · ${t.ok} parcela${t.ok === 1 ? '' : 's'}</div>
+      <div class="src">Recintos y superficies: SIGPAC (FEGA), consulta del ${hoy()}. Fondo: ${S.ajustes.fondo === 'ign' ? 'Cartografía IGN Base' : 'Ortofoto PNOA'} © Instituto Geográfico Nacional${S.ajustes.catastro ? ' · Parcelario © Dirección General del Catastro' : ''}. ETRS89.</div>
+    </div>
+  </section>
+  <section class="pg pg-rel">
+    <div class="ph"><div><h1>${titulo}</h1><p>Relación anexa de parcelas de la base territorial</p></div><div class="dt">Fecha: ${hoy()}</div></div>
+    <table class="rel"><thead><tr><th class="n">Nº</th><th>Municipio</th><th class="n">Polígono</th><th class="n">Parcela</th><th class="n">Recintos</th><th>Usos SIGPAC (ha)</th><th class="n">Superficie (ha)</th></tr></thead>
+      <tbody>${filas || '<tr><td colspan="7">Sin parcelas.</td></tr>'}
+      <tr class="tt"><td colspan="6">SUPERFICIE TOTAL (${t.ok} parcela${t.ok === 1 ? '' : 's'})</td><td class="n">${ha(t.sup)}</td></tr></tbody></table>
+    ${usos ? `<h3>Desglose por uso SIGPAC</h3><table class="rel" style="width:60%"><thead><tr><th>Uso</th><th class="n">Superficie (ha)</th><th class="n">%</th></tr></thead><tbody>${usos}<tr class="tt"><td>Total</td><td class="n">${ha(t.sup)}</td><td class="n">100 %</td></tr></tbody></table>` : ''}
+    ${ptsHtml}
+    <p class="nota">Superficies oficiales del SIGPAC en hectáreas, suma de las superficies de los recintos de cada parcela.${t.calc ? ' <b>* Superficie calculada a partir de la geometría porque el SIGPAC no devolvió la cifra oficial; no es la oficial.</b>' : ''}${(t.mal || t.err) ? ' Las parcelas marcadas en rojo no se suman en el total.' : ''}</p>
+  </section>`;
+}
+function ajustarVista() {
+  const sc = $('#pvSc'), hold = $('#pvHold');
+  const w = sc.offsetWidth, h = sc.offsetHeight, k = Math.min(1, (window.innerWidth - (esMovil() ? 16 : 40)) / w);
+  sc.style.transform = `scale(${k})`; hold.style.width = (w * k) + 'px'; hold.style.height = (h * k) + 'px';
+}
+function esperarCapa(capa, ms) {
+  return new Promise(ok => {
+    let fin = false; const hecho = r => { if (!fin) { fin = true; ok(r); } };
+    capa.on('load', () => hecho('ok'));
+    setTimeout(() => hecho(capa.isLoading && capa.isLoading() ? 'tarde' : 'ok'), ms);
+    setTimeout(() => { if (capa.isLoading && !capa.isLoading()) hecho('ok'); }, 50);
+  });
+}
+async function imprimir() {
+  if (!HAY_MAPA) { toast('Sin la librería del mapa no se puede preparar el plano. Compruebe la conexión y recargue la página.', 'err'); return; }
+  const b = base(), t = totales();
+  const puntos = $('#chkPtsImp').checked ? refsPuntos(b.puntos) : [];
+  if (!t.ok && !puntos.length) { toast('No hay ninguna parcela con datos que imprimir.', 'err'); return; }
+  if (t.carg) toast(`Aún se están consultando ${t.carg} parcela(s); saldrán como «pendientes». Espere si las necesita.`, 'warn', 9000);
+  const pv = $('#pv'), st = $('#pvSt'), btP = $('#pvPrint');
+  if (pmap) { pmap.remove(); pmap = null; }
+  $('#pvSc').innerHTML = htmlPaginas(b, t, puntos);
+  pv.classList.add('on'); btP.disabled = true; pvEstado.listo = false;
+  ajustarVista();
+  st.textContent = 'Cargando el fondo del mapa…';
+  pmap = L.map('pmap', { zoomControl: false, attributionControl: true, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false,
+    keyboard: false, touchZoom: false, zoomSnap: 0.1, fadeAnimation: false, zoomAnimation: false, markerZoomAnimation: false, inertia: false, maxZoom: 20 });
+  pmap.attributionControl.setPrefix(false);
+  const grp = L.featureGroup().addTo(pmap);
+  for (const it of b.items) { const d = DATA.get(clave(it)); if (d && d.st === 'ok') grp.addLayer(capaParcela(it, d, false)); }
+  for (const [p, ref] of puntos) grp.addLayer(L.marker([p.lat, p.lon], { icon: iconoPunto(p.tipo, ref), interactive: false }));
+  const bb = grp.getBounds();
+  if (bb.isValid()) pmap.fitBounds(bb, { padding: [36, 36], maxZoom: 19 }); else pmap.setView([39.2, -6.15], 8);
+  if (bb.isValid() && bb.getNorthEast().equals(bb.getSouthWest())) pmap.setView(bb.getCenter(), 17);
+  L.control.scale({ imperial: false, position: 'bottomleft', maxWidth: 220 }).addTo(pmap);
+  $('#pEscala').textContent = `Escala aproximada 1:${escalaAprox(pmap).toLocaleString('es-ES')} (impreso al 100 %)`;
+  const capas = [S.ajustes.fondo === 'ign' ? capaIGN() : capaPNOA()];
+  if (S.ajustes.catastro) capas.push(capaCat());
+  let total = 0, hechas = 0, fallos = 0, reint = 0;
+  const act = () => { if (!pvEstado.listo) st.textContent = `Cargando el fondo del mapa… ${hechas} de ${total} teselas`; };
+  capas.forEach(c => {
+    c.on('tileloadstart', () => { total++; act(); });
+    c.on('tileload', e => { if (e.tile.dataset.re === '1') { e.tile.dataset.re = '2'; reint--; } hechas++; act(); });
+    c.on('tileerror', e => { // un reintento por tesela: los servidores del IGN y el Catastro fallan a veces
+      const tl = e.tile;
+      if (!tl.dataset.re) { tl.dataset.re = '1'; reint++; const src = tl.src; setTimeout(() => { tl.src = src + (src.indexOf('?') < 0 ? '?' : '&') + '_r=' + Date.now(); }, 700); return; }
+      if (tl.dataset.re === '1') { tl.dataset.re = '2'; reint--; }
+      hechas++; fallos++; act();
+    });
+  });
+  const esperas = capas.map(c => esperarCapa(c, 40000));
+  capas.forEach((c, i) => { c.setZIndex(i + 1); c.addTo(pmap); });
+  const res = await Promise.all(esperas);
+  for (let i = 0; reint > 0 && i < 50; i++) await sleep(200);
+  if (!pmap) return;
+  await sleep(500);
+  pvEstado.listo = true; btP.disabled = false;
+  if (res.includes('tarde') || fallos) {
+    st.textContent = `Atención: ${fallos ? fallos + ' tesela(s) del fondo no han cargado' : 'el fondo no ha terminado de cargar'}. Puede imprimir igualmente o cerrar y reintentar.`;
+  } else {
+    st.textContent = 'Listo. Si no se abre el diálogo de impresión, pulse «Imprimir».';
+    window.print();
+  }
+}
+$('#btPrint').onclick = imprimir;
+$('#pvPrint').onclick = () => window.print();
+$('#pvClose').onclick = () => { $('#pv').classList.remove('on'); if (pmap) { pmap.remove(); pmap = null; } $('#pvSc').innerHTML = ''; };
+window.addEventListener('resize', () => { if ($('#pv').classList.contains('on')) ajustarVista(); });
+
+/* ───────────── Exportar CSV y KML ───────────── */
+$('#btCsv').onclick = () => {
+  const b = base(), t = totales(), q = v => { const s = String(v == null ? '' : v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const L1 = [['Nº orden', 'Provincia', 'Cód. municipio', 'Municipio', 'Agregado', 'Zona', 'Polígono', 'Parcela', 'Recinto', 'Uso SIGPAC', 'Superficie (ha)', 'Origen superficie', 'Pendiente media (%)', 'Coef. regadío', 'Altitud (m)', 'Estado']];
+  for (const it of b.items) {
+    const d = DATA.get(clave(it)) || { st: 'cargando' }, pre = [it.ord, PROV[it.p] || it.p, it.m, it.mn, it.a, it.z, it.pol, it.par];
+    if (d.st === 'ok') for (const r of d.rec) L1.push([...pre, r.r, r.uso, csvNum(r.sup, 4), r.calc ? 'calculada (no oficial)' : 'oficial SIGPAC', csvNum(r.pend, 1), r.reg == null ? '' : csvNum(r.reg, 0), r.alt == null ? '' : r.alt, 'OK']);
+    else L1.push([...pre, '', '', '', '', '', '', '', d.st === 'noexiste' ? 'No existe en SIGPAC' : d.st === 'error' ? 'Error de conexión' : 'Pendiente']);
+  }
+  L1.push(['', '', '', '', '', '', '', '', '', 'TOTAL', csvNum(t.sup, 4), `${t.ok} parcelas`, '', '', '', '']);
+  L1.push([]); L1.push(['Uso SIGPAC', 'Superficie (ha)']);
+  Object.entries(t.usos).sort((a, c) => c[1] - a[1]).forEach(([u, s]) => L1.push([u, csvNum(s, 4)]));
+  if (b.puntos.length) {
+    L1.push([]); L1.push(['Ref.', 'Tipo', 'Descripción', 'UTM X', 'UTM Y', 'Huso', 'Latitud', 'Longitud', 'Origen', 'Precisión (m)', 'Fecha']);
+    refsPuntos(b.puntos).forEach(([p, ref]) => { const u = utmDe(p.lat, p.lon); L1.push([ref, TIPOS[p.tipo], p.desc, Math.round(u.x), Math.round(u.y), u.h, csvNum(p.lat, 7), csvNum(p.lon, 7), p.origen, p.prec ? Math.round(p.prec) : '', fechaHora(p.fecha)]); });
+  }
+  descargar(`${nombreArchivo(b.nombre)}_${sello()}.csv`, '﻿' + L1.map(r => r.map(q).join(';')).join('\r\n'), 'text/csv;charset=utf-8');
+};
+$('#btKml').onclick = () => {
+  const b = base(), x = s => esc(s);
+  const anillo = r => r.map(c => c[0].toFixed(8) + ',' + c[1].toFixed(8)).join(' ');
+  const pol = p => `<Polygon><outerBoundaryIs><LinearRing><coordinates>${anillo(p[0])}</coordinates></LinearRing></outerBoundaryIs>${p.slice(1).map(h => `<innerBoundaryIs><LinearRing><coordinates>${anillo(h)}</coordinates></LinearRing></innerBoundaryIs>`).join('')}</Polygon>`;
+  let pm = '';
+  for (const it of b.items) {
+    const d = DATA.get(clave(it)); if (!d || d.st !== 'ok') continue; const r = resumen(d.rec);
+    const geos = d.rec.flatMap(rc => rc.g.type === 'Polygon' ? [rc.g.coordinates] : rc.g.coordinates).map(pol).join('');
+    pm += `<Placemark><name>${it.ord}. ${it.pol}/${it.par}</name><description>${x(`${it.mn} · Pol. ${it.pol} Parc. ${it.par} · ${r.n} recintos · ${ha(r.sup)} ha${r.calc ? ' (calculada)' : ''} · ${usosTxt(r.usos)}`)}</description><styleUrl>#parc</styleUrl><MultiGeometry>${geos}</MultiGeometry></Placemark>\n`;
+  }
+  const pts = refsPuntos(b.puntos).map(([p, ref]) => { const u = utmDe(p.lat, p.lon); return `<Placemark><name>${x(ref + ' ' + TIPOS[p.tipo])}</name><description>${x(`${p.desc} · UTM ${fUTM(u)} huso ${u.h} (ETRS89)`)}</description><styleUrl>#${p.tipo}</styleUrl><Point><coordinates>${p.lon.toFixed(8)},${p.lat.toFixed(8)}</coordinates></Point></Placemark>`; }).join('\n');
+  const st = (id, c) => `<Style id="${id}"><IconStyle><color>${c}</color><Icon><href>http://maps.google.com/mapfiles/kml/paddle/wht-blank.png</href></Icon></IconStyle></Style>`;
+  const kml = `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${x(b.titulo || b.nombre)}</name>
+<Style id="parc"><LineStyle><color>ff0006e1</color><width>2.5</width></LineStyle><PolyStyle><color>550006e1</color></PolyStyle></Style>
+${st('puerta', 'ff3e7a0b')}${st('manejo', 'ffc45f1c')}${st('otro', 'ffb84f7a')}
+<Folder><name>Parcelas</name>
+${pm}</Folder><Folder><name>Puntos</name>
+${pts}</Folder></Document></kml>`;
+  descargar(`${nombreArchivo(b.nombre)}_${sello()}.kml`, kml, 'application/vnd.google-earth.kml+xml');
+};
+
+/* ───────────── Arranque ───────────── */
+function pintar() { pintarLista(); pintarTotales(); pintarPuntos(); pintarMapa(); }
+pintarBases(); cargarSelMun(); pintar();
+base().items.forEach(it => cargarParcela(it));
+if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
+if (esMovil()) abrirPanel(!base().items.length);
+window.__bts = { GEO, S, DATA, analizarPares, imprimir, totales }; // para pruebas
+})();
+</script>
+</body>
+</html>

@@ -71,6 +71,10 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .chk{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:14px}
 .chk input{width:20px;height:20px}
 .hint{font-size:12.5px;color:var(--mut);margin:6px 0}
+.regainfo{font-size:12.5px;color:var(--mut);min-height:0}
+.regainfo.ok{color:var(--acc-dk);font-weight:600}
+.regainfo.err{color:#9b0400;font-weight:600}
+.fld input.mal{border-color:#b00400;background:var(--red-bg)}
 .msg{font-size:13.5px;padding:8px 10px;border-radius:6px;margin:8px 0}
 .msg.err{background:var(--red-bg);color:#9b0400}
 .msg.warn{background:var(--warn-bg);color:#6e3d00}
@@ -280,9 +284,9 @@ table.rel tr.bad td{color:#b00400}
 
     <section class="pane on" id="p-parc">
       <h2>Datos de la base</h2>
-      <div class="row">
+      <div class="row" style="align-items:flex-start">
         <label class="fld"><span>SOL (nº de solicitud)</span><input type="text" id="inSol" autocomplete="off"></label>
-        <label class="fld"><span>REGA</span><input type="text" id="inRega" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ES060370000001"></label>
+        <label class="fld"><span>REGA (no obligatorio)</span><input type="text" id="inRega" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ES y 12 cifras"><span id="regaInfo" class="regainfo"></span></label>
       </div>
       <label class="fld" style="margin-top:6px"><span>TIT (titular)</span><input type="text" id="inTit" autocomplete="off"></label>
       <h2>Añadir parcelas</h2>
@@ -352,7 +356,7 @@ table.rel tr.bad td{color:#b00400}
       <h2>Plano para imprimir</h2>
       <label class="fld"><span>Título del plano (código REGA, explotación…)</span><input type="text" id="inTitulo"></label>
       <div class="row" style="margin-top:8px">
-        <label class="fld"><span>Fondo</span><select id="selFondo"><option value="pnoa">Ortofoto PNOA</option><option value="ign">Cartografía IGN</option></select></label>
+        <label class="fld"><span>Fondo</span><select id="selFondo"><option value="pnoa">Ortofoto PNOA</option><option value="sigpac">Como el SIGPAC: mapa de lejos, ortofoto de cerca</option><option value="mtn">Mapa topográfico IGN</option><option value="ign">Cartografía IGN</option></select></label>
       </div>
       <label class="fld" style="margin-top:8px"><span>Parcelario superpuesto (en el mapa y al imprimir)</span>
         <select id="selCapa"><option value="no">Ninguno</option><option value="sigpac">Recintos SIGPAC</option><option value="cat">Parcelario de Catastro</option></select></label>
@@ -502,7 +506,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (3)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -524,7 +528,23 @@ function lsSet(k, v) {
 function nuevaBase(nombre) { return { id: uid(), nombre, titulo: nombre, sol: '', tit: '', rega: '', items: [], puntos: [], creada: Date.now() }; }
 // Datos de cada base: SOL (nº de solicitud), TIT (titular) y REGA. Las bases antiguas no los tienen: se leen como ''.
 const CAMPOS = [['sol', 'SOL'], ['tit', 'TIT'], ['rega', 'REGA']];
-const datosTxt = b => CAMPOS.filter(([k]) => String(b[k] || '').trim()).map(([k, et]) => et + ' ' + String(b[k]).trim()).join(' · ');
+/* REGA: «ES» + 2 cifras de provincia + 3 de municipio (códigos del INE) + 7 cifras. Mismo formato que en las encuestas,
+   pero aquí no es obligatorio. El municipio sale de la relación del INE (a 1/1/2025) de Badajoz y Cáceres: en Cáceres los
+   códigos del INE no coinciden con los del SIGPAC, por eso para elegir el municipio de las parcelas se busca por nombre. */
+const INE_MUN = {
+  6: "001Acedera|002Aceuchal|003Ahillones|004Alange|005Albuera, La|006Alburquerque|007Alconchel|008Alconera|009Aljucén|010Almendral|011Almendralejo|012Arroyo de San Serván|013Atalaya|014Azuaga|015Badajoz|016Barcarrota|017Baterno|018Benquerencia de la Serena|019Berlanga|020Bienvenida|021Bodonal de la Sierra|022Burguillos del Cerro|023Cabeza del Buey|024Cabeza la Vaca|025Calamonte|026Calera de León|027Calzadilla de los Barros|028Campanario|029Campillo de Llerena|030Capilla|031Carmonita|032Carrascalejo, El|033Casas de Don Pedro|034Casas de Reina|035Castilblanco|036Castuera|037Codosera, La|038Cordobilla de Lácara|039Coronada, La|040Corte de Peleas|041Cristina|042Cheles|043Don Álvaro|044Don Benito|045Entrín Bajo|046Esparragalejo|047Esparragosa de la Serena|048Esparragosa de Lares|049Feria|050Fregenal de la Sierra|051Fuenlabrada de los Montes|052Fuente de Cantos|053Fuente del Arco|054Fuente del Maestre|055Fuentes de León|056Garbayuela|057Garlitos|058Garrovilla, La|059Granja de Torrehermosa|060Guareña|061Haba, La|062Helechosa de los Montes|063Herrera del Duque|064Higuera de la Serena|065Higuera de Llerena|066Higuera de Vargas|067Higuera la Real|068Hinojosa del Valle|069Hornachos|070Jerez de los Caballeros|071Lapa, La|072Lobón|073Llera|074Llerena|075Magacela|076Maguilla|077Malcocinado|078Malpartida de la Serena|079Manchita|080Medellín|081Medina de las Torres|082Mengabril|083Mérida|084Mirandilla|085Monesterio|086Montemolín|087Monterrubio de la Serena|088Montijo|089Morera, La|090Nava de Santiago, La|091Navalvillar de Pela|092Nogales|093Oliva de la Frontera|094Oliva de Mérida|095Olivenza|096Orellana de la Sierra|097Orellana la Vieja|098Palomas|099Parra, La|100Peñalsordo|101Peraleda del Zaucejo|102Puebla de Alcocer|103Puebla de la Calzada|104Puebla de la Reina|105Puebla del Maestre|106Puebla del Prior|107Puebla de Obando|108Puebla de Sancho Pérez|109Quintana de la Serena|110Reina|111Rena|112Retamal de Llerena|113Ribera del Fresno|114Risco|115Roca de la Sierra, La|116Salvaleón|117Salvatierra de los Barros|118Sancti-Spíritus|119San Pedro de Mérida|120Santa Amalia|121Santa Marta|122Santos de Maimona, Los|123San Vicente de Alcántara|124Segura de León|125Siruela|126Solana de los Barros|127Talarrubias|128Talavera la Real|129Táliga|130Tamurejo|131Torre de Miguel Sesmero|132Torremayor|133Torremejía|134Trasierra|135Trujillanos|136Usagre|137Valdecaballeros|138Valdetorres|139Valencia de las Torres|140Valencia del Mombuey|141Valencia del Ventoso|142Valverde de Burguillos|143Valverde de Leganés|144Valverde de Llerena|145Valverde de Mérida|146Valle de la Serena|147Valle de Matamoros|148Valle de Santa Ana|149Villafranca de los Barros|150Villagarcía de la Torre|151Villagonzalo|152Villalba de los Barros|153Villanueva de la Serena|154Villanueva del Fresno|155Villar del Rey|156Villar de Rena|157Villarta de los Montes|158Zafra|159Zahínos|160Zalamea de la Serena|161Zarza-Capilla|162Zarza, La|901Valdelacalzada|902Pueblonuevo del Guadiana|903Guadiana",
+  10: "001Abadía|002Abertura|003Acebo|004Acehúche|005Aceituna|006Ahigal|007Albalá|008Alcántara|009Alcollarín|010Alcuéscar|011Aldeacentenera|012Aldea del Cano|013Aldea del Obispo, La|014Aldeanueva de la Vera|015Aldeanueva del Camino|016Aldehuela de Jerte|017Alía|018Aliseda|019Almaraz|020Almoharín|021Arroyo de la Luz|022Arroyomolinos de la Vera|023Arroyomolinos|024Baños de Montemayor|025Barrado|026Belvís de Monroy|027Benquerencia|028Berrocalejo|029Berzocana|030Bohonal de Ibor|031Botija|032Brozas|033Cabañas del Castillo|034Cabezabellosa|035Cabezuela del Valle|036Cabrero|037Cáceres|038Cachorrilla|039Cadalso|040Calzadilla|041Caminomorisco|042Campillo de Deleitosa|043Campo Lugar|044Cañamero|045Cañaveral|046Carbajo|047Carcaboso|048Carrascalejo|049Casar de Cáceres|050Casar de Palomero|051Casares de las Hurdes|052Casas de Don Antonio|053Casas de Don Gómez|054Casas del Castañar|055Casas del Monte|056Casas de Millán|057Casas de Miravete|058Casatejada|059Casillas de Coria|060Castañar de Ibor|061Ceclavín|062Cedillo|063Cerezo|064Cilleros|065Collado de la Vera|066Conquista de la Sierra|067Coria|068Cuacos de Yuste|069Cumbre, La|070Deleitosa|071Descargamaría|072Eljas|073Escurial|075Fresnedoso de Ibor|076Galisteo|077Garciaz|078Garganta, La|079Garganta la Olla|080Gargantilla|081Gargüera|082Garrovillas de Alconétar|083Garvín|084Gata|085Gordo, El|086Granja, La|087Guadalupe|088Guijo de Coria|089Guijo de Galisteo|090Guijo de Granadilla|091Guijo de Santa Bárbara|092Herguijuela|093Hernán-Pérez|094Herrera de Alcántara|095Herreruela|096Hervás|097Higuera de Albalat|098Hinojal|099Holguera|100Hoyos|101Huélaga|102Ibahernando|103Jaraicejo|104Jaraíz de la Vera|105Jarandilla de la Vera|106Jarilla|107Jerte|108Ladrillar|109Logrosán|110Losar de la Vera|111Madrigal de la Vera|112Madrigalejo|113Madroñera|114Majadas|115Malpartida de Cáceres|116Malpartida de Plasencia|117Marchagaz|118Mata de Alcántara|119Membrío|120Mesas de Ibor|121Miajadas|122Millanes|123Mirabel|124Mohedas de Granadilla|125Monroy|126Montánchez|127Montehermoso|128Moraleja|129Morcillo|130Navaconcejo|131Navalmoral de la Mata|132Navalvillar de Ibor|133Navas del Madroño|134Navezuelas|135Nuñomoral|136Oliva de Plasencia|137Palomero|138Pasarón de la Vera|139Pedroso de Acim|140Peraleda de la Mata|141Peraleda de San Román|142Perales del Puerto|143Pescueza|144Pesga, La|145Piedras Albas|146Pinofranqueado|147Piornal|148Plasencia|149Plasenzuela|150Portaje|151Portezuelo|152Pozuelo de Zarzón|153Puerto de Santa Cruz|154Rebollar|155Riolobos|156Robledillo de Gata|157Robledillo de la Vera|158Robledillo de Trujillo|159Robledollano|160Romangordo|161Ruanes|162Salorino|163Salvatierra de Santiago|164San Martín de Trevejo|165Santa Ana|166Santa Cruz de la Sierra|167Santa Cruz de Paniagua|168Santa Marta de Magasca|169Santiago de Alcántara|170Santiago del Campo|171Santibáñez el Alto|172Santibáñez el Bajo|173Saucedilla|174Segura de Toro|175Serradilla|176Serrejón|177Sierra de Fuentes|178Talaván|179Talaveruela de la Vera|180Talayuela|181Tejeda de Tiétar|182Toril|183Tornavacas|184Torno, El|185Torrecilla de los Ángeles|186Torrecillas de la Tiesa|187Torre de Don Miguel|188Torre de Santa María|189Torrejoncillo|190Torrejón el Rubio|191Torremenga|192Torremocha|193Torreorgaz|194Torrequemada|195Trujillo|196Valdastillas|197Valdecañas de Tajo|198Valdefuentes|199Valdehúncar|200Valdelacasa de Tajo|201Valdemorales|202Valdeobispo|203Valencia de Alcántara|204Valverde de la Vera|205Valverde del Fresno|206Viandar de la Vera|207Villa del Campo|208Villa del Rey|209Villamesías|210Villamiel|211Villanueva de la Sierra|212Villanueva de la Vera|213Villar del Pedroso|214Villar de Plasencia|215Villasbuenas de Gata|216Zarza de Granadilla|217Zarza de Montánchez|218Zarza la Mayor|219Zorita|901Rosalejo|902Vegaviana|903Alagón del Río|904Tiétar|905Pueblonuevo de Miramontes"
+};
+const regaOk = s => /^ES\d{12}$/.test(s || '');
+const limpiaRega = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 14);
+function munRega(r) {
+  if (!regaOk(r)) return null;
+  const p = +r.slice(2, 4), mi = r.slice(4, 7), t = INE_MUN[p];
+  let ni = ''; if (t) { const x = t.split('|').find(x => x.startsWith(mi)); if (x) ni = x.slice(3); }
+  return { p, mi, ni, n: ni.replace(/^(.*), (El|La|Los|Las)$/, '$2 $1'), prov: PROV[p] || '' }; // ni: como en el INE («Cumbre, La»)
+}
+const textoMunRega = x => !x ? '' : x.n ? `${x.n} (${x.prov})` : x.prov ? `provincia de ${x.prov}, municipio ${x.mi} del INE` : '';
+const datosTxt = b => CAMPOS.filter(([k]) => String(b[k] || '').trim()).map(([k, et]) => { const v = String(b[k]).trim(), m = k === 'rega' && munRega(v); return et + ' ' + v + (m && m.n ? ` (${m.n})` : ''); }).join(' · ');
 let S = lsGet(LS.estado);
 if (!S || typeof S !== 'object' || !S.bases) S = { bases: {}, cur: null, ajustes: {} };
 S.ajustes = Object.assign({ huso: 'auto', fondo: 'pnoa', toque: false, ptsImp: true, prov: 6, mun: {}, modo: 'parcela' }, S.ajustes || {});
@@ -532,6 +552,7 @@ S.ajustes = Object.assign({ huso: 'auto', fondo: 'pnoa', toque: false, ptsImp: t
 if (!['no', 'sigpac', 'cat'].includes(S.ajustes.capa)) S.ajustes.capa = S.ajustes.catastro ? 'cat' : 'no';
 delete S.ajustes.catastro;
 if (!['parcela', 'recinto'].includes(S.ajustes.modo)) S.ajustes.modo = 'parcela';
+if (!['pnoa', 'sigpac', 'mtn', 'ign'].includes(S.ajustes.fondo)) S.ajustes.fondo = 'pnoa';
 if (!Object.keys(S.bases).length) { const b = nuevaBase('Base territorial 1'); S.bases[b.id] = b; S.cur = b.id; }
 if (!S.bases[S.cur]) S.cur = Object.keys(S.bases)[0];
 for (const b of Object.values(S.bases)) { b.items = Array.isArray(b.items) ? b.items : []; b.puntos = Array.isArray(b.puntos) ? b.puntos : []; }
@@ -868,10 +889,22 @@ function pintarTotales() {
 /* ───────────── Mapa ───────────── */
 const HAY_MAPA = typeof window.L !== 'undefined';
 if (!HAY_MAPA) fatal('No se ha podido cargar la librería del mapa (Leaflet) desde Internet (cdnjs.cloudflare.com). La lista y los totales funcionan, pero no el mapa ni la impresión. Compruebe la conexión y recargue (F5).');
-const capaPNOA = () => L.tileLayer('https://www.ign.es/wmts/pnoa-ma?service=WMTS&request=GetTile&version=1.0.0&format=image/jpeg&layer=OI.OrthoimageCoverage&style=default&tilematrixset=GoogleMapsCompatible&tilematrix={z}&tilerow={y}&tilecol={x}',
-  { maxZoom: 20, maxNativeZoom: 20, attribution: 'Ortofoto PNOA © IGN' });
+const capaPNOA = o => L.tileLayer('https://www.ign.es/wmts/pnoa-ma?service=WMTS&request=GetTile&version=1.0.0&format=image/jpeg&layer=OI.OrthoimageCoverage&style=default&tilematrixset=GoogleMapsCompatible&tilematrix={z}&tilerow={y}&tilecol={x}',
+  Object.assign({ maxZoom: 20, maxNativeZoom: 20, attribution: 'Ortofoto PNOA © IGN' }, o));
 const capaIGN = () => L.tileLayer('https://www.ign.es/wmts/ign-base?service=WMTS&request=GetTile&version=1.0.0&format=image/png&layer=IGNBaseTodo&style=default&tilematrixset=GoogleMapsCompatible&tilematrix={z}&tilerow={y}&tilecol={x}',
   { maxZoom: 20, maxNativeZoom: 20, attribution: 'Cartografía © IGN' });
+// Mapa topográfico ráster del IGN (Mapa de España, provincial 1:200.000, MTN50, MTN25…): el que usa el visor SIGPAC de lejos
+const capaMTN = o => L.tileLayer('https://www.ign.es/wmts/mapa-raster?service=WMTS&request=GetTile&version=1.0.0&format=image/jpeg&layer=MTN&style=default&tilematrixset=GoogleMapsCompatible&tilematrix={z}&tilerow={y}&tilecol={x}',
+  Object.assign({ maxZoom: 20, maxNativeZoom: 20, attribution: 'Mapa topográfico © IGN' }, o));
+// Fondos. «sigpac» imita el visor SIGPAC: mapa topográfico de lejos y ortofoto de cerca (desde el zoom ZOOM_ORTO).
+const ZOOM_ORTO = 15;
+const FONDOS = {
+  pnoa: { n: 'Ortofoto PNOA', capas: () => [capaPNOA()], src: 'Ortofoto PNOA' },
+  sigpac: { n: 'Como el SIGPAC: mapa de lejos, ortofoto de cerca', capas: () => [capaMTN({ maxZoom: ZOOM_ORTO - 1 }), capaPNOA({ minZoom: ZOOM_ORTO })], src: 'Ortofoto PNOA y mapa topográfico' },
+  mtn: { n: 'Mapa topográfico IGN', capas: () => [capaMTN()], src: 'Mapa topográfico ráster' },
+  ign: { n: 'Cartografía IGN', capas: () => [capaIGN()], src: 'Cartografía IGN Base' }
+};
+const capaFondo = k => { const c = FONDOS[k].capas(); return c.length === 1 ? c[0] : L.layerGroup(c); };
 const capaCat = () => L.tileLayer.wms('https://ovc.catastro.meh.es/Cartografia/WMS/ServidorWMS.aspx',
   { layers: 'Catastro', format: 'image/png', transparent: true, version: '1.1.1', maxZoom: 20, attribution: 'Parcelario © D. G. del Catastro', opacity: 0.9 });
 // Recintos del SIGPAC (WMS público del FEGA, con CORS). Por debajo del zoom 13 serían demasiadas líneas.
@@ -882,12 +915,12 @@ const HOVER = window.matchMedia && window.matchMedia('(hover: hover)').matches;
 let map = null, grpParc = null, grpPts = null, grpRec = null, fondos = {}, catastro = null, sigpacR = null, popup = null;
 if (HAY_MAPA) {
   map = L.map('map', { zoomControl: true, maxZoom: 20, tap: false }).setView([39.2, -6.15], 8);
-  fondos = { 'Ortofoto PNOA': capaPNOA(), 'Cartografía IGN': capaIGN() };
-  (S.ajustes.fondo === 'ign' ? fondos['Cartografía IGN'] : fondos['Ortofoto PNOA']).addTo(map);
+  for (const k of Object.keys(FONDOS)) fondos[k] = capaFondo(k);
+  fondos[S.ajustes.fondo].addTo(map);
   catastro = capaCat(); sigpacR = capaSig();
-  L.control.layers(fondos, { 'Recintos SIGPAC': sigpacR, 'Parcelario de Catastro': catastro }, { position: 'topright' }).addTo(map);
+  L.control.layers(Object.fromEntries(Object.keys(FONDOS).map(k => [FONDOS[k].n, fondos[k]])), { 'Recintos SIGPAC': sigpacR, 'Parcelario de Catastro': catastro }, { position: 'topright' }).addTo(map);
   // Un solo parcelario a la vez; lo elegido en el mapa vale también para imprimir
-  map.on('overlayadd', e => cambiarCapa(e.layer === sigpacR ? 'sigpac' : 'cat'));
+  map.on('overlayadd', e => { const k = e.layer === sigpacR ? 'sigpac' : 'cat'; if (S.ajustes.capa !== k) cambiarCapa(k); }); // Leaflet también lo avisa al añadirla desde el código
   map.on('overlayremove', e => { if (S.ajustes.capa === (e.layer === sigpacR ? 'sigpac' : 'cat')) cambiarCapa('no'); });
   // El parcelario, también a la vista en el propio mapa (el botón de capas queda plegado y no se ve)
   const SelCapa = L.Control.extend({ options: { position: 'topright' }, onAdd() {
@@ -900,7 +933,7 @@ if (HAY_MAPA) {
   L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
   grpParc = L.featureGroup().addTo(map); grpPts = L.featureGroup().addTo(map); grpRec = L.featureGroup();
   map.on('zoomend', verEtiquetasRec);
-  map.on('baselayerchange', e => { S.ajustes.fondo = e.name === 'Cartografía IGN' ? 'ign' : 'pnoa'; $('#selFondo').value = S.ajustes.fondo; guardar(); });
+  map.on('baselayerchange', e => { S.ajustes.fondo = Object.keys(FONDOS).find(k => fondos[k] === e.layer) || 'pnoa'; $('#selFondo').value = S.ajustes.fondo; guardar(); });
   map.on('click', clicMapa);
   // Control de ubicación
   const Loc = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
@@ -1466,10 +1499,41 @@ window.addEventListener('resize', () => { if (map) map.invalidateSize(); pintarT
 /* ───────────── Ajustes de impresión ───────────── */
 $('#inTitulo').value = base().titulo || base().nombre;
 $('#inTitulo').oninput = e => { base().titulo = e.target.value; guardar(); };
-function pintarDatos() { CAMPOS.forEach(([k]) => { $('#in' + k[0].toUpperCase() + k.slice(1)).value = base()[k] || ''; }); }
-CAMPOS.forEach(([k]) => { $('#in' + k[0].toUpperCase() + k.slice(1)).oninput = e => { base()[k] = k === 'rega' ? e.target.value.toUpperCase() : e.target.value; guardar(); }; });
+function pintarDatos() { CAMPOS.forEach(([k]) => { $('#in' + k[0].toUpperCase() + k.slice(1)).value = base()[k] || ''; }); pintarRega(); }
+CAMPOS.forEach(([k]) => { if (k !== 'rega') $('#in' + k[0].toUpperCase() + k.slice(1)).oninput = e => { base()[k] = e.target.value; guardar(); }; });
+// REGA: en mayúsculas y sin espacios ni signos; solo se guarda vacío o con el formato bueno.
+function pintarRega() {
+  const i = $('#inRega'), d = $('#regaInfo'), v = i.value, x = munRega(v);
+  i.classList.toggle('mal', !!v && !x);
+  d.className = 'regainfo' + (!v ? '' : x ? ' ok' : ' err');
+  d.textContent = !v ? '' : x ? (textoMunRega(x) ? 'Municipio: ' + textoMunRega(x) : 'Provincia ' + x.p + ' desconocida')
+    : 'Formato incorrecto: tienen que ser las letras ES y 12 cifras (ej. ES060150000926).' + (base().rega && base().rega !== v ? ` No se guarda: sigue ${base().rega}.` : ' No se guarda hasta que esté bien.');
+}
+$('#inRega').oninput = e => {
+  const i = e.target, v = limpiaRega(i.value);
+  if (v !== i.value) i.value = v;
+  if (!v || regaOk(v)) { const antes = base().rega || ''; base().rega = v; guardar(); if (v && v !== antes) ponerMunDeRega(munRega(v)); }
+  pintarRega();
+};
+$('#inRega').onblur = () => { if (!$('#inRega').value || regaOk($('#inRega').value)) return; if (base().rega) { $('#inRega').value = base().rega; pintarRega(); toast('El REGA no tenía el formato bueno (ES y 12 cifras): se queda el que había.', 'warn'); } };
+// Con un REGA de Badajoz o Cáceres y la base aún sin parcelas, se deja elegido su municipio para añadir parcelas.
+const normMun = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim().replace(/\s*\((EL|LA|LOS|LAS)\)$/, ' $1').replace(/,\s*(EL|LA|LOS|LAS)$/, ' $1').replace(/[^A-Z]/g, '');
+const MUN_ALIAS = { GUADIANA: 'GUADIANADELCAUDILLO', PUEBLONUEVODELGUADIANA: 'PUEBLONUEVO', HIGUERADEALBALAT: 'HIGUERA' }; // nombre del INE → del SIGPAC
+async function ponerMunDeRega(x) {
+  if (!x || !x.n || base().items.length) return;
+  try {
+    const l = await municipios(x.p), k = normMun(x.ni), m = l.find(y => normMun(y.n) === (MUN_ALIAS[k] || k));
+    if (!m) return;
+    S.ajustes.prov = x.p; S.ajustes.mun[x.p] = m.c; guardar();
+    if (+selProv.value !== x.p) { selProv.value = String(x.p); await cargarSelMun(); } else selMun.value = String(m.c);
+  } catch (e) { /* sin lista de municipios: se elige a mano */ }
+}
 pintarDatos();
-$('#selFondo').value = S.ajustes.fondo; $('#selFondo').onchange = e => { S.ajustes.fondo = e.target.value; guardar(); };
+$('#selFondo').value = S.ajustes.fondo;
+$('#selFondo').onchange = e => {
+  S.ajustes.fondo = e.target.value; guardar();
+  if (map) for (const k of Object.keys(fondos)) { if (k === S.ajustes.fondo) { if (!map.hasLayer(fondos[k])) fondos[k].addTo(map); } else if (map.hasLayer(fondos[k])) map.removeLayer(fondos[k]); }
+};
 $('#selCapa').onchange = e => cambiarCapa(e.target.value);
 aplicarCapa();
 $('#selModo').value = S.ajustes.modo;
@@ -1517,7 +1581,7 @@ function htmlPaginas(b, t, puntos) {
       <div class="leg"><span><i></i>Parcela SIGPAC (nº de orden)</span>${leyPts}</div>
       <div id="pEscala"></div>
       <div class="tot2">Superficie total: ${ha(t.sup)} ha · ${nomCuenta(t.ok, b.items)}</div>
-      <div class="src">Recintos y superficies: SIGPAC (FEGA), consulta del ${hoy()}. Fondo: ${S.ajustes.fondo === 'ign' ? 'Cartografía IGN Base' : 'Ortofoto PNOA'} © Instituto Geográfico Nacional${S.ajustes.capa === 'cat' ? ' · Parcelario © Dirección General del Catastro' : S.ajustes.capa === 'sigpac' ? ' · Recintos: SIGPAC (FEGA)' : ''}. ETRS89.</div>
+      <div class="src">Recintos y superficies: SIGPAC (FEGA), consulta del ${hoy()}. Fondo: ${FONDOS[S.ajustes.fondo].src} © Instituto Geográfico Nacional${S.ajustes.capa === 'cat' ? ' · Parcelario © Dirección General del Catastro' : S.ajustes.capa === 'sigpac' ? ' · Recintos: SIGPAC (FEGA)' : ''}. ETRS89.</div>
     </div>
   </section>
   <section class="pg pg-rel">
@@ -1566,7 +1630,7 @@ async function imprimir() {
   if (bb.isValid() && bb.getNorthEast().equals(bb.getSouthWest())) pmap.setView(bb.getCenter(), 17);
   L.control.scale({ imperial: false, position: 'bottomleft', maxWidth: 220 }).addTo(pmap);
   $('#pEscala').textContent = `Escala aproximada 1:${escalaAprox(pmap).toLocaleString('es-ES')} (impreso al 100 %)`;
-  const capas = [S.ajustes.fondo === 'ign' ? capaIGN() : capaPNOA()];
+  const capas = FONDOS[S.ajustes.fondo].capas();
   if (S.ajustes.capa === 'cat') capas.push(capaCat());
   if (S.ajustes.capa === 'sigpac') capas.push(capaSig());
   let total = 0, hechas = 0, fallos = 0, reint = 0;
@@ -1646,7 +1710,7 @@ pintarBases(); cargarSelMun(); pintar();
 base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
-window.__bts = { GEO, S, DATA, htmlPaginas, datosTxt, datos, anadir, get sigpacR() { return sigpacR; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar };
 rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas

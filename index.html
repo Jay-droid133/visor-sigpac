@@ -128,7 +128,8 @@ details.adv summary{cursor:pointer;color:var(--mut)}
   box-shadow:0 1px 3px rgba(0,0,0,.35);-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pmk{width:0;height:0}
 .lblr{width:0;height:0}
-.chincheta{background:none;border:0;cursor:grab;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
+.chincheta{background:none;border:0;cursor:grab;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.chincheta svg{position:absolute;left:9px;top:12px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45));pointer-events:none}
 .lblr span{position:absolute;transform:translate(-50%,15px);font:700 11.5px/1 "Segoe UI",Arial,sans-serif;color:#fff;white-space:nowrap;
   text-shadow:0 0 3px #000,0 0 2px #000,0 0 1px #000;pointer-events:none}
 .pmk .sym{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;font-size:12px}
@@ -510,7 +511,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (4)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (5)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -976,6 +977,7 @@ function gestoMaps() {
   el.addEventListener('pointerup', e => { if (e.pointerId !== id) return; if (larga) ultimaLarga = Date.now(); cancelar(); });
   el.addEventListener('pointercancel', e => { if (e.pointerId === id) cancelar(); });
   el.addEventListener('contextmenu', e => {
+    if (e.target.closest && e.target.closest('.chincheta')) { e.preventDefault(); return; } // Android: el menú propio de la pulsación cortaría el arrastre
     if (fuera(e)) return; // en el popup y los controles, el menú normal (copiar texto…)
     e.preventDefault();
     if (id !== null || e.pointerType === 'touch' || marcando) return; // táctil: lo resuelve la pulsación larga
@@ -1009,7 +1011,7 @@ let chincheta = null;
 function ponerChincheta(ll) {
   if (!chincheta) {
     chincheta = L.marker(ll, { draggable: true, keyboard: false, zIndexOffset: 1000, autoPan: true, title: 'Chincheta: arrástrela para afinar',
-      icon: L.divIcon({ className: 'chincheta', iconSize: [30, 42], iconAnchor: [15, 41],
+      icon: L.divIcon({ className: 'chincheta', iconSize: [48, 62], iconAnchor: [24, 53], // zona de toque mayor que el dibujo
         html: '<svg viewBox="0 0 30 42" width="30" height="42"><path d="M15 1C7.3 1 1 7.2 1 14.9 1 25.4 15 41 15 41s14-15.6 14-26.1C29 7.2 22.7 1 15 1z" fill="#11607e" stroke="#fff" stroke-width="2"/><circle cx="15" cy="15" r="5" fill="#fff"/></svg>' }) });
     chincheta.on('dragstart', cerrarMenuCtx);
     chincheta.on('dragend', () => menuChincheta());
@@ -1035,7 +1037,7 @@ function menuChincheta(paso) {
   } else {
     // compacto: en el móvil el mapa es bajo y el menú no debe taparlo entero
     box.innerHTML = `<div class="utm" style="font-size:14px">${fUTM(u)} <span class="geo" style="font-size:12px;font-weight:400">huso ${u.h}</span></div>
-      <div class="sig" style="margin:5px 0">Consultando el SIGPAC…</div><div class="b"></div><div class="b g2"></div><div class="gmh">Arrastre la chincheta para afinar.</div>`;
+      <div class="sig" style="margin:5px 0">Consultando el SIGPAC…</div><div class="b"></div><div class="b g2"></div><div class="gmh">Para moverla, arrástrela (zona amplia alrededor) o mantenga pulsado el sitio nuevo.</div>`;
     const cerrar = fn => () => { cerrarMenuCtx(); fn(); };
     boton('Guardar ubicación', () => menuChincheta('tipo'), 'pri');
     boton('Copiar UTM', cerrar(() => copiar(fUTMcopia(u))), '', '.g2');
@@ -1049,7 +1051,7 @@ function menuChincheta(paso) {
       sig.innerHTML = `<b>${esc(mn || 'Municipio ' + q.municipio)}</b> · Pol. <b>${q.poligono}</b> · Parc. <b>${q.parcela}</b> · Rec. ${q.recinto}`;
     }).catch(() => { sig.textContent = 'No se ha podido consultar el SIGPAC.'; sig.classList.add('err'); });
   }
-  menuCtx = L.popup({ maxWidth: 280, closeOnClick: false, offset: L.point(0, -36), autoPanPaddingTopLeft: [10, 10], autoPanPaddingBottomRight: [10, GPS.watch !== null ? 70 : 20] }).setLatLng(ll).setContent(box).openOn(map);
+  menuCtx = L.popup({ maxWidth: 280, closeOnClick: false, offset: L.point(0, -40), autoPanPaddingTopLeft: [10, 10], autoPanPaddingBottomRight: [10, GPS.watch !== null ? 70 : 20] }).setLatLng(ll).setContent(box).openOn(map);
 }
 
 // Contorno exterior de la parcela: se eliminan los lados compartidos entre recintos

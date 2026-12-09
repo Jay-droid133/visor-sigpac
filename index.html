@@ -147,6 +147,7 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .pp .b button{border:1px solid #b9c1c8;background:#fff;border-radius:6px;padding:8px 10px;text-align:left;font-weight:600;font-size:13.5px}
 .pp .b button.pri{background:var(--red);border-color:var(--red);color:#fff}
 .pp .b button:disabled{opacity:.5}
+.pp .gmh{margin-top:7px;color:var(--mut);font-size:11.5px}
 .tt b{color:var(--red)}
 
 /* Avisos */
@@ -402,6 +403,12 @@ async function copiar(txt) {
   try { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('Copiado: ' + txt); }
   catch (e) { toast('No se ha podido copiar. Coordenadas: ' + txt, 'warn', 15000); }
 }
+// Google Maps con una chincheta en el punto (en Android abre la app de Maps; desde ahí, «Cómo llegar»)
+function urlMaps(lat, lon) { return `https://www.google.com/maps/search/?api=1&query=${lat.toFixed(6)},${lon.toFixed(6)}`; }
+function abrirMaps(lat, lon) {
+  const w = window.open(urlMaps(lat, lon), '_blank'); // sin «noopener»: con él window.open siempre devuelve null
+  if (w) w.opener = null; else location.href = urlMaps(lat, lon); // ventana bloqueada: se va a Maps en esta misma pestaña
+}
 const nombreArchivo = s => (String(s || 'base').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w\-]+/g, '_').replace(/^_+|_+$/g, '') || 'base');
 const sello = () => { const d = new Date(); return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); };
 
@@ -604,38 +611,49 @@ function analizarPares(txt) {
   return { ok, malos };
 }
 /* Texto libre como lo mandan las visitas: «polígono 5 parcelas 228, 230, 231 y 232»,
-   «parcela 12 del polígono 3», varios polígonos seguidos… Los números tras recinto,
-   municipio, provincia, agregado, zona, etc. se ignoran, y también las superficies (3,5 ha). */
+   «parcela 12 del polígono 3», «parcelas 10 a 13», varios polígonos seguidos… Se puede
+   pegar el párrafo entero: solo cuentan los números que siguen a «polígono» o «parcelas»,
+   y la lista acaba en la primera palabra que no sea de enlace (y, e, de, nº…). Se ignoran
+   los números de recinto, municipio, provincia, agregado, zona, coordenadas, superficies
+   (3,5 ha), fechas, códigos y referencias como «Real Decreto 479/2004». */
 function analizarFrase(norm) {
   const ok = [], malos = [];
   const POL = /^(pol|pols|polig|poligonos?)$/, PAR = /^(par|parc|parcelas?)$/;
   const SALTA = /^(rec|mun|term|prov|agr|zon|hoj|sup|ref|cat|coor|utm|huso|cod)/;
   const UNIDAD = /^(ha|has|hect\w*|m|m2|metros?|ca|as)$/;
+  const ENLACE = /^(y|e|o|la|las|el|los|n|no|num|numeros?|nums|de|del|en)$/, RANGO = /^(a|al|hasta)$/;
   const toks = [...norm.matchAll(/(\d+)\s*\/\s*(\d+)|\d+(?:[.,]\d+)?|[a-zñ]+/g)];
-  let pol = null, modo = null, grupo = [], prev = null;
+  let pol = null, modo = null, grupo = [], prev = null, desde = null;
   const cerrar = p => { for (const n of grupo) p == null ? malos.push(`parcela ${n} (falta el polígono)`) : ok.push({ pol: p, par: n }); grupo = []; };
   const numero = n => {
     if (modo === 'pol' || modo === 'polDe') { pol = n; if (modo === 'polDe') cerrar(n); modo = 'par'; }
-    else if (modo === 'par') grupo.push(n);
-    else if (modo !== 'salta') malos.push(String(n));
+    else if (modo === 'par') {
+      if (desde != null && n > desde && n - desde <= 200) for (let k = desde + 1; k <= n; k++) grupo.push(k);
+      else grupo.push(n);
+    }
+    // fuera de «polígono»/«parcelas» (fechas, códigos, recintos…) el número no cuenta
   };
   for (let i = 0; i < toks.length; i++) {
     const t = toks[i][0], sig = toks[i + 1] && toks[i + 1][0];
     if (/^[a-zñ]/.test(t)) {
-      if (POL.test(t)) { if (prev === 'de' || prev === 'del' || prev === 'en') modo = 'polDe'; else { cerrar(pol); modo = 'pol'; } }
+      const rango = modo === 'par' && RANGO.test(t) && grupo.length;
+      if (POL.test(t)) { if (prev === 'de' || prev === 'del' || pol == null) modo = 'polDe'; else { cerrar(pol); modo = 'pol'; } }
       else if (PAR.test(t)) { cerrar(pol); modo = 'par'; }
       else if (SALTA.test(t)) modo = 'salta';
+      else if (!ENLACE.test(t) && !rango && modo !== 'salta') modo = null; // acaba la lista
+      desde = rango ? grupo[grupo.length - 1] : null;
       prev = t; continue;
     }
     prev = null;
-    if (sig && UNIDAD.test(sig)) continue; // superficie, no es parcela
+    if (sig && UNIDAD.test(sig)) { desde = null; continue; } // superficie, no es parcela
     if (toks[i][1] != null) { // «5/228»
-      if (modo === 'par' && pol != null) { grupo.push(+toks[i][1], +toks[i][2]); }
-      else { ok.push({ pol: +toks[i][1], par: +toks[i][2] }); }
-      continue;
+      if (modo === 'par' && pol != null) grupo.push(+toks[i][1], +toks[i][2]);
+      else if (modo === 'par' || modo === 'pol' || modo === 'polDe') ok.push({ pol: +toks[i][1], par: +toks[i][2] });
+      desde = null; continue;
     }
     const partes = /^\d{1,3}\.\d{3}$/.test(t) ? [t.replace('.', '')] : t.split(/[.,]/);
     for (const s of partes) numero(+s);
+    desde = null;
   }
   cerrar(pol);
   return { ok, malos };
@@ -801,6 +819,37 @@ if (HAY_MAPA) {
   map.addControl(new Loc());
   $('#btLoc').onclick = botonUbicacion;
   map.on('dragstart', () => { if (GPS.seguir) { GPS.seguir = false; estadoBotonGPS(); } });
+  gestoMaps();
+}
+
+/* Pulsación larga (móvil) o botón derecho (ordenador) en el mapa: abre ese punto en Google Maps.
+   En el móvil se abre al SOLTAR el dedo: Chrome solo deja abrir otra ventana tras levantarlo. */
+let ultimaLarga = 0;
+const trasPulsacionLarga = () => Date.now() - ultimaLarga < 800; // el toque que acompaña al gesto no abre el popup
+function gestoMaps() {
+  const el = map.getContainer(), fuera = e => e.target.closest && e.target.closest('.leaflet-control, .leaflet-popup');
+  let t = null, id = null, x0 = 0, y0 = 0, larga = false, aviso = null;
+  const cancelar = () => { clearTimeout(t); t = null; id = null; larga = false; if (aviso) { aviso.parentNode && aviso.parentNode.remove(); aviso = null; } };
+  el.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' || fuera(e)) return;
+    if (id !== null) { cancelar(); return; } // segundo dedo: es un pellizco
+    id = e.pointerId; x0 = e.clientX; y0 = e.clientY;
+    t = setTimeout(() => { t = null; larga = true; if (navigator.vibrate) navigator.vibrate(40); aviso = toast('Suelte para abrir este punto en Google Maps', '', 4000); }, 550);
+  });
+  el.addEventListener('pointermove', e => { if (e.pointerId === id && Math.hypot(e.clientX - x0, e.clientY - y0) > 12) cancelar(); });
+  el.addEventListener('pointerup', e => {
+    if (e.pointerId !== id) return;
+    const abrir = larga && !marcando, ll = map.mouseEventToLatLng({ clientX: x0, clientY: y0 });
+    cancelar();
+    if (abrir) { ultimaLarga = Date.now(); abrirMaps(ll.lat, ll.lng); }
+  });
+  el.addEventListener('pointercancel', e => { if (e.pointerId === id) cancelar(); });
+  el.addEventListener('contextmenu', e => {
+    if (fuera(e)) return; // en el popup y los controles, el menú normal (copiar texto…)
+    e.preventDefault();
+    if (id !== null || e.pointerType === 'touch' || marcando) return; // táctil: lo resuelve la pulsación larga al soltar
+    const ll = map.mouseEventToLatLng(e); ultimaLarga = Date.now(); abrirMaps(ll.lat, ll.lng);
+  });
 }
 
 // Contorno exterior de la parcela: se eliminan los lados compartidos entre recintos
@@ -861,7 +910,7 @@ function pintarMapa() {
   for (const it of base().items) { const d = DATA.get(clave(it)); if (d && d.st === 'ok' && d.rec.length) grpParc.addLayer(capaParcela(it, d, true)); }
   for (const [p, ref] of refsPuntos(base().puntos)) {
     const m = L.marker([p.lat, p.lon], { icon: iconoPunto(p.tipo, ref), keyboard: false });
-    m.on('click', ev => { L.DomEvent.stop(ev); abrirPopup(L.latLng(p.lat, p.lon), { punto: p, ref }); });
+    m.on('click', ev => { L.DomEvent.stop(ev); if (trasPulsacionLarga()) return; abrirPopup(L.latLng(p.lat, p.lon), { punto: p, ref }); });
     grpPts.addLayer(m);
   }
 }
@@ -882,6 +931,7 @@ function verParcela(it) {
 /* ───────────── Toque en el mapa: coordenadas, SIGPAC y acciones ───────────── */
 let marcando = null; // {tipo, desc, mover:id}
 function clicMapa(e) {
+  if (trasPulsacionLarga()) return;
   if (marcando) { const m = marcando; finMarcar(); guardarPunto(m, e.latlng.lat, e.latlng.lng, null, 'mapa'); return; }
   if (S.ajustes.toque) { anadirEnPunto(e.latlng.lat, e.latlng.lng); return; }
   abrirPopup(e.latlng, {});
@@ -917,7 +967,8 @@ async function abrirPopup(ll, op) {
     <div class="utm">${fUTM(u)}</div>
     <div class="geo">Lat ${num(lat, 6)}° · Lon ${num(lon, 6)}°</div>
     <div class="sig">Consultando el SIGPAC…</div>
-    <div class="b"></div>`;
+    <div class="b"></div>
+    <div class="gmh">${HOVER ? 'Botón derecho' : 'Pulsación larga'} en el mapa: abrir el punto en Google Maps</div>`;
   const b = $('.b', box), sig = $('.sig', box);
   const boton = (txt, fn, pri) => { const x = document.createElement('button'); x.textContent = txt; if (pri) x.className = 'pri'; x.onclick = fn; b.appendChild(x); return x; };
   boton('Copiar coordenadas UTM', () => copiar(fUTMcopia(u)));
@@ -964,7 +1015,7 @@ function pintarPuntos() {
       <span><b>${esc(TIPOS[p.tipo])}</b></span>
       <input type="text" value="${esc(p.desc)}" placeholder="Descripción" aria-label="Descripción">
       <span class="co"><b>${fUTM(u)}</b> <small>huso ${u.h}</small><br><small>${num(p.lat, 6)}°, ${num(p.lon, 6)}° · ${org[p.origen] || ''}${p.prec ? ' ± ' + Math.round(p.prec) + ' m' : ''} · ${fechaHora(p.fecha)}</small></span>
-      <span class="acc" style="grid-column:2"><button data-a="ver">Ver</button><button data-a="cop">Copiar</button><button data-a="mov">Mover</button><button data-a="del">Borrar</button></span></li>`;
+      <span class="acc" style="grid-column:2"><button data-a="ver">Ver</button><button data-a="cop">Copiar</button><button data-a="gm" title="Abrir en Google Maps">Maps</button><button data-a="mov">Mover</button><button data-a="del">Borrar</button></span></li>`;
   }).join('');
 }
 $('#pts').addEventListener('change', e => { if (e.target.matches('input')) { const p = base().puntos.find(x => x.id === e.target.closest('[data-id]').dataset.id); if (p) { p.desc = e.target.value.trim(); guardar(); pintarMapa(); } } });
@@ -974,6 +1025,7 @@ $('#pts').addEventListener('click', e => {
   const a = bt.dataset.a;
   if (a === 'ver' && map) { map.setView([p.lat, p.lon], Math.max(map.getZoom(), 17)); if (esMovil()) abrirPanel(false); }
   if (a === 'cop') copiar(fUTMcopia(utmDe(p.lat, p.lon)));
+  if (a === 'gm') abrirMaps(p.lat, p.lon);
   if (a === 'mov') empezarMarcar({ tipo: p.tipo, desc: p.desc, mover: p.id });
   if (a === 'del' && confirm(`¿Borrar «${TIPOS[p.tipo]}${p.desc ? ' – ' + p.desc : ''}»?`)) borrarPunto(p.id);
 });
@@ -1311,7 +1363,7 @@ pintarBases(); cargarSelMun(); pintar();
 base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
-window.__bts = { GEO, S, DATA, analizarPares, imprimir, totales }; // para pruebas
+window.__bts = { GEO, S, DATA, analizarPares, imprimir, totales, get map() { return map; } }; // para pruebas
 })();
 </script>
 </body>

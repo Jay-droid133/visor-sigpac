@@ -130,6 +130,14 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .lblr{width:0;height:0}
 .chincheta{background:none;border:0;cursor:grab;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .chincheta svg{position:absolute;left:9px;top:12px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45));pointer-events:none}
+.afinar-pin,.afinar{display:none}
+.afinando .afinar-pin{display:block;position:absolute;left:50%;top:50%;width:30px;height:42px;margin:-41px 0 0 -15px;z-index:650;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
+.afinando .afinar{display:block;position:absolute;left:8px;right:8px;bottom:24px;z-index:1000;background:#fff;border-radius:8px;padding:8px 10px;box-shadow:0 2px 10px rgba(0,0,0,.35);font-size:13px}
+.afinar .u{font-weight:700;font-variant-numeric:tabular-nums;margin:3px 0 7px}
+.afinar .bb{display:flex;gap:6px}
+.afinar .bb button{flex:1;padding:10px;border:1px solid #b9c1c8;border-radius:6px;background:#fff;font-weight:600;font-size:14px}
+.afinar .bb button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.afinando .selcapa{display:none}
 .lblr span{position:absolute;transform:translate(-50%,15px);font:700 11.5px/1 "Segoe UI",Arial,sans-serif;color:#fff;white-space:nowrap;
   text-shadow:0 0 3px #000,0 0 2px #000,0 0 1px #000;pointer-events:none}
 .pmk .sym{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;font-size:12px}
@@ -511,7 +519,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (5)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (6)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -968,7 +976,7 @@ function gestoMaps() {
     if (id !== null) { cancelar(); return; } // segundo dedo: es un pellizco
     id = e.pointerId; x0 = e.clientX; y0 = e.clientY;
     t = setTimeout(() => {
-      t = null; if (marcando) return;
+      t = null; if (marcando || afinando) return;
       larga = true; ultimaLarga = Date.now(); if (navigator.vibrate) navigator.vibrate(40);
       abrirMenuCtx(map.mouseEventToLatLng({ clientX: x0, clientY: y0 }));
     }, 550);
@@ -980,7 +988,7 @@ function gestoMaps() {
     if (e.target.closest && e.target.closest('.chincheta')) { e.preventDefault(); return; } // Android: el menú propio de la pulsación cortaría el arrastre
     if (fuera(e)) return; // en el popup y los controles, el menú normal (copiar texto…)
     e.preventDefault();
-    if (id !== null || e.pointerType === 'touch' || marcando) return; // táctil: lo resuelve la pulsación larga
+    if (id !== null || e.pointerType === 'touch' || marcando || afinando) return; // táctil: lo resuelve la pulsación larga
     ultimaLarga = Date.now(); abrirMenuCtx(map.mouseEventToLatLng(e));
   });
 }
@@ -1021,6 +1029,33 @@ function ponerChincheta(ll) {
   menuChincheta();
 }
 function quitarChincheta() { cerrarMenuCtx(); if (chincheta && map.hasLayer(chincheta)) map.removeLayer(chincheta); }
+/* «Mover la chincheta»: queda fija en el centro y se mueve el mapa por debajo, como en Google Maps. No depende de
+   arrastrar la chincheta (en algún móvil no responde) y el dedo no tapa el sitio. «Aquí» la deja en el centro. */
+let afinando = null;
+function empezarAfinar() {
+  if (!chincheta) return;
+  const ll = chincheta.getLatLng(), c = map.getContainer();
+  cerrarMenuCtx(); map.removeLayer(chincheta);
+  if (GPS.seguir) { GPS.seguir = false; estadoBotonGPS(); }
+  afinando = { antes: ll };
+  map.setView(ll, Math.max(map.getZoom(), 17), { animate: false });
+  if (!$('.afinar-pin', c)) L.DomUtil.create('div', 'afinar-pin', c).innerHTML = chincheta.options.icon.options.html; // el mismo dibujo
+  if (!$('.afinar', c)) {
+    const barra = L.DomUtil.create('div', 'afinar', c);
+    barra.innerHTML = '<div>Mueva el mapa hasta que la punta de la chincheta quede en el sitio.</div><div class="u"></div><div class="bb"><button class="pri" data-a="si">Aquí</button><button data-a="no">Cancelar</button></div>';
+    L.DomEvent.disableClickPropagation(barra); L.DomEvent.disableScrollPropagation(barra);
+    $('[data-a=si]', barra).onclick = () => finAfinar(true);
+    $('[data-a=no]', barra).onclick = () => finAfinar(false);
+  }
+  c.classList.add('afinando'); verUtmAfinar(); map.on('move', verUtmAfinar);
+}
+function verUtmAfinar() { const e = $('.afinar .u', map.getContainer()), m = map.getCenter(), u = utmDe(m.lat, m.lng); if (e) e.textContent = fUTM(u) + ' · huso ' + u.h; }
+function finAfinar(ok) {
+  if (!afinando) return;
+  const ll = ok ? map.getCenter() : afinando.antes; afinando = null;
+  map.off('move', verUtmAfinar); map.getContainer().classList.remove('afinando');
+  ponerChincheta(ll);
+}
 function menuChincheta(paso) {
   if (!chincheta) return;
   const ll = chincheta.getLatLng(), lat = ll.lat, lon = ll.lng, u = utmDe(lat, lon);
@@ -1037,9 +1072,10 @@ function menuChincheta(paso) {
   } else {
     // compacto: en el móvil el mapa es bajo y el menú no debe taparlo entero
     box.innerHTML = `<div class="utm" style="font-size:14px">${fUTM(u)} <span class="geo" style="font-size:12px;font-weight:400">huso ${u.h}</span></div>
-      <div class="sig" style="margin:5px 0">Consultando el SIGPAC…</div><div class="b"></div><div class="b g2"></div><div class="gmh">Para moverla, arrástrela (zona amplia alrededor) o mantenga pulsado el sitio nuevo.</div>`;
+      <div class="sig" style="margin:5px 0">Consultando el SIGPAC…</div><div class="b"></div><div class="b g2"></div><div class="gmh">También se mueve arrastrándola o manteniendo pulsado el sitio nuevo.</div>`;
     const cerrar = fn => () => { cerrarMenuCtx(); fn(); };
     boton('Guardar ubicación', () => menuChincheta('tipo'), 'pri');
+    boton('Mover la chincheta', empezarAfinar);
     boton('Copiar UTM', cerrar(() => copiar(fUTMcopia(u))), '', '.g2');
     boton('Google Maps', cerrar(() => abrirMaps(lat, lon, false, etiquetaMaps(null))), '', '.g2');
     boton('Cómo llegar', cerrar(() => abrirMaps(lat, lon, true)), '', '.g2');
@@ -1158,7 +1194,7 @@ function verParcela(it) {
 /* ───────────── Toque en el mapa: coordenadas, SIGPAC y acciones ───────────── */
 let marcando = null; // {tipo, desc, mover:id}
 function clicMapa(e) {
-  if (trasPulsacionLarga() || cerrarMenuCtx()) return; // un toque fuera del menú solo lo cierra
+  if (afinando || trasPulsacionLarga() || cerrarMenuCtx()) return; // un toque fuera del menú solo lo cierra
   if (marcando) { const m = marcando; finMarcar(); guardarPunto(m, e.latlng.lat, e.latlng.lng, null, 'mapa'); return; }
   if (S.ajustes.toque) { anadirEnPunto(e.latlng.lat, e.latlng.lng); return; }
   abrirPopup(e.latlng, {});

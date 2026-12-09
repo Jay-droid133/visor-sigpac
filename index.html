@@ -250,6 +250,10 @@ table.rel tr.bad td{color:#b00400}
         <hr>
         <button data-m="exportar">Guardar en archivo (.json)</button>
         <button data-m="importar">Abrir archivo (.json)…</button>
+        <hr>
+        <button data-m="spGuardar">Guardar en SharePoint (Power Apps)</button>
+        <button data-m="spAbrir">Abrir desde SharePoint (Power Apps)</button>
+        <button data-m="spConectar">Conectar con Power Apps…</button>
       </div>
     </details>
     <input type="file" id="fileImp" accept=".json,application/json" hidden>
@@ -419,7 +423,11 @@ function abrirMaps(lat, lon, ruta, etiqueta) {
   const w = window.open(url, '_blank'); // sin «noopener»: con él window.open siempre devuelve null
   if (w) w.opener = null; else location.href = url; // ventana bloqueada: se va a Maps en esta misma pestaña
 }
-const EXT = { abrir(url) { location.href = url; } }; // abre la app de Maps; la página se queda donde está (las pruebas lo sustituyen)
+// Salidas a otras apps (las pruebas las sustituyen): «abrir» = app externa (Maps); «ventana» = pestaña nueva (Power Apps)
+const EXT = {
+  abrir(url) { location.href = url; },
+  ventana(url) { const w = window.open(url, '_blank'); if (w) w.opener = null; else location.href = url; }
+};
 // Nombre de la chincheta: lo que es el punto (si lo hay) y el nombre de la base territorial
 function etiquetaMaps(punto) {
   const que = punto ? TIPOS[punto.tipo] + (punto.desc ? ' – ' + punto.desc : '') : '';
@@ -501,7 +509,17 @@ if (!S.bases[S.cur]) S.cur = Object.keys(S.bases)[0];
 for (const b of Object.values(S.bases)) { b.items = Array.isArray(b.items) ? b.items : []; b.puntos = Array.isArray(b.puntos) ? b.puntos : []; }
 const base = () => S.bases[S.cur];
 let tGuardar = null;
-function guardar() { clearTimeout(tGuardar); tGuardar = setTimeout(() => lsSet(LS.estado, S), 150); }
+// «modificada» de cada base: se pone al día al guardar si ha cambiado su contenido (nombre, título, parcelas o puntos).
+// Sirve para quedarse con la versión más reciente al juntar datos de SharePoint (puente con Power Apps).
+const huella = b => JSON.stringify([b.nombre, b.titulo, b.items.map(x => [x.ord, x.p, x.m, x.a, x.z, x.pol, x.par]), b.puntos]);
+const HUELLAS = {};
+for (const b of Object.values(S.bases)) { if (!b.modificada) b.modificada = b.creada || Date.now(); HUELLAS[b.id] = huella(b); }
+function guardar() {
+  for (const b of Object.values(S.bases)) { const h = huella(b); if (HUELLAS[b.id] !== h) { HUELLAS[b.id] = h; b.modificada = Date.now(); } }
+  clearTimeout(tGuardar); tGuardar = setTimeout(() => { tGuardar = null; lsSet(LS.estado, S); }, 150);
+}
+function guardarYa() { guardar(); clearTimeout(tGuardar); tGuardar = null; lsSet(LS.estado, S); }
+window.addEventListener('pagehide', () => { if (tGuardar) guardarYa(); }); // al cerrar o recargar, no perder el último cambio
 
 let CACHE = lsGet(LS.cache) || {};
 function cacheSet(k, rec) {
@@ -1192,6 +1210,9 @@ $('#menuBase').addEventListener('click', e => {
     descargar(`${nombreArchivo(b.nombre)}_${sello()}.json`, JSON.stringify(out, null, 1), 'application/json');
   }
   if (m === 'importar') $('#fileImp').click();
+  if (m === 'spGuardar') guardarEnSP(b);
+  if (m === 'spAbrir') { if (enlaceApp()) EXT.ventana(S.ajustes.paUrl); }
+  if (m === 'spConectar') conectarApp();
 });
 document.addEventListener('click', e => { const mb = $('#menuBase'); if (mb.open && !mb.contains(e.target)) mb.open = false; });
 $('#fileImp').onchange = async e => {
@@ -1210,6 +1231,98 @@ $('#fileImp').onchange = async e => {
     toast(`Abierta «${nb.nombre}»: ${nb.items.length} parcelas y ${nb.puntos.length} puntos.`);
   } catch (err) { toast('No se ha podido abrir el archivo: ' + err.message + '.', 'err'); }
 };
+
+/* ───────────── Puente con Power Apps (SharePoint de la Junta) ─────────────
+   El visor no puede hablar con SharePoint, pero sí con la app «Bases territoriales» mediante enlaces:
+   · Guardar: abre la app con la base dentro del enlace (?accion=guardar&id&nombre&mod&resumen&d); la app la guarda
+     en la lista BasesTerritoriales (una fila por base; «Datos» = el paquete tal cual, sin descomprimir).
+   · Abrir: la app lanza el visor con #d=<paquete>; el visor la carga y, si ya la tenía, se queda con la más reciente.
+   · Conectar: la app lanza el visor con #pa=<enlace de la app>; el visor lo guarda en sus ajustes.
+   Paquete = JSON compacto → deflate-raw → base64url (solo letras, cifras, «-» y «_»: pasa por enlaces sin cambios).
+   En el código no va ningún dato del tenant: el enlace de la app se guarda en cada aparato. */
+const MAX_URL = 4000; // medido (12/2026): apps.powerapps.com acepta ~5.000 caracteres y da error 502 desde ~6.000; 4.000 deja margen (≈400 parcelas)
+const b64url = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const deB64url = t => { const s = atob(t.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((t.length + 3) % 4)); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+async function flujo(u8, Cls, modo) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new Cls(modo))).arrayBuffer()); }
+async function empaquetar(b) {
+  const o = { f: 'bts', v: 1, id: b.id, n: b.nombre, t: b.titulo && b.titulo !== b.nombre ? b.titulo : undefined, mod: b.modificada || Date.now(), c: b.creada,
+    it: b.items.map(x => [x.ord, x.p, x.m, x.a, x.z, x.pol, x.par, x.mn || '']),
+    pt: b.puntos.map(p => [p.tipo, p.desc || '', +(+p.lat).toFixed(7), +(+p.lon).toFixed(7), p.prec == null ? null : Math.round(p.prec * 10) / 10, p.origen, p.fecha]) };
+  return b64url(await flujo(new TextEncoder().encode(JSON.stringify(o)), CompressionStream, 'deflate-raw'));
+}
+async function desempaquetar(t) {
+  const o = JSON.parse(new TextDecoder().decode(await flujo(deB64url(t), DecompressionStream, 'deflate-raw')));
+  if (!o || o.f !== 'bts' || !o.id || !Array.isArray(o.it) || !Array.isArray(o.pt)) throw new Error('el enlace no trae una base territorial de este visor');
+  const ent = v => Math.max(0, parseInt(v, 10) || 0);
+  return { id: String(o.id), nombre: String(o.n || 'Base de SharePoint'), titulo: String(o.t || o.n || ''), creada: +o.c || Date.now(), modificada: +o.mod || 0,
+    items: o.it.filter(x => Array.isArray(x) && x[1] && x[2] && x[5] && x[6]).map(x => ({ id: uid(), ord: ent(x[0]), p: ent(x[1]), m: ent(x[2]), mn: String(x[7] || ''), a: ent(x[3]), z: ent(x[4]), pol: ent(x[5]), par: ent(x[6]) })),
+    puntos: o.pt.filter(p => Array.isArray(p) && isFinite(p[2]) && isFinite(p[3])).map(p => ({ id: uid(), tipo: TIPOS[p[0]] ? p[0] : 'otro', desc: String(p[1] || ''), lat: +p[2], lon: +p[3], prec: p[4] == null ? null : +p[4], origen: ['gps', 'mapa', 'utm'].includes(p[5]) ? p[5] : 'mapa', fecha: +p[6] || Date.now() })) };
+}
+// Texto corto para buscar en la app: municipios, nº de parcelas y nombres de los puntos
+function resumenSP(b) {
+  const munis = [...new Set(b.items.map(it => it.mn || 'Mun. ' + it.m))];
+  const pts = refsPuntos(b.puntos).map(([p, ref]) => ref + (p.desc ? ' ' + p.desc : ''));
+  return [munis.join(', '), b.items.length + ' parcela' + (b.items.length === 1 ? '' : 's'), pts.join('; ')].filter(Boolean).join(' · ').slice(0, 250);
+}
+function enlaceApp() {
+  if (S.ajustes.paUrl) return true;
+  toast('Falta conectar el visor con la app «Bases territoriales»: ábrala en este aparato y pulse «Conectar el visor», o use «Opciones → Conectar con Power Apps…».', 'warn', 12000);
+  return false;
+}
+function conectarApp() {
+  const v = (prompt('Enlace de la app «Bases territoriales» (en Power Apps: Detalles de la app → Vínculo web).\nDéjelo vacío para desconectar.', S.ajustes.paUrl || '') ?? null);
+  if (v === null) return;
+  const u = v.trim();
+  if (u && !/^https:\/\/apps\.powerapps\.com\/play\//i.test(u)) { toast('Ese enlace no es de una app de Power Apps (debe empezar por https://apps.powerapps.com/play/).', 'err'); return; }
+  S.ajustes.paUrl = u; guardar(); toast(u ? 'Visor conectado con Power Apps.' : 'Visor desconectado de Power Apps.');
+}
+async function urlGuardarSP(b) {
+  const q = { accion: 'guardar', id: b.id, nombre: b.nombre, mod: String(b.modificada || Date.now()), resumen: resumenSP(b), d: await empaquetar(b) };
+  const u = S.ajustes.paUrl;
+  return u + (u.includes('?') ? '&' : '?') + Object.entries(q).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
+}
+async function guardarEnSP(b) {
+  if (!enlaceApp()) return;
+  guardar(); // por si el último cambio aún no ha puesto al día «modificada»
+  try {
+    const url = await urlGuardarSP(b);
+    if (url.length > MAX_URL) { toast(`La base «${b.nombre}» es demasiado grande para mandarla por enlace (${url.length} caracteres; máximo ${MAX_URL}). Use «Guardar en archivo».`, 'err', 15000); return; }
+    EXT.ventana(url);
+    toast(`Abriendo Power Apps para guardar «${b.nombre}» en SharePoint…`);
+  } catch (e) { toast('No se ha podido preparar el envío: ' + e.message, 'err'); }
+}
+// Base que llega de SharePoint: si ya está, gana la más reciente (preguntando si la de aquí es más nueva)
+function recibirBase(nb) {
+  const fh = t => new Date(t).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' });
+  const ya = S.bases[nb.id];
+  if (ya && (ya.modificada || 0) === nb.modificada) { S.cur = ya.id; guardar(); cambiarBase(); toast(`«${ya.nombre}» ya estaba al día.`); return 'igual'; }
+  if (ya && (ya.modificada || 0) > nb.modificada &&
+      !confirm(`La base «${ya.nombre}» de este aparato es más reciente (${fh(ya.modificada)}) que la de SharePoint (${fh(nb.modificada)}).\n\n¿Sustituirla por la de SharePoint? Se perderán los cambios hechos aquí.`)) {
+    S.cur = ya.id; guardar(); cambiarBase(); toast(`Se conserva la versión de este aparato. Para subirla, use «Guardar en SharePoint».`, 'warn', 9000); return 'conservada';
+  }
+  const otro = Object.values(S.bases).find(b => b.id !== nb.id && b.nombre === nb.nombre);
+  if (otro) nb.nombre = nombreLibre(nb.nombre);
+  S.bases[nb.id] = nb; HUELLAS[nb.id] = huella(nb); // con su fecha de SharePoint, no la de ahora
+  S.cur = nb.id; guardarYa(); cambiarBase();
+  toast(`${ya ? 'Actualizada' : 'Abierta'} «${nb.nombre}» desde SharePoint: ${nb.items.length} parcelas y ${nb.puntos.length} puntos.`);
+  return ya ? 'actualizada' : 'nueva';
+}
+async function leerHash() {
+  const h = location.hash.slice(1); if (!h) return null;
+  const q = new URLSearchParams(h); let r = null;
+  history.replaceState(null, '', location.pathname + location.search); // que no se repita al recargar
+  if (q.get('pa')) {
+    const u = q.get('pa').trim();
+    if (/^https:\/\/apps\.powerapps\.com\/play\//i.test(u)) { S.ajustes.paUrl = u; guardar(); toast('Visor conectado con la app «Bases territoriales».'); r = 'conectado'; }
+    else toast('El enlace para conectar con Power Apps no es válido.', 'err');
+  }
+  if (q.get('d')) {
+    try { r = recibirBase(await desempaquetar(q.get('d'))); }
+    catch (e) { toast('No se ha podido abrir la base que llega de SharePoint: ' + e.message + '.', 'err', 12000); r = 'error'; }
+  }
+  return r;
+}
+window.addEventListener('hashchange', () => leerHash());
 
 /* ───────────── Pestañas y panel móvil ───────────── */
 const esMovil = () => window.innerWidth <= 760;
@@ -1397,7 +1510,9 @@ pintarBases(); cargarSelMun(); pintar();
 base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
-window.__bts = { GEO, S, DATA, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; } }; // para pruebas
+window.__bts = { GEO, S, DATA, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+  empaquetar, desempaquetar, urlGuardarSP, resumenSP, recibirBase, leerHash, guardar };
+leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas
 })();
 </script>
 </body>

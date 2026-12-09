@@ -254,6 +254,7 @@ table.rel tr.bad td{color:#b00400}
         <button data-m="spGuardar">Guardar en SharePoint (Power Apps)</button>
         <button data-m="spAbrir">Abrir desde SharePoint (Power Apps)</button>
         <button data-m="spConectar">Conectar con Power Apps…</button>
+        <button data-m="spInstalada" id="btnInstalada" hidden></button>
       </div>
     </details>
     <input type="file" id="fileImp" accept=".json,application/json" hidden>
@@ -1211,7 +1212,11 @@ $('#menuBase').addEventListener('click', e => {
   }
   if (m === 'importar') $('#fileImp').click();
   if (m === 'spGuardar') guardarEnSP(b);
-  if (m === 'spAbrir') { if (enlaceApp()) EXT.ventana(urlApp()); }
+  if (m === 'spAbrir') { if (enlaceApp()) abrirApp(urlApp()); }
+  if (m === 'spInstalada') {
+    S.ajustes.paInstalada = !S.ajustes.paInstalada; guardar(); rotuloInstalada();
+    toast(S.ajustes.paInstalada ? 'Power Apps se abrirá en la app instalada. Si no guarda, desmarque esta opción y volverá a abrirse en el navegador.' : 'Power Apps se abrirá en el navegador.', '', 10000);
+  }
   if (m === 'spConectar') conectarApp();
 });
 document.addEventListener('click', e => { const mb = $('#menuBase'); if (mb.open && !mb.contains(e.target)) mb.open = false; });
@@ -1279,6 +1284,21 @@ function conectarApp() {
 // skipMobileRedirect=1: en el móvil, abrir la app en el navegador y no en la página «abrir aplicación»,
 // porque la app nativa de Power Apps pierde los parámetros del enlace (probado en Android, 12/2026).
 const urlApp = () => { const u = S.ajustes.paUrl; return u + (u.includes('?') ? '&' : '?') + 'skipMobileRedirect=1'; };
+// Opción del móvil Android: abrir la app instalada de Power Apps con su propio enlace (ms-apps:///…, ver
+// learn.microsoft.com/power-apps/mobile/mobile-deep-links). restartApp=true hace que la recargue con los datos nuevos
+// aunque ya estuviera abierta. Va como «intent» de Android para que, si la app no está, se abra la web.
+function aAppInstalada(web) {
+  const u = new URL(web), id = (u.pathname.match(/\/a\/([^/?#]+)/) || u.pathname.match(/\/play\/([0-9a-f-]{36})/i) || [])[1];
+  if (!id) return web;
+  const q = u.search.slice(1).split('&').filter(x => x && !/^(skipMobileRedirect|restartApp)=/i.test(x));
+  return `intent:///providers/Microsoft.PowerApps/apps/${id}?${[...q, 'restartApp=true'].join('&')}#Intent;scheme=ms-apps;S.browser_fallback_url=${encodeURIComponent(web)};end`;
+}
+function abrirApp(web) { if (S.ajustes.paInstalada) EXT.abrir(aAppInstalada(web)); else EXT.ventana(web); }
+function rotuloInstalada() {
+  const bt = $('#btnInstalada'); if (!bt) return;
+  bt.hidden = !S.ajustes.paInstalada && !/Android/i.test(navigator.userAgent);
+  bt.textContent = (S.ajustes.paInstalada ? '✓ ' : '') + 'Abrir con la app de Power Apps instalada';
+}
 async function urlGuardarSP(b) {
   const q = { accion: 'guardar', id: b.id, nombre: b.nombre, mod: String(b.modificada || Date.now()), resumen: resumenSP(b), d: await empaquetar(b), skipMobileRedirect: '1' };
   const u = S.ajustes.paUrl;
@@ -1299,11 +1319,11 @@ async function guardarEnSP(b) {
     try { await navigator.clipboard.writeText(texto); copiada = true; } catch (e) { /* sin portapapeles: solo el enlace */ }
     if (url.length > MAX_URL) {
       if (!copiada) { toast(`La base «${b.nombre}» es demasiado grande para mandarla por enlace y no se ha podido copiar. Use «Guardar en archivo».`, 'err', 15000); return; }
-      EXT.ventana(urlApp());
+      abrirApp(urlApp());
       toast(`«${b.nombre}» es grande para el enlace: está copiada. En la app, pulse «Pegar del visor», pegue y «Guardar».`, 'warn', 20000);
       return;
     }
-    EXT.ventana(url);
+    abrirApp(url);
     toast(`Abriendo Power Apps para guardar «${b.nombre}»…` + (copiada ? ' Si la app no dice «Guardada», pulse en ella «Pegar del visor», pegue y «Guardar».' : ''), '', 15000);
   } catch (e) { toast('No se ha podido preparar el envío: ' + e.message, 'err'); }
 }
@@ -1527,7 +1547,8 @@ base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 window.__bts = { GEO, S, DATA, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
-  empaquetar, desempaquetar, urlGuardarSP, textoPegarSP, resumenSP, recibirBase, leerHash, guardar };
+  empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar };
+rotuloInstalada();
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas
 })();
 </script>

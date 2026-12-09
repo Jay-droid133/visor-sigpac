@@ -1281,14 +1281,27 @@ async function urlGuardarSP(b) {
   const u = S.ajustes.paUrl;
   return u + (u.includes('?') ? '&' : '?') + Object.entries(q).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
 }
+// Texto para el portapapeles: plan B cuando el enlace no llega a la app (app del móvil ya abierta) o es muy largo.
+// La app lo trocea con Split(…, "|"); por eso se quita «|» de nombre y resumen (el paquete no lo lleva nunca).
+async function textoPegarSP(b) {
+  const sin = s => String(s || '').replace(/[|\r\n]+/g, ' ').trim();
+  return ['BTS1', b.id, String(b.modificada || Date.now()), sin(b.nombre), sin(resumenSP(b)), await empaquetar(b)].join('|');
+}
 async function guardarEnSP(b) {
   if (!enlaceApp()) return;
   guardar(); // por si el último cambio aún no ha puesto al día «modificada»
   try {
-    const url = await urlGuardarSP(b);
-    if (url.length > MAX_URL) { toast(`La base «${b.nombre}» es demasiado grande para mandarla por enlace (${url.length} caracteres; máximo ${MAX_URL}). Use «Guardar en archivo».`, 'err', 15000); return; }
+    const [url, texto] = await Promise.all([urlGuardarSP(b), textoPegarSP(b)]);
+    let copiada = false;
+    try { await navigator.clipboard.writeText(texto); copiada = true; } catch (e) { /* sin portapapeles: solo el enlace */ }
+    if (url.length > MAX_URL) {
+      if (!copiada) { toast(`La base «${b.nombre}» es demasiado grande para mandarla por enlace y no se ha podido copiar. Use «Guardar en archivo».`, 'err', 15000); return; }
+      EXT.ventana(S.ajustes.paUrl);
+      toast(`«${b.nombre}» es grande para el enlace: está copiada. En la app, pulse «Pegar del visor», pegue y «Guardar».`, 'warn', 20000);
+      return;
+    }
     EXT.ventana(url);
-    toast(`Abriendo Power Apps para guardar «${b.nombre}» en SharePoint…`);
+    toast(`Abriendo Power Apps para guardar «${b.nombre}»…` + (copiada ? ' Si la app no dice «Guardada», pulse en ella «Pegar del visor», pegue y «Guardar».' : ''), '', 15000);
   } catch (e) { toast('No se ha podido preparar el envío: ' + e.message, 'err'); }
 }
 // Base que llega de SharePoint: si ya está, gana la más reciente (preguntando si la de aquí es más nueva)
@@ -1511,7 +1524,7 @@ base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 window.__bts = { GEO, S, DATA, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
-  empaquetar, desempaquetar, urlGuardarSP, resumenSP, recibirBase, leerHash, guardar };
+  empaquetar, desempaquetar, urlGuardarSP, textoPegarSP, resumenSP, recibirBase, leerHash, guardar };
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas
 })();
 </script>

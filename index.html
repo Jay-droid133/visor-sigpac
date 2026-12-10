@@ -440,6 +440,7 @@ table.rel tr.bad td{color:#b00400}
       <div class="campo-bar"><button class="btn" id="btNuevas" aria-pressed="false" title="Lo que se meta mientras está pulsado es una parcela nueva sobre las declaradas (amarillo)">Añadir nuevas</button><button class="btn" id="btQuitar" aria-pressed="false" title="Mientras está pulsado, tocar una parcela declarada (en el mapa o su número) la marca como quitada (azul); otro toque la recupera">Quitar declaradas</button></div>
       <p class="hint" id="hintCampo" hidden></p>
       <ul class="lista" id="lista"></ul>
+      <datalist id="dlMun"></datalist><datalist id="dlPol"></datalist><datalist id="dlPar"></datalist><datalist id="dlRec"></datalist>
       <div class="btns">
         <button class="btn" id="btOrdenar" title="Por municipio, polígono, parcela y recinto, y renumera 1, 2, 3…">Ordenar</button>
         <button class="btn" id="btFit">Encuadrar todo</button>
@@ -641,7 +642,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (20)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (21)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -768,7 +769,31 @@ function limitador(n) {
   return fn => new Promise((ok, ko) => { q.push({ fn, ok, ko }); sig(); });
 }
 const limParc = limitador(3), limRec = limitador(6);
-const urlRecintos = it => `${SIGPAC}/ogcapi/collections/recintos/items?f=json&provincia=${it.p}&municipio=${it.m}&agregado=${it.a}&zona=${it.z}&poligono=${it.pol}&parcela=${it.par}&limit=1000`;
+const urlRecintos = it => `${SIGPAC}/ogcapi/collections/recintos/items?f=json&provincia=${it.p}&municipio=${it.m}&agregado=${it.a}&zona=${it.z}&poligono=${it.pol}&parcela=${it.par}&sortby=dn_pk&limit=1000`;
+/* El servicio de recintos devuelve como mucho 250 por consulta (aunque se pidan más): se piden las páginas que falten, a la vez */
+async function getTodas(url, ms) {
+  const j = await getJSON(url, ms), fs = (j.features || []).slice(), n = +j.numberMatched || 0, pag = fs.length;
+  if (pag && n > pag) { const ps = []; for (let o = pag; o < n; o += pag) ps.push(limRec(() => getJSON(url + '&offset=' + o, ms))); for (const r of await Promise.all(ps)) fs.push(...(r.features || [])); }
+  return fs;
+}
+/* Desplegables de las casillas de las filas (JJ, 10/12/2026): municipios de la provincia, polígonos 1…último del municipio
+   (el servicio no da la lista; se pide solo el último), parcelas del polígono y recintos de la parcela. Se guardan en memoria. */
+const LISTAS = new Map();
+function listaPoligonos(p, m, a, z) {
+  const k = ['pol', p, m, a, z].join('|');
+  if (!LISTAS.has(k)) LISTAS.set(k, getJSON(`${SIGPAC}/ogcapi/collections/recintos/items?f=json&provincia=${p}&municipio=${m}&agregado=${a}&zona=${z}&limit=1&skipGeometry=true&properties=poligono&sortby=-poligono`, 30000)
+    .then(j => { const f = j.features && j.features[0], max = f ? +f.properties.poligono || 0 : 0; return Array.from({ length: max }, (_, i) => i + 1); })
+    .catch(e => { LISTAS.delete(k); throw e; }));
+  return LISTAS.get(k);
+}
+function listaParcelas(p, m, a, z, pol) {
+  const k = ['par', p, m, a, z, pol].join('|');
+  if (!LISTAS.has(k)) LISTAS.set(k, getTodas(`${SIGPAC}/ogcapi/collections/recintos/items?f=json&provincia=${p}&municipio=${m}&agregado=${a}&zona=${z}&poligono=${pol}&skipGeometry=true&properties=parcela,recinto&sortby=dn_pk&limit=1000`, 45000)
+    .then(fs => { const r = new Map(); for (const f of fs) { const q = f.properties || {}; if (!r.has(q.parcela)) r.set(q.parcela, []); r.get(q.parcela).push(q.recinto); }
+      for (const v of r.values()) v.sort((x, c) => x - c); return new Map([...r].sort((x, c) => x[0] - c[0])); })
+    .catch(e => { LISTAS.delete(k); throw e; }));
+  return LISTAS.get(k);
+}
 const urlRecinfo = (it, r) => `${SIGPAC}/servicioconsultassigpac/query/recinfo/${it.p}/${it.m}/${it.a}/${it.z}/${it.pol}/${it.par}/${r}.geojson`;
 const urlPunto = (lat, lon) => `${SIGPAC}/servicioconsultassigpac/query/recinfobypoint/4258/${lon.toFixed(7)}/${lat.toFixed(7)}.geojson`;
 
@@ -803,8 +828,7 @@ function nomCuenta(n, items) {
 }
 
 async function descargarParcela(it) {
-  const j = await getJSON(urlRecintos(it), 60000);
-  const feats = (j.features || []).filter(f => f && f.geometry && f.properties);
+  const feats = (await getTodas(urlRecintos(it), 60000)).filter(f => f && f.geometry && f.properties);
   return Promise.all(feats.map(f => limRec(async () => {
     const pr = f.properties;
     const r = { r: +pr.recinto, g: f.geometry, pend: pr.pendiente_media, alt: pr.altitud };
@@ -1033,7 +1057,7 @@ function pintarLista() {
   $('#hLista').textContent = `Parcelas de «${b.nombre}» (${b.items.length})`;
   const ae = document.activeElement, foco = ae && ul.contains(ae) && ae.dataset.f ? { id: ae.closest('[data-id]').dataset.id, f: ae.dataset.f, s: ae.selectionStart, e: ae.selectionEnd } : null;
   const NOM = { mun: 'Código del municipio', pol: 'Polígono', par: 'Parcela', rec: 'Recinto (opcional)' };
-  const inp = (id, f, v, ph, tit) => { const e = EDIC[id + '|' + f]; return `<input type="text" data-f="${f}" value="${esc(e !== undefined ? e : v)}" inputmode="numeric" enterkeyhint="${f === 'par' || f === 'rec' ? 'done' : 'next'}" autocomplete="off" aria-label="${NOM[f]}" title="${esc(tit || NOM[f])}"${ph ? ` placeholder="${ph}"` : ''}>`; };
+  const inp = (id, f, v, ph, tit) => { const e = EDIC[id + '|' + f]; return `<input type="text" data-f="${f}" value="${esc(e !== undefined ? e : v)}" inputmode="numeric" enterkeyhint="${f === 'par' || f === 'rec' ? 'done' : 'next'}" autocomplete="off" list="dl${f[0].toUpperCase() + f.slice(1)}" aria-label="${NOM[f]}" title="${esc(tit || NOM[f])}"${ph ? ` placeholder="${ph}"` : ''}>`; };
   let h = '<li class="cab" aria-hidden="true"><span>Nº</span><span>Mun.</span><span>Pol.</span><span>Parc.</span><span>Rec.</span><span>ha</span><span></span></li>';
   b.items.forEach((it, i) => {
     const d = datos(it) || { st: 'cargando' };
@@ -1061,6 +1085,27 @@ function pintarLista() {
   repintando = true; ul.innerHTML = h; repintando = false;
   if (foco) { const el = ul.querySelector(`[data-id="${foco.id}"] input[data-f="${foco.f}"]`); if (el) { el.focus(); try { el.setSelectionRange(foco.s, foco.e); } catch (e) { } } }
 }
+// Al entrar en una casilla se llena su desplegable con lo que hay en el SIGPAC para lo escrito a su izquierda
+async function llenarDesplegable(i) {
+  const f = i.dataset.f, li = i.closest('li[data-id]'); if (!li) return;
+  const dl = $('#dl' + f[0].toUpperCase() + f.slice(1)), val = k => { const x = li.querySelector(`input[data-f="${k}"]`); return x ? numFila(x.value) : NaN; };
+  let w;
+  if (li.dataset.id === 'nueva') w = { p: +selProv.value, m: val('mun'), a: +$('#inAgr').value || 0, z: +$('#inZona').value || 0 };
+  else { const x = base().items.find(q => q.id === li.dataset.id); if (!x) return; w = { p: x.p, m: val('mun') || x.m, a: x.a, z: x.z }; }
+  const pol = val('pol'), par = val('par');
+  const poner = (vs, et) => { if (document.activeElement === i) dl.innerHTML = vs.map(v => `<option value="${v}"${et ? ` label="${esc(et(v))}"` : ''}>`).join(''); };
+  dl.innerHTML = '';
+  try {
+    if (f === 'mun') { if (w.p === +selProv.value) { const os = [...selMun.options].filter(o => +o.value > 0); poner(os.map(o => +o.value), v => (os.find(o => +o.value === v) || {}).textContent || ''); } return; }
+    if (!(w.m > 0)) return;
+    if (f === 'pol') { poner(await listaPoligonos(w.p, w.m, w.a, w.z)); return; }
+    if (!(pol > 0)) return;
+    const pars = await listaParcelas(w.p, w.m, w.a, w.z, pol);
+    if (f === 'par') poner([...pars.keys()]);
+    else if (par > 0) poner(pars.get(par) || []);
+  } catch (e) { /* sin desplegable: se puede escribir igual */ }
+}
+$('#lista').addEventListener('focusin', e => { if (e.target.matches && e.target.matches('input[data-f]')) llenarDesplegable(e.target); });
 function focoNueva(f) { const el = $(`#lista [data-id="nueva"] input[data-f="${f}"]`); if (el) { el.focus(); el.select(); } }
 // ¿Existe ese código de municipio en la provincia? null si no se ha podido cargar la lista (se acepta lo escrito)
 async function munValido(p, m) { try { const l = await municipios(p); return l.find(x => x.c === m) || false; } catch (e) { return null; } }
@@ -2223,7 +2268,7 @@ base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 window.__bts = { get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
-  empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, alternarQuitada };
+  empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, alternarQuitada, listaPoligonos, listaParcelas };
 rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas
 })();

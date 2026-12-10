@@ -681,7 +681,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (28)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (29)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1138,16 +1138,19 @@ function datosSolicitud(txt) {
   const m = t.match(/t[ée]rmino\s+municipal\s+de\s+([^,.;:()]{2,60})/i) || t.match(/\bT\.\s?M\.\s+de\s+([^,.;:()]{2,60})/);
   if (m) { const x = buscarMun(m[1]); if (x) { d.mun = x; d.munTxt = m[1].trim(); } }
   if (!d.mun && d.rega) { const x = munRega(d.rega); if (x && x.n) d.mun = { p: x.p, mi: x.mi, ni: x.ni, n: x.n, deRega: true }; }
-  // titular: palabras seguidas en mayúsculas cerca de «polígono»/«base territorial», mejor si van tras «D.», «titular», «a nombre de»…
-  const i0 = t.search(/pol[ií]gono|base territorial/i);
-  if (i0 >= 0) {
+  // titular: palabras seguidas en mayúsculas en el párrafo principal, mejor si van tras «D.», «titular», «a nombre de»…
+  // Si está «visita de inspección a la explotación» (JJ, 10/12/2026), solo detrás de esa frase, y la más cercana;
+  // si no, cerca de «polígono»/«base territorial». Los encabezados («COMUNICACIÓN DE RÉGIMEN INTERIOR») no cuentan.
+  const i0 = t.search(/pol[ií]gono|base territorial/i), an = t.match(/inspecci\S{0,3}\s+(?:a|en|de)\s+la\s+explotaci\S*/i);
+  const ia = an ? an.index + an[0].length : -1;
+  if (i0 >= 0 || ia >= 0) {
     const W = "[A-ZÁÉÍÓÚÜÑ][A-ZÁÉÍÓÚÜÑ'ºª.\\-]*", RUN = new RegExp(W + '(?:(?:\\s+|,\\s*)' + W + ')+', 'g');
     // palabras que no son de un nombre: por el principio, o enteras
-    const NO_RAIZ = /^(JUNTA|CONSEJER|DIRECCION|SERVICIO|SECCION|REGISTRO|SOLICITUD|INSCRIPCION|EXPLOTACION|GANADER|EXTREMADURA|DECRETO|ANEXO|BOVIN|OVIN|CAPRIN|PORCIN|EQUIN|AVICOL|APICOL|CUNICOL|PROVINCIA|AYUNTAMIENTO|EXCM|ILM)/;
+    const NO_RAIZ = /^(JUNTA|CONSEJER|DIRECCION|SERVICIO|SECCION|REGISTRO|SOLICITUD|INSCRIPCION|EXPLOTACION|GANADER|EXTREMADURA|DECRETO|ANEXO|BOVIN|OVIN|CAPRIN|PORCIN|EQUIN|AVICOL|APICOL|CUNICOL|PROVINCIA|AYUNTAMIENTO|EXCM|ILM|COMUNICACION|REGIMEN|INTERIOR|ASUNTO|OFICIO|INFORME|REMITE|REMITENTE|DESTINAT|FECHA|VISITA|INSPECCION|VETERINARI|SANIDAD|OFICINA|COMARCA|UNIDAD|TECNIC|REFERENCIA)/;
     const NO_ENTERA = /^(PASTOS?|REGA|NIF|DNI|CIF|NIE|SIGPAC|PAC|ES|ORDEN|ESPANA|BADAJOZ|CACERES)$/;
     const NO = { test: p => NO_RAIZ.test(p) || NO_ENTERA.test(p) };
     const HON = /^(D|DON|DÑA|DNA|DOÑA|DONA|Dª|DA|SR|SRA|SRES)\.?$/, CUE = /(\bD\.|\bDª|\bD[ñn]a\.?|\bdo[nñ]a?|titular|solicitante|a nombre de|a favor de|presentad[ao] por|interesad[oa])[\s:,]*$/i;
-    const ini = Math.max(0, i0 - 600), zona = t.slice(ini, i0 + 600);
+    const ini = ia >= 0 ? ia : Math.max(0, i0 - 600), zona = t.slice(ini, ia >= 0 ? (i0 > ia ? Math.min(i0, ia + 800) : ia + 600) : i0 + 600);
     let mejor = null;
     for (const x of zona.matchAll(RUN)) {
       const antes = zona.slice(Math.max(0, x.index - 40), x.index);
@@ -1164,7 +1167,7 @@ function datosSolicitud(txt) {
         if (w.length < 2 || w.some(p => NO.test(normMun(p) || p) || /^E?S?\d/.test(p))) return;
         const v = w.join(' ');
         if (d.fin && v === d.fin || d.munTxt && normMun(v) === normMun(d.munTxt)) return;
-        const pt = (cue ? 1000 : 0) + w.length * 10 - Math.abs(ini + x.index - i0) / 50;
+        const pt = (cue ? 1000 : 0) + (ia >= 0 ? -x.index : w.length * 10 - Math.abs(ini + x.index - i0) / 50);
         if (!mejor || pt > mejor.pt) mejor = { v, pt };
       });
     }

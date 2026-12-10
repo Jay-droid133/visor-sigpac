@@ -37,6 +37,12 @@ button{cursor:pointer}
 .menu .dd button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 10px;border-radius:6px}
 .menu .dd button:hover{background:var(--bg)}
 .menu .dd hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.menu .dd .marg{padding:6px 10px 4px}
+.menu .dd .marg>span:first-child{display:block;font-size:14px;margin-bottom:5px}
+.menu .dd .seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.menu .dd .seg button{flex:1;text-align:center;padding:7px 4px;border-radius:0;font-size:14px}
+.menu .dd .seg button+button{border-left:1px solid var(--line)}
+.menu .dd .seg button.on{background:var(--acc);color:#fff}
 
 /* Estructura */
 main{flex:1;display:flex;min-height:0}
@@ -326,6 +332,7 @@ table.rel tr.bad td{color:#b00400}
         <button data-m="spInstalada" id="btnInstalada" hidden></button>
         <hr>
         <button data-m="etqPP" id="btEtqPP"></button>
+        <div class="marg"><span>Margen del encuadre (pantalla y plano)</span><span class="seg" id="segMargen"><button data-m="margen" data-v="poco">Poco</button><button data-m="margen" data-v="normal">Normal</button><button data-m="margen" data-v="mucho">Mucho</button></span></div>
       </div>
     </details>
     <input type="file" id="fileImp" accept=".json,application/json" hidden>
@@ -573,7 +580,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (15)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (16)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1425,12 +1432,12 @@ function limites(incluirPuntos) {
   if (incluirPuntos) for (const p of base().puntos) bb.extend([p.lat, p.lon]);
   return bb;
 }
-function encuadrar() { if (!map) return; const bb = limites(true); if (bb.isValid()) map.fitBounds(bb, { padding: [30, 30], maxZoom: 18 }); }
+function encuadrar() { if (!map) return; const bb = limites(true); if (bb.isValid()) map.fitBounds(margenBB(bb), { padding: [20, 20], maxZoom: 18 }); }
 function verParcela(it) {
   const d = datos(it);
   if (!map || !d || d.st !== 'ok') { toast('Esta parcela no tiene geometría que mostrar.', 'warn'); return; }
   const bb = L.latLngBounds([]); d.rec.forEach(r => bb.extend(L.geoJSON(r.g).getBounds()));
-  map.fitBounds(bb, { padding: [40, 40], maxZoom: 18 }); if (esMovil()) abrirPanel(false);
+  map.fitBounds(margenBB(bb), { padding: [20, 20], maxZoom: 18 }); if (esMovil()) abrirPanel(false);
 }
 
 /* ───────────── Toque en el mapa: coordenadas, SIGPAC y acciones ───────────── */
@@ -1669,6 +1676,7 @@ $('#menuBase').addEventListener('click', e => {
     toast(S.ajustes.paInstalada ? 'Power Apps se abrirá en la app instalada. Si no guarda, desmarque esta opción y volverá a abrirse en el navegador.' : 'Power Apps se abrirá en el navegador.', '', 10000);
   }
   if (m === 'spConectar') conectarApp();
+  if (m === 'margen') { S.ajustes.margen = bt.dataset.v; guardar(); rotuloMargen(); encuadrar(); toast(`Margen del encuadre: ${bt.textContent.toLowerCase()}. Vale para «Encuadrar todo» y para el plano impreso.`); }
   if (m === 'etqPP') { S.ajustes.etqPP = S.ajustes.etqPP === false; guardar(); rotuloEtqPP(); pintarMapa(); toast(S.ajustes.etqPP ? 'Bajo cada número se ve polígono:parcela (y :recinto), también en el plano impreso.' : 'Ya no se ve polígono:parcela bajo los números.'); }
 });
 document.addEventListener('click', e => { const mb = $('#menuBase'); if (mb.open && !mb.contains(e.target)) mb.open = false; });
@@ -1754,6 +1762,11 @@ function aAppInstalada(web) {
   return `intent:///providers/Microsoft.PowerApps/apps/${id}?${[...q, 'restartApp=true'].join('&')}#Intent;scheme=ms-apps;S.browser_fallback_url=${encodeURIComponent(web)};end`;
 }
 function abrirApp(web) { if (S.ajustes.paInstalada) EXT.abrir(aAppInstalada(web)); else EXT.ventana(web); }
+/* Margen del encuadre (JJ, 10/12/2026): poco / normal / mucho alrededor de parcelas y puntos, en pantalla y en el plano */
+const MARGEN = { poco: 0.03, normal: 0.12, mucho: 0.3 };
+const margenBB = bb => bb.pad(MARGEN[S.ajustes.margen] != null ? MARGEN[S.ajustes.margen] : MARGEN.normal);
+function rotuloMargen() { const v = MARGEN[S.ajustes.margen] != null ? S.ajustes.margen : 'normal'; for (const b of $$('#segMargen button')) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); } }
+rotuloMargen();
 function rotuloEtqPP() { $('#btEtqPP').textContent = (S.ajustes.etqPP !== false ? '☑' : '☐') + ' Polígono:parcela bajo el número'; }
 rotuloEtqPP();
 function rotuloInstalada() {
@@ -1969,7 +1982,7 @@ async function imprimir() {
   for (const it of b.items) { const d = datos(it); if (d && d.st === 'ok') grp.addLayer(capaParcela(it, d, false)); }
   for (const [p, ref] of puntos) grp.addLayer(L.marker([p.lat, p.lon], { icon: iconoPunto(p.tipo, ref), interactive: false }));
   const bb = grp.getBounds();
-  if (bb.isValid()) pmap.fitBounds(bb, { padding: [36, 36], maxZoom: 19 }); else pmap.setView([39.2, -6.15], 8);
+  if (bb.isValid()) pmap.fitBounds(margenBB(bb), { padding: [24, 24], maxZoom: 19 }); else pmap.setView([39.2, -6.15], 8);
   if (bb.isValid() && bb.getNorthEast().equals(bb.getSouthWest())) pmap.setView(bb.getCenter(), 17);
   L.control.scale({ imperial: false, position: 'bottomleft', maxWidth: 220 }).addTo(pmap);
   $('#pEscala').textContent = `Escala aproximada 1:${escalaAprox(pmap).toLocaleString('es-ES')} (impreso al 100 %)`;
@@ -2054,7 +2067,7 @@ base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 window.__bts = { get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
-  empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha };
+  empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB };
 rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas
 })();

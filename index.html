@@ -307,6 +307,7 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .capas-cab{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .capas-x{border:0;background:none;width:38px;height:38px;margin:-8px -8px -6px 0;padding:0;font:400 28px/1 Tahoma,Verdana,sans-serif;color:var(--mut);border-radius:6px;cursor:pointer}
 .capas-x:hover{background:#eef1f3;color:var(--ink)}
+#inPares.soltar{outline:3px dashed var(--acc);outline-offset:-3px;background:#eef6f9}
 .capas-tit{font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.03em;margin:2px 0 3px}
 .pp .b button{border:1px solid #b9c1c8;background:#fff;border-radius:6px;padding:8px 10px;text-align:left;font-weight:600;font-size:13.5px}
 .pp .b button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -508,7 +509,7 @@ html{color-scheme:only light}
         </div>
       </details>
       <details class="adv" id="dTexto" open><summary>Escribir o pegar texto («polígono 5 parcelas 228, 230 y 232»)</summary>
-        <label class="fld" style="margin-top:6px"><span>Uno por línea o separados por comas (6 47 · 6/47 · 6-47), o el texto tal cual. Un solo recinto: 6 47 3. Al pegar, pasa solo a la lista.</span>
+        <label class="fld" style="margin-top:6px"><span>Uno por línea o separados por comas (6 47 · 6/47 · 6-47), o el texto tal cual. Un solo recinto: 6 47 3. Al pegar, pasa solo a la lista. Una <b>foto o un PDF</b> pegados aquí (o soltados encima) se leen como con «Leer una solicitud».</span>
           <textarea id="inPares" placeholder="6 47&#10;6/48&#10;polígono 5 parcelas 228, 230 y 232" spellcheck="false" autocapitalize="off"></textarea></label>
         <div class="btns"><button class="btn pri" id="btAdd">Pasar a la lista</button><button class="btn" id="btLeerSol" title="Saca del documento el texto con «polígono … parcelas …» para revisarlo aquí. El documento no sale de este aparato.">Leer una solicitud (PDF o foto)</button><input type="file" id="fSol" accept="application/pdf,.pdf,image/*" hidden></div>
       </details>
@@ -738,7 +739,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (51)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (52)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1171,7 +1172,28 @@ async function cargarSelMun() {
 selProv.onchange = () => { S.ajustes.prov = +selProv.value; guardar(); cargarSelMun(); };
 selMun.onchange = () => { S.ajustes.mun[selProv.value] = +selMun.value; guardar(); munFilaDesdeSelector(); pintarLista(); };
 $('#munCod').addEventListener('input', () => { munFilaDesdeSelector(); pintarLista(); });
-$('#inPares').addEventListener('paste', () => setTimeout(() => { if ($('#inPares').value.trim()) $('#btAdd').click(); }, 0));
+/* Una foto o un PDF pegados (o soltados) en la caja de las parcelas van a «Leer una solicitud» (JJ, 10/12/2026) */
+function archivoSolicitud(dt) {
+  if (!dt) return null;
+  const vale = f => f && (f.type === 'application/pdf' || /^image\//.test(f.type) || /\.pdf$/i.test(f.name || ''));
+  for (const f of dt.files || []) if (vale(f)) return f;
+  for (const it of dt.items || []) if (it.kind === 'file') { const f = it.getAsFile(); if (vale(f)) return f; }
+  return null;
+}
+$('#inPares').addEventListener('paste', e => {
+  const f = archivoSolicitud(e.clipboardData);
+  if (f) { e.preventDefault(); leerSolicitud(f); return; }
+  setTimeout(() => { if ($('#inPares').value.trim()) $('#btAdd').click(); }, 0);
+});
+{ const caja = $('#inPares'), conArchivo = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  caja.addEventListener('dragover', e => { if (conArchivo(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; caja.classList.add('soltar'); } });
+  caja.addEventListener('dragleave', () => caja.classList.remove('soltar'));
+  caja.addEventListener('drop', e => {
+    caja.classList.remove('soltar'); if (!conArchivo(e)) return; e.preventDefault();
+    const f = archivoSolicitud(e.dataTransfer);
+    if (f) leerSolicitud(f); else $('#parseMsg').innerHTML = '<div class="msg err">Suelte aquí un PDF o una foto (JPG, PNG…).</div>';
+  });
+}
 $('#dTexto').open = S.ajustes.texto !== false;
 $('#dTexto').addEventListener('toggle', e => { S.ajustes.texto = e.target.open; guardar(); });
 

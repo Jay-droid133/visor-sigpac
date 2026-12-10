@@ -795,7 +795,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '11/12/2026 (59)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '11/12/2026 (60)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1372,8 +1372,12 @@ function datosSolicitud(txt) {
   // finca: lo que sigue a «finca» hasta la coma o una palabra de enlace en minúsculas
   const f = t.match(/\b[Ff]inca\s+(?:(?:denominada|llamada|conocida como)\s+)?[«"“']?([^,.;:«»"“”()]{2,60}?)[»"”']?(?=\s*[,.;:(]|\s+(?:del?|en|con|sita|situada|teniendo|que|y|para|t[ée]rmino)\b|$)/);
   if (f) d.fin = f[1].trim().toLocaleUpperCase('es');
-  const m = t.match(/t[ée]rmino\s+municipal\s+de\s+([^,.;:()]{2,60})/i) || t.match(/\bT\.\s?M\.\s+de\s+([^,.;:()]{2,60})/);
-  if (m) { const x = buscarMun(m[1]); if (x) { d.mun = x; d.munTxt = m[1].trim(); } }
+  // municipio: «término municipal de X», «T.M. de X» y también «término X» o «término de X» (JJ, 11/12/2026). Vale el primero
+  // que sea de verdad un municipio (así «en el término de quince días» no cuenta)
+  for (const m of t.matchAll(/\bt[ée]rmino(?:\s+municipal)?\s+(?:de\s+)?([^,.;:()]{2,60})|\bT\.\s?M\.\s+(?:de\s+)?([^,.;:()]{2,60})/gi)) {
+    const s = m[1] || m[2], x = buscarMun(s); if (!x) continue;
+    d.mun = x; d.munTxt = s.trim().split(/\s+/).slice(0, x.ni.split(/\s+/).length + 1).join(' '); break;
+  }
   if (!d.mun && d.rega) { const x = munRega(d.rega); if (x && x.n) d.mun = { p: x.p, mi: x.mi, ni: x.ni, n: x.n, deRega: true }; }
   // titular: palabras seguidas en mayúsculas en el párrafo principal, mejor si van tras «D.», «titular», «a nombre de»…
   // Si está «visita de inspección a la explotación» (JJ, 10/12/2026), solo detrás de esa frase, y la más cercana;
@@ -1391,7 +1395,7 @@ function datosSolicitud(txt) {
     let mejor = null;
     for (const x of zona.matchAll(RUN)) {
       const antes = zona.slice(Math.max(0, x.index - 40), x.index);
-      if (/(finca|especie|tipo|municipal de|provincia de|T\.\s?M\. de)[\s«"“']*$/i.test(antes)) continue;
+      if (/(finca|especie|tipo|municipal de|provincia de|T\.\s?M\.(?: de)?|t[ée]rmino(?: municipal)?(?: de)?)[\s«"“']*$/i.test(antes)) continue;
       // un punto acaba el nombre («…INSCRIPCIÓN. D. JUAN…»), salvo en «D.», «S.L.» o iniciales
       const trozos = [[]];
       for (const p of x[0].replace(/(^|\s)(DÑA|DNA|Dª|SRA|SR|D)\.(?=[A-ZÁÉÍÓÚÜÑ])/g, '$1$2. ').split(/\s+|,\s*/).filter(Boolean)) {

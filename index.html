@@ -97,25 +97,34 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .it.load .sup{color:var(--mut);font-weight:400}
 .it.dup{outline:2px solid var(--warn)}
 .it.rec:not(.bad) .num{border-color:var(--mor);color:var(--mor)}
-/* Filas de parcelas (JJ, 10/12/2026): la lista se escribe directamente */
-.lista .it,.lista .cab{grid-template-columns:34px minmax(0,1fr) 84px}
-.lista .cab{display:grid;gap:0 10px;padding:6px 2px 2px;font-size:12px;color:var(--mut);align-items:end}
-.lista .cab>span:last-child{text-align:right}
-.cas{display:grid;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr) minmax(0,.8fr) 30px;gap:4px;align-items:center}
-.cab .cas{text-align:center}
-.it .cas input{width:100%;min-width:0;height:34px;padding:0 4px;font:inherit;font-weight:600;font-size:15px;text-align:center;border:1px solid transparent;border-radius:5px;background:transparent;color:inherit;font-variant-numeric:tabular-nums}
-.it .cas input:hover{border-color:var(--line)}
-.it .cas input:focus{border-color:var(--acc);background:#fff;outline:none;box-shadow:0 0 0 2px rgba(17,96,126,.18)}
-.it .cas input::placeholder{color:#a3acb3;font-weight:400}
-.it.nueva .cas input{border-color:#c9d1d6;background:#fff;font-weight:400}
-.it .cas .mas{height:34px;border:1px solid var(--acc);color:var(--acc);background:#fff;border-radius:5px;font-size:20px;font-weight:700;padding:0;line-height:1}
-.it .cas .mas:active{background:var(--acc);color:#fff}
-.it.nueva{background:#f6f9fa}
-.it.nueva .num{border-style:dashed;border-color:#a3acb3;color:#a3acb3}
-.lista .it .sup{font-size:14px;align-self:center}
-.lista .it.load .sup{font-size:12px}
-.lista .grp{padding:9px 2px 3px;font-weight:700;font-size:13px;color:var(--acc);border-bottom:1px solid var(--line)}
-.lista .grp.sin{color:#b00400}
+/* Filas de parcelas (JJ, 10/12/2026): una línea por fila, todo en casillas: nº, municipio, polígono, parcela, recinto, ha y botones */
+.lista .fila,.lista .cab{display:grid;grid-template-columns:24px repeat(4,minmax(0,1fr)) 50px 106px;gap:3px;align-items:center;padding:3px 0;border-bottom:1px solid var(--line)}
+.lista .cab{font-size:11px;color:var(--mut);text-align:center;padding:4px 0 2px}
+.lista .cab span:nth-child(6){text-align:right}
+.fila .num{width:22px;height:22px;border-radius:50%;border:2px solid var(--red);color:var(--red);font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center;background:#fff}
+.fila.rec:not(.bad) .num{border-color:var(--mor);color:var(--mor)}
+.fila.bad .num{background:var(--red);color:#fff}
+.fila input{width:100%;min-width:0;height:28px;padding:0 2px;font:inherit;font-weight:600;font-size:14px;text-align:center;border:1px solid #e3e7ea;border-radius:4px;background:#fff;color:inherit;font-variant-numeric:tabular-nums}
+.fila input:hover{border-color:#c9d1d6}
+.fila input:focus{border-color:var(--acc);outline:none;box-shadow:0 0 0 2px rgba(17,96,126,.18)}
+.fila input::placeholder{color:#a3acb3;font-weight:400;font-size:12px}
+.fila .sup{text-align:right;font-weight:700;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums;overflow:hidden}
+.fila.load .sup{color:var(--mut);font-weight:400}
+.fila.bad{background:var(--red-bg)}
+.fila.bad .sup{color:#b00400;font-size:11px}
+.fila .acc{display:flex;gap:2px;justify-content:flex-end}
+.fila .acc button{width:25px;height:28px;padding:0;border:1px solid var(--line);background:#fff;border-radius:4px;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.fila .acc button:hover{background:var(--bg)}
+.fila .acc button:disabled{opacity:.35}
+.fila .acc button[data-a=del]{color:#b00400;border-color:#efb3ae}
+.fila .acc button svg{width:14px;height:14px}
+.fila .det{grid-column:2/-1;font-size:12px;color:#b00400;line-height:1.3}
+.fila.nueva{background:#f6f9fa;border-bottom:0}
+.fila.nueva .num{border-style:dashed;border-color:#a3acb3;color:#a3acb3}
+.fila.nueva input{border-color:#c9d1d6}
+.fila.mases{background:#f6f9fa;padding-top:0}
+.fila .mas{justify-self:center;width:30px;height:24px;padding:0;border:1px solid var(--acc);color:var(--acc);background:#fff;border-radius:4px;font-size:16px;font-weight:700;line-height:1}
+.fila .mas:active{background:var(--acc);color:#fff}
 .tot{margin-top:12px;border:2px solid var(--ink);border-radius:8px;padding:10px 12px}
 .tot .big{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:20px}
 .tot .big span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -365,7 +374,7 @@ table.rel tr.bad td{color:#b00400}
       <label class="chk"><input type="checkbox" id="chkToque"> Añadir tocando el mapa (un toque, una parcela; en modo recintos, un recinto)</label>
 
       <h2 id="hLista">Parcelas</h2>
-      <p class="hint" style="margin:2px 0 0">Escriba polígono y parcela en la última fila (el recinto, solo para uno suelto). Con Intro o <b>+</b> entra en la lista y se busca en el SIGPAC. Las filas nuevas son del municipio elegido arriba. Los números de las filas ya puestas también se pueden cambiar.</p>
+      <p class="hint" style="margin:2px 0 0">Última fila: municipio (código), polígono, parcela y, si es un recinto suelto, recinto. Intro o <b>+</b> la mete en la lista. El <b>+</b> bajo cada casilla empieza otra fila con lo de su izquierda igual: otro recinto, otra parcela, otro polígono u otro municipio. Las casillas de las filas puestas también se pueden cambiar.</p>
       <ul class="lista" id="lista"></ul>
       <div class="btns">
         <button class="btn" id="btOrdenar" title="Por municipio, polígono, parcela y recinto, y renumera 1, 2, 3…">Ordenar</button>
@@ -566,7 +575,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (13)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (14)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -871,15 +880,15 @@ async function cargarSelMun() {
       l.slice().sort((a, b) => a.n.localeCompare(b.n, 'es')).map(x => `<option value="${x.c}">${esc(x.n)} (${x.c})</option>`).join('');
     selMun.disabled = false;
     const prev = S.ajustes.mun[p]; if (prev) selMun.value = String(prev);
-    pintarLista();
+    munFilaDesdeSelector(); pintarLista();
   } catch (e) {
     selMun.innerHTML = '<option value="">Lista no disponible</option>'; $('#munManual').hidden = false;
     toast('No se ha podido cargar la lista de municipios: ' + e.message + ' Puede escribir el código del municipio.', 'err');
   }
 }
 selProv.onchange = () => { S.ajustes.prov = +selProv.value; guardar(); cargarSelMun(); };
-selMun.onchange = () => { S.ajustes.mun[selProv.value] = +selMun.value; guardar(); pintarLista(); };
-for (const s of ['#inAgr', '#inZona', '#munCod']) $(s).addEventListener('input', () => pintarLista());
+selMun.onchange = () => { S.ajustes.mun[selProv.value] = +selMun.value; guardar(); munFilaDesdeSelector(); pintarLista(); };
+$('#munCod').addEventListener('input', () => { munFilaDesdeSelector(); pintarLista(); });
 $('#inPares').addEventListener('paste', () => setTimeout(() => { if ($('#inPares').value.trim()) $('#btAdd').click(); }, 0));
 $('#dTexto').open = S.ajustes.texto !== false;
 $('#dTexto').addEventListener('toggle', e => { S.ajustes.texto = e.target.open; guardar(); });
@@ -903,110 +912,122 @@ $('#btAdd').onclick = async () => {
 $('#inPares').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('#btAdd').click(); });
 
 /* ───────────── Interfaz: lista y totales ───────────── */
-/* La lista de parcelas son filas que se escriben (JJ, 10/12/2026): polígono, parcela y recinto (opcional) por fila,
-   agrupadas por municipio. La última fila está vacía para la siguiente; con Intro, «+» o al salir de ella entra en la
-   lista (anadir) y se busca en el SIGPAC. Lo escrito se guarda en FILA y EDIC para que no se pierda al repintar. */
-const FILA = { pol: '', par: '', rec: '' };
+/* La lista de parcelas son filas que se escriben (JJ, 10/12/2026), compactas (una línea): nº, código de municipio,
+   polígono, parcela, recinto (opcional), superficie y Ver ↑ ↓ ✕. La última fila está vacía para la siguiente; debajo, un
+   «+» por casilla: mete la fila y empieza otra con lo de la izquierda igual. Con Intro, «+» o al salir de la fila entra en la
+   lista (anadir). Lo escrito se guarda en FILA y EDIC para que no se pierda al repintar. La provincia es la de arriba. */
+const FILA = { mun: '', pol: '', par: '', rec: '' };
+let filaTras = ''; // tras «+» del recinto: «mun|pol|par» que queda escrito esperando otro recinto (sin recinto no es una fila nueva)
 const EDIC = {}; // id|campo → valor a medio escribir en una fila ya puesta
 let repintando = false;
-const lugarDe = x => `${x.mn || 'Municipio ' + x.m} · ${PROV[x.p] || 'Prov. ' + x.p}${(x.a || x.z) ? ` · Agr. ${x.a} Zona ${x.z}` : ''}`;
-const mismoLugar = (x, y) => !!(x && y && x.p === y.p && x.m === y.m && (x.a || 0) === (y.a || 0) && (x.z || 0) === (y.z || 0));
-function lugarNuevo() {
-  const p = +selProv.value, m = +selMun.value || +$('#munCod').value; if (!m) return null;
-  const op = selMun.value ? selMun.selectedOptions[0] : null;
-  return { p, m, a: +$('#inAgr').value || 0, z: +$('#inZona').value || 0, mn: op ? op.textContent.replace(/\s*\(\d+\)$/, '') : '' };
-}
+const CAMPOS_FILA = ['mun', 'pol', 'par', 'rec'];
+const numFila = v => { const t = String(v == null ? '' : v).trim(); return /^\d+$/.test(t) ? +t : (t ? NaN : 0); };
+const ICO = {
+  ver: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>',
+  del: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 4l8 8M12 4l-8 8"/></svg>'
+};
+function nombreDeMun(p, m) { const o = +selProv.value === p ? selMun.querySelector(`option[value="${m}"]`) : null; return o ? o.textContent.replace(/\s*\(\d+\)$/, '') : ''; }
 function pintarLista() {
   const b = base(), ul = $('#lista');
   $('#hLista').textContent = `Parcelas de «${b.nombre}» (${b.items.length})`;
   const ae = document.activeElement, foco = ae && ul.contains(ae) && ae.dataset.f ? { id: ae.closest('[data-id]').dataset.id, f: ae.dataset.f, s: ae.selectionStart, e: ae.selectionEnd } : null;
-  const NOM = { pol: 'Polígono', par: 'Parcela', rec: 'Recinto (opcional)' };
-  const inp = (id, f, v, ph) => { const e = EDIC[id + '|' + f]; return `<input type="text" data-f="${f}" value="${esc(e !== undefined ? e : v)}" inputmode="numeric" enterkeyhint="${f === 'pol' ? 'next' : 'done'}" autocomplete="off" aria-label="${NOM[f]}"${ph ? ` placeholder="${ph}"` : ''}>`; };
-  let h = '<li class="cab" aria-hidden="true"><span>Nº</span><span class="cas"><span>Polígono</span><span></span><span>Parcela</span><span>Recinto</span><span></span></span><span>Superficie</span></li>', ant = null;
+  const NOM = { mun: 'Código del municipio', pol: 'Polígono', par: 'Parcela', rec: 'Recinto (opcional)' };
+  const inp = (id, f, v, ph, tit) => { const e = EDIC[id + '|' + f]; return `<input type="text" data-f="${f}" value="${esc(e !== undefined ? e : v)}" inputmode="numeric" enterkeyhint="${f === 'par' || f === 'rec' ? 'done' : 'next'}" autocomplete="off" aria-label="${NOM[f]}" title="${esc(tit || NOM[f])}"${ph ? ` placeholder="${ph}"` : ''}>`; };
+  let h = '<li class="cab" aria-hidden="true"><span>Nº</span><span>Mun.</span><span>Pol.</span><span>Parc.</span><span>Rec.</span><span>ha</span><span></span></li>';
   b.items.forEach((it, i) => {
-    if (!mismoLugar(ant, it)) h += `<li class="grp">${esc(lugarDe(it))}</li>`;
-    ant = it;
     const d = datos(it) || { st: 'cargando' };
-    let cls = '', sup = '', det = '';
-    if (d.st === 'cargando') { cls = 'load'; sup = 'consultando…'; }
+    let cls = '', sup = '', tit = '', det = '';
+    if (d.st === 'cargando') { cls = 'load'; sup = '…'; tit = 'Consultando el SIGPAC…'; }
     else if (d.st === 'noexiste') { cls = 'bad'; sup = 'no existe'; det = it.rec ? 'El SIGPAC no tiene ese recinto en esta parcela. No cuenta en el total.' : 'El SIGPAC no tiene esta parcela. No cuenta en el total.'; }
     else if (d.st === 'error') { cls = 'bad'; sup = 'sin datos'; det = esc(d.err) + ' No cuenta en el total.'; }
     else {
       const r = resumen(d.rec);
-      sup = ha(r.sup) + ' ha' + (r.calc ? ' *' : '');
-      det = `${it.rec ? 'Solo el recinto ' + it.rec : r.n + ' recinto' + (r.n > 1 ? 's' : '')} · ${esc(usosTxt(r.usos))}`;
-      if (r.calc) det += ' · * superficie calculada, no oficial';
-      if (d.cacheT && !d.fresco) det += d.aviso ? ` · <b>datos guardados del ${fechaHora(d.cacheT)}</b> (${esc(d.aviso)})` : ' · actualizando…';
+      sup = ha(r.sup) + (r.calc ? ' *' : '');
+      tit = `${ha(r.sup)} ha${r.calc ? ' (calculada, no oficial)' : ''} · ${it.rec ? 'solo el recinto ' + it.rec : r.n + ' recinto' + (r.n > 1 ? 's' : '')} · ${usosTxt(r.usos)}`;
+      if (d.cacheT && !d.fresco && d.aviso) det = `Datos guardados del ${fechaHora(d.cacheT)} (${esc(d.aviso)}).`;
     }
-    h += `<li class="it ${cls}${it.rec ? ' rec' : ''}" data-id="${it.id}">
-      <span class="num">${it.ord}</span>
-      <span class="cas">${inp(it.id, 'pol', it.pol)}<span></span>${inp(it.id, 'par', it.par)}${inp(it.id, 'rec', it.rec || '', '—')}<span></span></span>
-      <span class="sup">${sup}</span>
-      ${det ? `<span class="det">${det}</span>` : ''}
-      <span class="acc">
-        <button data-a="ver" title="Ver en el mapa">Ver</button>
-        <button data-a="sub" title="Subir (intercambia el número con la anterior)" ${i ? '' : 'disabled'} aria-label="Subir">↑</button>
-        <button data-a="baj" title="Bajar (intercambia el número con la siguiente)" ${i < b.items.length - 1 ? '' : 'disabled'} aria-label="Bajar">↓</button>
-        ${d.st === 'error' || (d.st === 'ok' && (resumen(d.rec).calc || d.aviso)) ? '<button data-a="rep">Reintentar</button>' : ''}
-        <button data-a="del" title="Quitar de la lista" aria-label="Quitar">Quitar</button>
-      </span></li>`;
+    const nm = `${it.mn || 'Municipio ' + it.m} (${PROV[it.p] || 'prov. ' + it.p})${(it.a || it.z) ? ` · Agr. ${it.a} Zona ${it.z}` : ''}`;
+    const rep = d.st === 'error' || (d.st === 'ok' && (resumen(d.rec).calc || d.aviso));
+    h += `<li class="fila ${cls}${it.rec ? ' rec' : ''}" data-id="${it.id}">
+      <span class="num">${it.ord}</span>${inp(it.id, 'mun', it.m, '', nm)}${inp(it.id, 'pol', it.pol)}${inp(it.id, 'par', it.par)}${inp(it.id, 'rec', it.rec || '', '—')}
+      <span class="sup" title="${esc(tit)}">${sup}</span>
+      <span class="acc">${rep ? '<button data-a="rep" title="Reintentar la consulta al SIGPAC" aria-label="Reintentar">⟳</button>' : ''}<button data-a="ver" title="Ver en el mapa" aria-label="Ver en el mapa">${ICO.ver}</button><button data-a="sub" title="Subir (intercambia el número con la anterior)" ${i ? '' : 'disabled'} aria-label="Subir">↑</button><button data-a="baj" title="Bajar (intercambia el número con la siguiente)" ${i < b.items.length - 1 ? '' : 'disabled'} aria-label="Bajar">↓</button><button data-a="del" title="Quitar de la lista" aria-label="Quitar">${ICO.del}</button></span>
+      ${det ? `<span class="det">${det}</span>` : ''}</li>`;
   });
-  const ln = lugarNuevo();
-  if (!ln) h += '<li class="grp sin">Elija arriba el municipio para añadir parcelas</li>';
-  else if (!mismoLugar(ant, ln)) h += `<li class="grp">${esc(lugarDe(ln))}</li>`;
-  h += `<li class="it nueva" data-id="nueva"><span class="num">${siguienteOrden()}</span>
-    <span class="cas">${inp('nueva', 'pol', FILA.pol, 'Pol.')}<button class="mas" data-a="masPol" tabindex="-1" title="Polígono nuevo: añade esta fila y deja el polígono en blanco" aria-label="Polígono nuevo">+</button>${inp('nueva', 'par', FILA.par, 'Parc.')}${inp('nueva', 'rec', FILA.rec, 'Rec.')}<button class="mas" data-a="masPar" tabindex="-1" title="Otra parcela de este polígono: añade esta fila y deja el mismo polígono" aria-label="Otra parcela del mismo polígono">+</button></span>
-    <span class="sup"></span></li>`;
+  const nmN = numFila(FILA.mun) ? nombreDeMun(+selProv.value, numFila(FILA.mun)) : '';
+  h += `<li class="fila nueva" data-id="nueva"><span class="num">${siguienteOrden()}</span>${inp('nueva', 'mun', FILA.mun, 'Mun.', nmN ? nmN + ' (' + (PROV[+selProv.value] || '') + ')' : 'Código del municipio (provincia de arriba)')}${inp('nueva', 'pol', FILA.pol, 'Pol.')}${inp('nueva', 'par', FILA.par, 'Parc.')}${inp('nueva', 'rec', FILA.rec, 'Rec.')}<span class="sup"></span><span></span></li>
+    <li class="fila mases" data-id="nueva"><span></span><button class="mas" data-a="masMun" tabindex="-1" title="Otro municipio: mete esta fila y empieza otra en blanco" aria-label="Otro municipio">+</button><button class="mas" data-a="masPol" tabindex="-1" title="Otro polígono del mismo municipio" aria-label="Otro polígono">+</button><button class="mas" data-a="masPar" tabindex="-1" title="Otra parcela del mismo polígono" aria-label="Otra parcela">+</button><button class="mas" data-a="masRec" tabindex="-1" title="Otro recinto de la misma parcela" aria-label="Otro recinto">+</button><span></span><span></span></li>`;
   repintando = true; ul.innerHTML = h; repintando = false;
   if (foco) { const el = ul.querySelector(`[data-id="${foco.id}"] input[data-f="${foco.f}"]`); if (el) { el.focus(); try { el.setSelectionRange(foco.s, foco.e); } catch (e) { } } }
 }
-const numFila = v => { const t = String(v == null ? '' : v).trim(); return /^\d+$/.test(t) ? +t : (t ? NaN : 0); };
 function focoNueva(f) { const el = $(`#lista [data-id="nueva"] input[data-f="${f}"]`); if (el) { el.focus(); el.select(); } }
+// ¿Existe ese código de municipio en la provincia? null si no se ha podido cargar la lista (se acepta lo escrito)
+async function munValido(p, m) { try { const l = await municipios(p); return l.find(x => x.c === m) || false; } catch (e) { return null; } }
 let metiendo = false;
-// Mete la fila nueva en la lista. mantenerPol: la siguiente fila sigue con el mismo polígono. alSalir: no mueve el foco.
-async function meterFila(mantenerPol, alSalir) {
+// Mete la fila nueva. sig: qué empieza la fila siguiente ('rec', 'par', 'pol' o 'mun': se vacía esa casilla y las de su derecha).
+async function meterFila(sig, alSalir) {
   if (metiendo) return false;
-  const pol = numFila(FILA.pol), par = numFila(FILA.par), rec = numFila(FILA.rec);
+  const corte = CAMPOS_FILA.indexOf(sig);
+  const limpiar = () => { CAMPOS_FILA.forEach((k, j) => { if (j >= corte) FILA[k] = ''; }); if (!corte) { selMun.value = ''; $('#munCod').value = ''; } }; // «+» del municipio: también la lista de arriba
+  const mun = numFila(FILA.mun), pol = numFila(FILA.pol), par = numFila(FILA.par), rec = numFila(FILA.rec);
   const foco = f => { if (!alSalir) focoNueva(f); };
-  if (!pol && !par && !rec) { if (!mantenerPol) { FILA.pol = ''; pintarLista(); } foco('pol'); return false; }
+  if ((!pol && !par && !rec) || (!rec && filaTras === `${mun}|${pol}|${par}`)) { if (!alSalir) { limpiar(); if (corte < 3) filaTras = ''; pintarLista(); foco(sig); } return false; }
+  if (!(mun > 0)) { toast('Escriba el código del municipio (el número entre paréntesis en la lista de municipios).', 'warn'); foco('mun'); return false; }
   if (!(pol > 0)) { toast('Escriba el número de polígono.', 'warn'); foco('pol'); return false; }
   if (!(par > 0)) { if (!alSalir) toast('Escriba el número de parcela.', 'warn'); foco('par'); return false; }
   if (isNaN(rec)) { toast('El recinto tiene que ser un número; en blanco es la parcela entera.', 'warn'); foco('rec'); return false; }
-  const ln = lugarNuevo(); if (!ln) { toast('Elija primero el municipio, arriba.', 'warn'); if (!alSalir) selMun.focus(); return false; }
+  const p = +selProv.value;
   metiendo = true;
   try {
-    const mn = (await nombreMun(ln.p, ln.m)) || ln.mn;
-    const n = anadir([Object.assign({ p: ln.p, m: ln.m, mn, a: ln.a, z: ln.z, pol, par }, rec ? { rec } : {})]);
+    const mv = await munValido(p, mun);
+    if (mv === false) { toast(`No hay ningún municipio con el código ${mun} en la provincia de ${PROV[p]}.`, 'warn', 8000); foco('mun'); return false; }
+    const x = Object.assign({ p, m: mun, mn: mv ? mv.n : '', a: +$('#inAgr').value || 0, z: +$('#inZona').value || 0, pol, par }, rec ? { rec } : {});
+    const n = anadir([x]);
     if (!n) { foco('par'); return false; }
-    FILA.pol = mantenerPol ? String(pol) : ''; FILA.par = ''; FILA.rec = '';
-    pintarLista(); foco(mantenerPol ? 'par' : 'pol');
+    limpiar(); filaTras = sig === 'rec' ? `${mun}|${pol}|${par}` : ''; pintarLista(); foco(sig);
     return true;
   } finally { metiendo = false; }
 }
-// Cambio en una fila ya puesta: misma parcela con otro número (conserva su nº de orden)
-function cambiarFila(id, f, v) {
+// Cambio en una fila ya puesta: misma fila con otro número (conserva su nº de orden)
+async function cambiarFila(id, f, v) {
   delete EDIC[id + '|' + f];
   const b = base(), it = b.items.find(x => x.id === id); if (!it) return;
   const n = numFila(v), nuevo = Object.assign({}, it);
   if (f === 'rec') { if (isNaN(n)) { toast('El recinto tiene que ser un número; en blanco es la parcela entera.', 'warn'); pintarLista(); return; } if (n) nuevo.rec = n; else delete nuevo.rec; }
-  else if (n > 0) nuevo[f] = n;
-  else { toast(`Escriba un número de ${f === 'pol' ? 'polígono' : 'parcela'}. Para quitar la fila, use «Quitar».`, 'warn'); pintarLista(); return; }
+  else if (!(n > 0)) { toast(`Escriba un número de ${{ mun: 'municipio', pol: 'polígono', par: 'parcela' }[f]}. Para quitar la fila, use ✕.`, 'warn'); pintarLista(); return; }
+  else if (f === 'mun') {
+    const mv = await munValido(it.p, n);
+    if (mv === false) { toast(`No hay ningún municipio con el código ${n} en la provincia de ${PROV[it.p]}.`, 'warn', 8000); pintarLista(); return; }
+    nuevo.m = n; nuevo.mn = mv ? mv.n : '';
+  }
+  else nuevo[f] = n;
   if (clave(nuevo) === clave(it) && (nuevo.rec || 0) === (it.rec || 0)) { pintarLista(); return; }
   const ya = b.items.find(o => o.id !== id && clave(o) === clave(nuevo) && (!o.rec || !nuevo.rec || o.rec === nuevo.rec));
   if (ya) { toast(`${etq(nuevo)} ya está en la lista (nº ${ya.ord}); no se cambia.`, 'warn', 9000); pintarLista(); return; }
-  it.pol = nuevo.pol; it.par = nuevo.par; if (nuevo.rec) it.rec = nuevo.rec; else delete it.rec;
+  it.m = nuevo.m; it.mn = nuevo.mn; it.pol = nuevo.pol; it.par = nuevo.par; if (nuevo.rec) it.rec = nuevo.rec; else delete it.rec;
   guardar(); pintar(); cargarParcela(it); esperarYEncuadrar([it]);
 }
+// El municipio de la fila nueva va a la par que la lista de municipios de arriba
+function munFilaDesdeSelector() { FILA.mun = selMun.value || $('#munCod').value || ''; }
 $('#lista').addEventListener('input', e => {
   const f = e.target.dataset.f; if (!f) return; const id = e.target.closest('[data-id]').dataset.id;
-  if (id === 'nueva') FILA[f] = e.target.value; else EDIC[id + '|' + f] = e.target.value;
+  if (id !== 'nueva') { EDIC[id + '|' + f] = e.target.value; return; }
+  FILA[f] = e.target.value;
+  if (f !== 'rec') filaTras = '';
+  if (f === 'mun') {
+    const m = numFila(e.target.value), o = m ? selMun.querySelector(`option[value="${m}"]`) : null;
+    if (!$('#munManual').hidden) $('#munCod').value = m || ''; else selMun.value = o ? String(m) : '';
+    if (o) { S.ajustes.mun[selProv.value] = m; guardar(); }
+    e.target.title = o ? nombreDeMun(+selProv.value, m) + ' (' + PROV[+selProv.value] + ')' : 'Código del municipio (provincia de arriba)';
+  }
 });
 $('#lista').addEventListener('keydown', e => {
   const f = e.target.dataset.f; if (!f || e.key !== 'Enter') return; e.preventDefault();
   const fila = e.target.closest('[data-id]');
   if (fila.dataset.id !== 'nueva') { e.target.blur(); return; }
-  if (f === 'pol' && !numFila(FILA.par)) { fila.querySelector('[data-f=par]').focus(); return; }
-  meterFila(true);
+  const sigC = { mun: 'pol', pol: 'par' }[f];
+  if (sigC && !numFila(FILA.par)) { fila.querySelector(`[data-f=${sigC}]`).focus(); return; }
+  meterFila('par');
 });
 $('#lista').addEventListener('change', e => {
   const f = e.target.dataset.f; if (!f) return; const id = e.target.closest('[data-id]').dataset.id;
@@ -1017,7 +1038,7 @@ $('#lista').addEventListener('focusout', e => {
   if (repintando || !e.target.closest('[data-id="nueva"]')) return;
   setTimeout(() => {
     const ae = document.activeElement; if (repintando || (ae && ae.closest && ae.closest('[data-id="nueva"]'))) return;
-    if (numFila(FILA.pol) > 0 && numFila(FILA.par) > 0) meterFila(true, true);
+    if (numFila(FILA.pol) > 0 && numFila(FILA.par) > 0) meterFila('par', true);
   }, 0);
 });
 $('#lista').addEventListener('mousedown', e => { if (e.target.closest('.mas')) e.preventDefault(); }); // el «+» no quita el foco de la casilla
@@ -1030,9 +1051,9 @@ $('#btOrdenar').onclick = () => {
 };
 $('#lista').addEventListener('click', e => {
   const bt = e.target.closest('button[data-a]'); if (!bt) return;
-  if (bt.dataset.a === 'masPol' || bt.dataset.a === 'masPar') { meterFila(bt.dataset.a === 'masPar'); return; }
+  if (bt.dataset.a.startsWith('mas')) { meterFila({ masMun: 'mun', masPol: 'pol', masPar: 'par', masRec: 'rec' }[bt.dataset.a]); return; }
   const b = base(), id = bt.closest('[data-id]').dataset.id, i = b.items.findIndex(x => x.id === id); if (i < 0) return;
-  const it = b.items[i], a = bt.dataset.a;
+  const it = b.items[i], a = bt.dataset.a; // ver, sub, baj, rep, del
   if (a === 'del') { b.items.splice(i, 1); toast(`Quitad${it.rec ? 'o el recinto' : 'a la parcela'} nº ${it.ord} (${etq(it)}). Los demás números no cambian.`); }
   else if (a === 'sub' || a === 'baj') {
     const j = a === 'sub' ? i - 1 : i + 1; const o = b.items[j]; if (!o) return;

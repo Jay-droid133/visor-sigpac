@@ -384,6 +384,15 @@ table.rel tr.tt2 td{font-weight:700}
 /* Globitos del plano impreso algo más pequeños (JJ, 10/12/2026; antes 28 px y letra 15/12) */
 .pg .lbl span{font-size:13px;line-height:18px;min-width:24px;height:24px;padding:0 4px;border-width:2.5px}
 .pg .lbl i{top:13px;font-size:10.5px;line-height:13px;padding:0 3px}
+/* Tamaño de los números en el plano, a elegir (JJ, 10/12/2026: «una opción que yo vaya probando»); «normal» es el de arriba */
+.pg.tam-g .lbl span{font-size:15px;line-height:22px;min-width:28px;height:28px;padding:0 5px;border-width:2.5px}
+.pg.tam-g .lbl i{top:15px;font-size:12px;line-height:15px}
+.pg.tam-p .lbl span{font-size:11px;line-height:15px;min-width:20px;height:20px;padding:0 3px;border-width:2px}
+.pg.tam-p .lbl i{top:11px;font-size:9px;line-height:11px;padding:0 2px}
+.pg.tam-mp .lbl span{font-size:9.5px;line-height:12.5px;min-width:17px;height:17px;padding:0 2px;border-width:1.8px}
+.pg.tam-mp .lbl i{top:9px;font-size:8px;line-height:10px;padding:0 2px}
+.pvbar select{min-height:38px;border-radius:6px;border:0;padding:0 6px;font:inherit;font-size:14px}
+.pvbar label{display:flex;align-items:center;gap:6px;font-size:13px}
 table.rel{width:100%;border-collapse:collapse;font-size:9.5pt}
 table.rel th,table.rel td{border:1px solid #777;padding:1.2mm 1.6mm;vertical-align:top}
 table.rel th{background:#e9ecef;text-align:left;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -581,6 +590,8 @@ html{color-scheme:only light}
         <select id="selRel"><option value="plano">En el plano: una sola hoja</option><option value="aparte">En hoja aparte, con superficies y usos</option></select></label>
       <label class="fld" style="margin-top:8px"><span>Impresora</span>
         <select id="selBN"><option value="no">En color</option><option value="si">En blanco y negro (parcelas rayadas)</option></select></label>
+      <label class="fld" style="margin-top:8px"><span>Tamaño de los números (globitos, polígono:parcela y parcelario SIGPAC)</span>
+        <select id="selTam"><option value="g">Grande (como antes)</option><option value="n">Normal</option><option value="p">Pequeño</option><option value="mp">Muy pequeño</option></select></label>
       <label class="chk"><input type="checkbox" id="chkPtsImp" checked> Incluir puerta e instalaciones de manejo</label>
       <div class="btns"><button class="btn pri" id="btPrint">Imprimir…</button></div>
       <p class="hint">Con la relación «En el plano», todo cabe en una hoja: la lista de parcelas (nº, municipio INE:polígono:parcela) va en un lado del plano, sin tapar ninguna. «En hoja aparte»: la relación con superficies y usos va en la hoja 2 y siguientes. Para obtener un PDF, elija «Guardar como PDF» en el diálogo de impresión.</p>
@@ -602,6 +613,7 @@ html{color-scheme:only light}
 
 <div id="pv" aria-modal="true" role="dialog" aria-label="Vista previa de impresión">
   <div class="pvbar"><span class="st" id="pvSt">Preparando…</span>
+    <label title="Globitos, polígono:parcela y números del parcelario SIGPAC">Números <select id="pvTam"><option value="g">Grande (como antes)</option><option value="n">Normal</option><option value="p">Pequeño</option><option value="mp">Muy pequeño</option></select></label>
     <button class="btn" id="pvPrint" disabled>Imprimir</button><button class="btn" id="pvClose">Cerrar</button></div>
   <div class="pvhold" id="pvHold"><div class="pvsc" id="pvSc"></div></div>
 </div>
@@ -745,7 +757,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (53)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (54)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -3196,6 +3208,12 @@ $('#selBN').value = S.ajustes.bn ? 'si' : 'no';
 $('#selRel').value = S.ajustes.relacion === 'aparte' ? 'aparte' : 'plano';
 $('#selRel').onchange = e => { S.ajustes.relacion = e.target.value; guardar(); };
 $('#selBN').onchange = e => { S.ajustes.bn = e.target.value === 'si'; guardar(); };
+/* Tamaño de los números del plano: en la pestaña y en la barra de la vista previa (ahí rehace la vista para probarlo) */
+const TAM_IMP = { g: 1, n: 0.85, p: 0.72, mp: 0.6 }; // letra de los números del parcelario SIGPAC
+const tamImp = () => TAM_IMP[S.ajustes.tamImp] ? S.ajustes.tamImp : 'n';
+$('#selTam').value = $('#pvTam').value = tamImp();
+$('#selTam').onchange = e => { S.ajustes.tamImp = e.target.value; $('#pvTam').value = e.target.value; guardar(); };
+$('#pvTam').onchange = e => { S.ajustes.tamImp = e.target.value; $('#selTam').value = e.target.value; guardar(); imprimir(true); };
 $('#chkPtsImp').checked = S.ajustes.ptsImp !== false; $('#chkPtsImp').onchange = e => { S.ajustes.ptsImp = e.target.checked; guardar(); };
 
 /* ───────────── Impresión ───────────── */
@@ -3255,7 +3273,7 @@ function htmlPaginas(b, t, puntos, aparte = S.ajustes.relacion === 'aparte') {
   const bn = !!S.ajustes.bn;
   // Rayas de 45°: rotate(45) gira la raya vertical a «/» (hacia el noreste); rotate(-45), a «\»
   const rayas = (id, a) => `<pattern id="${id}" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(${a})"><line x1="4" y1="0" x2="4" y2="8" stroke="#000" stroke-width="1.3"/></pattern>`;
-  return `<section class="pg pg-map${orientPlano(b, puntos) === 'v' ? ' vert' : ''}${bn ? ' bn' : ''}">
+  return `<section class="pg pg-map${orientPlano(b, puntos) === 'v' ? ' vert' : ''}${bn ? ' bn' : ''}${tamImp() !== 'n' ? ' tam-' + tamImp() : ''}">
     ${bn ? `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${rayas('bnPar', 45)}${rayas('bnRec', -45)}</defs></svg>` : ''}
     <div class="ph"><div><h1>${titulo}</h1>${dat}<p>Base territorial · Plano de parcelas SIGPAC · ${esc(munis.join(', ') || '—')}</p></div><div class="dt">Fecha: ${hoy()}<br>Hoja 1</div></div>
     <div class="pmapbox"><div id="pmap"></div>${rmin}
@@ -3307,7 +3325,8 @@ function colocarRelMin(pm, bb) {
   if (usarA) { el.style.cssText = 'right:' + 4 * mm + 'px;top:' + 27 * mm + 'px'; filas(A.f); return pA; }
   filas(B.f); return pB;
 }
-async function imprimir() {
+/* sinDialogo: al cambiar el tamaño de los números en la vista previa, se rehace sin abrir el diálogo de imprimir */
+async function imprimir(sinDialogo) {
   if (!HAY_MAPA) { toast('Sin la librería del mapa no se puede preparar el plano. Compruebe la conexión y recargue la página.', 'err'); return; }
   const b = base(), t = totales();
   const puntos = $('#chkPtsImp').checked ? refsPuntos(b.puntos) : [];
@@ -3316,7 +3335,7 @@ async function imprimir() {
   const pv = $('#pv'), st = $('#pvSt'), btP = $('#pvPrint');
   if (pmap) { pmap.remove(); pmap = null; }
   $('#pvSc').innerHTML = htmlPaginas(b, t, puntos);
-  pv.classList.add('on'); btP.disabled = true; pvEstado.listo = false;
+  pv.classList.add('on'); btP.disabled = true; pvEstado.listo = false; const gen = pvEstado.gen = (pvEstado.gen || 0) + 1;
   ajustarVista();
   st.textContent = 'Cargando el fondo del mapa…';
   pmap = L.map('pmap', { zoomControl: false, attributionControl: true, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false,
@@ -3335,7 +3354,7 @@ async function imprimir() {
   const capas = FONDOS[S.ajustes.fondo].capas();
   if (S.ajustes.capa === 'cat') capas.push(capaCat());
   if (S.ajustes.capa === 'sigpac') capas.push(capaSig());
-  if (S.ajustes.capa === 'parc') capas.push(capaParc({ letra: 0.85 })); // números algo más pequeños en el papel (JJ, 10/12/2026)
+  if (S.ajustes.capa === 'parc') capas.push(capaParc({ letra: TAM_IMP[tamImp()] })); // tamaño elegido en «Tamaño de los números» (JJ, 10/12/2026)
   let total = 0, hechas = 0, fallos = 0, reint = 0;
   const act = () => { if (!pvEstado.listo) st.textContent = `Cargando el fondo del mapa… ${hechas} de ${total} teselas`; };
   capas.forEach(c => {
@@ -3352,17 +3371,19 @@ async function imprimir() {
   capas.forEach((c, i) => { c.setZIndex(i + 1); c.addTo(pmap); });
   const res = await Promise.all(esperas);
   for (let i = 0; reint > 0 && i < 50; i++) await sleep(200);
-  if (!pmap) return;
+  if (!pmap || gen !== pvEstado.gen) return; // si entretanto se ha rehecho la vista (otro tamaño), esta ya no vale
   await sleep(500);
+  if (gen !== pvEstado.gen) return;
   pvEstado.listo = true; btP.disabled = false;
   if (res.includes('tarde') || fallos) {
     st.textContent = `Atención: ${fallos ? fallos + ' tesela(s) del fondo no han cargado' : 'el fondo no ha terminado de cargar'}. Puede imprimir igualmente o cerrar y reintentar.`;
-  } else {
+  } else if (sinDialogo) st.textContent = 'Listo. Pruebe otro tamaño de números o pulse «Imprimir».';
+  else {
     st.textContent = 'Listo. Si no se abre el diálogo de impresión, pulse «Imprimir».';
     window.print();
   }
 }
-$('#btPrint').onclick = imprimir;
+$('#btPrint').onclick = () => imprimir();
 $('#pvPrint').onclick = () => window.print();
 $('#pvClose').onclick = () => { $('#pv').classList.remove('on'); if (pmap) { pmap.remove(); pmap = null; } $('#pvSc').innerHTML = ''; };
 window.addEventListener('resize', () => { if ($('#pv').classList.contains('on')) ajustarVista(); });

@@ -703,7 +703,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (39)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (40)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1532,20 +1532,46 @@ if (HAY_MAPA) {
     if (!OFF.n || this.options.sinOffline) return crearTesela.call(this, coords, done);
     const tile = document.createElement('img');
     L.DomEvent.on(tile, 'load', L.Util.bind(this._tileOnLoad, this, done, tile));
-    L.DomEvent.on(tile, 'error', L.Util.bind(this._tileOnError, this, done, tile));
+    // si no llega de la red (sin conexión, o más cerca de lo guardado), la guardada de un zoom menor, ampliada (JJ: antes se veía negro)
+    let ampliar = true;
+    const fallo = e => this._tileOnError(done, tile, e);
+    L.DomEvent.on(tile, 'error', e => {
+      if (!ampliar) return fallo(e);
+      ampliar = false;
+      teselaAmpliada(this, coords).then(u => { if (!u) return fallo(e); verBlob(tile, u); }, () => fallo(e));
+    });
     tile.alt = ''; tile.setAttribute('role', 'presentation');
     const url = this.getTileUrl(coords);
-    // Fondos del IGN: se busca con todas sus direcciones (www.ign.es y su copia), porque lo guardado en casa lleva la de www.ign.es
-    // y en la oficina la capa pide a la copia; el topográfico, antes que la Cartografía IGN que lo sustituye
-    const otras = (this.options.urlsOff || []).map(t => L.Util.template(t, { x: coords.x, y: coords.y, z: coords.z, '-y': 2 ** coords.z - 1 - coords.y, s: '' }));
-    const cand = [...new Set([...otras, url])];
-    const buscar = i => i >= cand.length ? Promise.resolve(null) : idb('teselas', 'readonly', s => s.get(cand[i])).then(bl => bl || buscar(i + 1));
-    buscar(0).then(bl => {
+    buscarGuardada(urlsTesela(this, coords, url)).then(bl => {
       if (!bl) { tile.src = url; return; }
-      const u = URL.createObjectURL(bl); tile.dataset.off = '1'; tile.addEventListener('load', () => URL.revokeObjectURL(u), { once: true }); tile.src = u;
+      verBlob(tile, URL.createObjectURL(bl));
     }, () => { tile.src = url; });
     return tile;
   } });
+}
+/* Mapa sin cobertura: direcciones con las que puede estar guardada una tesela. En los fondos del IGN, todas las suyas (www.ign.es y su copia),
+   porque lo guardado en casa lleva la de www.ign.es y en la oficina la capa pide a la copia; el topográfico, antes que la Cartografía IGN
+   que lo sustituye. c puede ser de otro zoom (teselaAmpliada), así que la dirección se forma con su z y no con el de la capa. */
+function urlsTesela(capa, c, url) {
+  const d = { x: c.x, y: c.y, z: c.z, '-y': 2 ** c.z - 1 - c.y, s: '' };
+  const otras = (capa.options.urlsOff || []).map(t => L.Util.template(t, d));
+  if (!url) url = capa instanceof L.TileLayer.WMS ? capa.getTileUrl(c) : L.Util.template(capa._url, L.extend({}, capa.options, d));
+  return [...new Set([...otras, url])];
+}
+const buscarGuardada = cand => { const b = i => i >= cand.length ? Promise.resolve(null) : idb('teselas', 'readonly', s => s.get(cand[i])).then(bl => bl || b(i + 1)); return b(0); };
+function verBlob(tile, u) { tile.dataset.off = '1'; tile.addEventListener('load', () => URL.revokeObjectURL(u), { once: true }); tile.src = u; }
+// La tesela guardada de un zoom menor (hasta 6 niveles), recortada y ampliada a esta
+async function teselaAmpliada(capa, c) {
+  for (let dz = 1; dz <= 6 && c.z - dz >= 0; dz++) {
+    const k = 2 ** dz, p = L.point(Math.floor(c.x / k), Math.floor(c.y / k)); p.z = c.z - dz;
+    const bl = await buscarGuardada(urlsTesela(capa, p)); if (!bl) continue;
+    const im = await createImageBitmap(bl), s = im.width / k, cv = document.createElement('canvas');
+    cv.width = im.width; cv.height = im.height;
+    cv.getContext('2d').drawImage(im, (c.x - p.x * k) * s, (c.y - p.y * k) * s, s, s, 0, 0, cv.width, cv.height);
+    const b2 = await new Promise(ok => cv.toBlob(ok, 'image/png'));
+    return b2 ? URL.createObjectURL(b2) : null;
+  }
+  return null;
 }
 if (!HAY_MAPA) fatal('No se ha podido cargar la librería del mapa (Leaflet) desde Internet (cdnjs.cloudflare.com). La lista y los totales funcionan, pero no el mapa ni la impresión. Compruebe la conexión y recargue (F5).');
 /* Fondos del IGN vigilados (JJ, 10/12/2026). En la red de la oficina www.ign.es lleva a una dirección interna y Chrome bloquea esas
@@ -1591,6 +1617,7 @@ function vigilarFondo(capa, clave) {
   if (ESPEJO.activo) ponerEspejo(capa);
   capa.on('tileload', () => { capa._cuenta.ok++; });
   capa.on('tileerror', () => {
+    if (navigator.onLine === false) return; // sin conexión no es que la red bloquee www.ign.es
     const c = capa._cuenta; c.mal++;
     if (c.ok || c.mal < 6) return;
     if (!capa.options.enEspejo) { activarEspejo(); return; }
@@ -2289,7 +2316,7 @@ async function descargarZona(bb, nombre) {
   if (!bb || !bb.isValid()) { toast('No hay ninguna zona que guardar: la base no tiene parcelas con datos.', 'warn'); return; }
   const urls = urlsZona(bb);
   if (urls.length > 8000) { toast(`La zona es demasiado grande para guardarla (${urls.length.toLocaleString('es-ES')} imágenes). Acérquese más o elija una zona menor.`, 'warn', 10000); return; }
-  if (!confirm(`Se van a guardar en este aparato ${urls.length.toLocaleString('es-ES')} imágenes del mapa (unos ${Math.max(1, Math.round(urls.length * 0.03))} MB), del zoom ${Z_OFF[0]} al ${Z_OFF[1]}. Conviene hacerlo con wifi. ¿Seguir?`)) return;
+  if (!confirm(`Se van a guardar en este aparato ${urls.length.toLocaleString('es-ES')} imágenes del mapa (unos ${Math.max(1, Math.round(urls.length * 0.015))} MB, según la zona), del zoom ${Z_OFF[0]} al ${Z_OFF[1]}. Conviene hacerlo con wifi. ¿Seguir?`)) return;
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
   const prog = $('#offProg'), z = { id: uid(), nombre, fecha: Date.now(), b: [bb.getSouth(), bb.getWest(), bb.getNorth(), bb.getEast()], urls, bytes: 0, fallos: 0 };
   descargando = { parar: false }; let hechas = 0;
@@ -2380,9 +2407,29 @@ async function anadirEnPunto(lat, lon) {
   s.parentNode && s.parentNode.remove();
 }
 async function consultaPunto(lat, lon) {
-  const j = await getJSON(urlPunto(lat, lon), 30000);
-  const f = j && j.features && j.features[0];
-  return f ? f.properties : null;
+  if (navigator.onLine === false) { const q = await puntoGuardado(lat, lon); if (q !== undefined) return q; throw new Error('Sin conexión: no se puede consultar el SIGPAC, y aquí no hay parcelas SIGPAC guardadas en el aparato («Mapa sin cobertura»).'); }
+  try {
+    const j = await getJSON(urlPunto(lat, lon), 30000);
+    const f = j && j.features && j.features[0];
+    return f ? f.properties : null;
+  } catch (e) { const q = await puntoGuardado(lat, lon).catch(() => undefined); if (q !== undefined) return q; throw e; }
+}
+/* Sin conexión (JJ, 10/12/2026): el recinto del punto en las parcelas SIGPAC guardadas con «Mapa sin cobertura» (teselas vectoriales
+   del zoom 15). Devuelve undefined si no hay nada guardado allí, null si lo hay pero el punto no cae en ningún recinto. */
+async function puntoGuardado(lat, lon) {
+  if (!OFF.n) return undefined;
+  const w = L.CRS.EPSG3857.latLngToPoint(L.latLng(lat, lon), 15).divideBy(256), x = Math.floor(w.x), yy = Math.floor(w.y);
+  const bl = await idb('teselas', 'readonly', s => s.get(urlMVT(15, x, yy))); if (!bl) return undefined;
+  const c = leerMVT(new Uint8Array(await bl.arrayBuffer())), capa = c.recinto || Object.values(c)[0]; if (!capa) return null;
+  const E = capa.extent || 4096, px = (w.x - x) * E, py = (w.y - yy) * E;
+  for (const f of capa.feats) {
+    if (f.type !== 3) continue;
+    let dentro = false; // par-impar con todos los anillos: así los huecos quedan fuera
+    for (const r of f.rings) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2)
+      if ((r[i + 1] > py) !== (r[j + 1] > py) && px < (r[j] - r[i]) * (py - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) dentro = !dentro;
+    if (dentro) return Object.assign({}, f.props, { superficie: (+f.props.superficie || 0) / 10000, sinRed: true });
+  }
+  return null;
 }
 function parcelaListaEn(q) {
   if (!q) return null;
@@ -2414,6 +2461,7 @@ async function abrirPopup(ll, op) {
     const mn = await nombreMun(q.provincia, q.municipio);
     const it = parcelaListaEn(q);
     sig.innerHTML = `<b>${esc(mn || 'Municipio ' + q.municipio)}</b> (${q.provincia}-${q.municipio})<br>Pol. <b>${q.poligono}</b> · Parc. <b>${q.parcela}</b> · Rec. ${q.recinto}<br>Uso <b>${esc(q.uso_sigpac || '?')}</b> · recinto de ${ha(+q.superficie)} ha` +
+      (q.sinRed ? '<br><small style="color:var(--mut)">Sin conexión: de las parcelas SIGPAC guardadas en el aparato</small>' : '') +
       (it ? `<br><span style="color:var(--acc);font-weight:700">Está en la lista con el nº ${it.ord}</span>` : '');
     if (!it) {
       const par = { p: +q.provincia, m: +q.municipio, mn, a: +q.agregado || 0, z: +q.zona || 0, pol: +q.poligono, par: +q.parcela };

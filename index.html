@@ -706,7 +706,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (41)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (42)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -2780,7 +2780,7 @@ function resumenSP(b) {
 }
 function enlaceApp() {
   if (S.ajustes.paUrl) return true;
-  toast('Falta conectar el visor con la app «Bases territoriales»: ábrala en este aparato y pulse «Conectar el visor», o use «Opciones → Conectar con Power Apps…».', 'warn', 12000);
+  toast('Falta conectar el visor con la app «Bases territoriales»: ábrala en este aparato y pulse «Volver al visor», o use «Opciones → Conectar con Power Apps…».', 'warn', 12000);
   return false;
 }
 function conectarApp() {
@@ -2863,7 +2863,7 @@ async function leerHash() {
   history.replaceState(null, '', location.pathname + location.search); // que no se repita al recargar
   if (q.get('pa')) {
     const u = q.get('pa').trim();
-    if (/^https:\/\/apps\.powerapps\.com\/play\//i.test(u)) { S.ajustes.paUrl = u; guardar(); toast('Visor conectado con la app «Bases territoriales».'); r = 'conectado'; }
+    if (/^https:\/\/apps\.powerapps\.com\/play\//i.test(u)) { const ya = S.ajustes.paUrl === u; S.ajustes.paUrl = u; guardar(); if (!ya) toast('Visor conectado con la app «Bases territoriales».'); r = 'conectado'; } // ya conectado: «Volver al visor» de la app, sin aviso
     else toast('El enlace para conectar con Power Apps no es válido.', 'err');
   }
   if (q.get('d')) {

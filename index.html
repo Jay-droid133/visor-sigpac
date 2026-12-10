@@ -147,6 +147,7 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .ctl button{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;background:#fff;border-radius:6px;padding:0}
 .ctl button+button{border-top:1px solid var(--line);border-radius:0 0 6px 6px}
 .ctl button.on{color:#fff;background:var(--manejo)}
+.ctl button#btFull.on{background:var(--acc)}
 .selcapa select{border:0;border-radius:6px;padding:6px 8px;min-height:36px;font-size:14px;font-weight:600;background:#fff;color:var(--ink);cursor:pointer}
 .ctl button.follow{color:#fff;background:#0d3f86}
 .ctl svg{width:22px;height:22px}
@@ -520,7 +521,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (7)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (8)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -959,8 +960,39 @@ if (HAY_MAPA) {
     L.DomEvent.disableClickPropagation(d); return d; } });
   map.addControl(new Loc());
   $('#btLoc').onclick = botonUbicacion;
+  // Pantalla completa de la página entera (JJ, 10/12/2026): sin las barras del navegador; el panel de pestañas sigue.
+  // En iPhone Safari no lo permite: allí el botón no sale.
+  if (document.fullscreenEnabled || document.webkitFullscreenEnabled) {
+    const Comp = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
+      const d = L.DomUtil.create('div', 'ctl leaflet-bar');
+      d.innerHTML = '<button id="btFull"></button>';
+      L.DomEvent.disableClickPropagation(d); return d; } });
+    map.addControl(new Comp());
+    $('#btFull').onclick = pantallaCompleta;
+    for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, estadoPantallaCompleta);
+    estadoPantallaCompleta();
+  }
   map.on('dragstart', () => { if (GPS.seguir) { GPS.seguir = false; estadoBotonGPS(); } });
   gestoMaps();
+}
+
+function enPantallaCompleta() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+function pantallaCompleta() {
+  const de = document.documentElement;
+  try {
+    if (enPantallaCompleta()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    const r = de.requestFullscreen ? de.requestFullscreen({ navigationUI: 'hide' }) : de.webkitRequestFullscreen();
+    if (r && r.catch) r.catch(e => toast('No se ha podido poner la pantalla completa: ' + (e && e.message || 'el navegador no lo permite') + '.', 'err'));
+  } catch (e) { toast('No se ha podido poner la pantalla completa.', 'err'); }
+}
+function estadoPantallaCompleta() {
+  const b = $('#btFull'), on = enPantallaCompleta(); if (!b) return;
+  const t = on ? 'Salir de la pantalla completa' : 'Pantalla completa';
+  b.title = t; b.setAttribute('aria-label', t); b.classList.toggle('on', on);
+  b.innerHTML = on // flechas hacia dentro / hacia fuera
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></svg>';
+  if (map) setTimeout(() => map.invalidateSize(), 250);
 }
 
 /* Pulsación larga (móvil) o botón derecho (ordenador) en el mapa: menú contextual del punto

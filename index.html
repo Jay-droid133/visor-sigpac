@@ -765,7 +765,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (55)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (56)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1954,7 +1954,8 @@ function teselaMVT(z, x, y) {
   return p;
 }
 // sc: de unidades de la tesela a píxeles del lienzo; ox, oy: desplazamiento si el lienzo es solo un trozo (zoom de más de 15)
-function pintarParcelas(cv, d, sc, ox, oy, z, dpr, letra = 1) {
+/* giro: grados que está girado el mapa; los números se pintan girados al revés para que se lean derechos (JJ, 10/12/2026) */
+function pintarParcelas(cv, d, sc, ox, oy, z, dpr, letra = 1, giro = 0) {
   const g = cv.getContext('2d'), W = cv.width, H = cv.height, m = 4 * dpr;
   g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath();
   for (const s of d.lindes) {
@@ -1968,12 +1969,14 @@ function pintarParcelas(cv, d, sc, ox, oy, z, dpr, letra = 1) {
   const fs = (z >= 17 ? 12 : 11) * dpr * letra; // letra: más pequeña en el plano impreso (JJ, 10/12/2026)
   g.font = '700 ' + fs + 'px "Segoe UI",Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3 * dpr;
   g.strokeStyle = 'rgba(0,0,0,.8)'; g.fillStyle = '#fff';
+  const rad = giro * Math.PI / 180;
   for (const e of d.etqs) {
     if (z === 15 && e.ha < 2) continue; // en el zoom 15, solo las grandes: si no, no se leen
     if (ELEGIDAS.has(e.k)) continue; // ya tiene su globito
-    const x = e.x * sc - ox, yy = e.y * sc - oy, w = g.measureText(e.txt).width / 2 + 3 * dpr;
-    if (x + w < 0 || x - w > W || yy + fs < 0 || yy - fs > H) continue;
-    g.strokeText(e.txt, x, yy); g.fillText(e.txt, x, yy);
+    const x = e.x * sc - ox, yy = e.y * sc - oy, w = g.measureText(e.txt).width / 2 + 3 * dpr, h = rad ? Math.max(w, fs) : fs, ww = rad ? h : w;
+    if (x + ww < 0 || x - ww > W || yy + h < 0 || yy - h > H) continue;
+    if (!rad) { g.strokeText(e.txt, x, yy); g.fillText(e.txt, x, yy); continue; }
+    g.save(); g.translate(x, yy); g.rotate(rad); g.strokeText(e.txt, 0, 0); g.fillText(e.txt, 0, 0); g.restore();
   }
 }
 let CapaParcelas = null;
@@ -1983,10 +1986,23 @@ const capaParc = (op) => {
     createTile(c, done) {
       const t = document.createElement('canvas'), s = this.getTileSize(), dpr = Math.min(2, window.devicePixelRatio || 1);
       t.width = s.x * dpr; t.height = s.y * dpr;
-      const zd = Math.min(15, c.z), k = 2 ** (c.z - zd), X = Math.floor(c.x / k), Y = Math.floor(c.y / k);
-      teselaMVT(zd, X, Y).then(d => { if (d) pintarParcelas(t, d, s.x * k / d.E * dpr, (c.x - X * k) * s.x * dpr, (c.y - Y * k) * s.y * dpr, c.z, dpr, this.options.letra || 1); done(null, t); }, e => done(e, t));
+      this._pintar(t, c).then(() => done(null, t), e => done(e, t));
       return t;
-    }
+    },
+    // el plano impreso no gira; en el mapa, los números van derechos aunque el mapa esté girado
+    _giro() { return this._map && this._map === map && map.getBearing ? map.getBearing() : 0; },
+    _pintar(t, c, borrar) {
+      const s = this.getTileSize(), dpr = t.width / s.x, giro = this._giro();
+      const zd = Math.min(15, c.z), k = 2 ** (c.z - zd), X = Math.floor(c.x / k), Y = Math.floor(c.y / k);
+      t._giro = giro;
+      return teselaMVT(zd, X, Y).then(d => {
+        if (t._giro !== giro) return; // entretanto se ha pedido otro giro
+        if (borrar) t.getContext('2d').clearRect(0, 0, t.width, t.height);
+        if (d) pintarParcelas(t, d, s.x * k / d.E * dpr, (c.x - X * k) * s.x * dpr, (c.y - Y * k) * s.y * dpr, c.z, dpr, this.options.letra || 1, giro);
+      });
+    },
+    // al cambiar el giro: vuelve a pintar las teselas que ya están, en su sitio (sin dejar el mapa en blanco)
+    repintar() { const g = this._giro(); for (const tl of Object.values(this._tiles || {})) if (tl.el._giro !== g) this._pintar(tl.el, tl.coords, true).catch(() => { }); }
   });
   return new CapaParcelas(op);
 };
@@ -2091,6 +2107,16 @@ function prepararGiro() {
   gestoGiro();
 }
 // sinFlecha: lo llama la propia flecha en «el mapa gira conmigo» (si no, se llamarían una a otra sin parar)
+/* Números del parcelario SIGPAC derechos al girar: se repintan cuando el giro se para un momento (¼ s) y, si no para
+   (el mapa gira conmigo), como mucho cada 1,2 s */
+let tRepParc = null, tRepParc0 = 0;
+function repintarParcGiro() {
+  if (!sigpacP || !map || !map.hasLayer(sigpacP)) return;
+  const ya = () => { clearTimeout(tRepParc); tRepParc = null; tRepParc0 = 0; sigpacP.repintar(); };
+  if (!tRepParc0) tRepParc0 = Date.now();
+  clearTimeout(tRepParc);
+  if (Date.now() - tRepParc0 > 1200) ya(); else tRepParc = setTimeout(ya, 250);
+}
 function ponerGiro(b, sinFlecha) {
   if (!map || !GIRO.placa) return;
   b = normAng(+b || 0); if (Math.abs(b) < 0.01) b = 0;
@@ -2104,6 +2130,7 @@ function ponerGiro(b, sinFlecha) {
   } else GIRO.b = b;
   GIRO.placa.style.transform = b ? 'rotate(' + (-b) + 'deg)' : '';
   GIRO.placa.style.setProperty('--antigiro', b + 'deg');
+  repintarParcGiro();
   const s = document.querySelector('#btBrujula svg'); if (s) s.style.transform = b ? 'rotate(' + (-b) + 'deg)' : '';
   if (!sinFlecha) pintarRumbo();
   map.fire('rotate', { bearing: b });

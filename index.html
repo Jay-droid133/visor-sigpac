@@ -567,7 +567,7 @@ table.rel tr.bad td{color:#b00400}
 </div>
 <dialog id="dlgOff" aria-labelledby="offTit">
   <h3 id="offTit">Mapa sin cobertura</h3>
-  <p class="hint">Guarda en este aparato el mapa de una zona, del zoom 13 al 18: ortofoto PNOA, mapa topográfico y cartografía del IGN, y recintos SIGPAC. Así se ve sin conexión. Descárguelo con cobertura y abra el visor antes de perderla. Las parcelas de la base ya se guardan solas.</p>
+  <p class="hint">Guarda en este aparato el mapa de una zona, del zoom 13 al 18: ortofoto PNOA, mapa topográfico y cartografía del IGN, y recintos y parcelas SIGPAC (lindes y números). Así se ve sin conexión. Descárguelo con cobertura y abra el visor antes de perderla. Las parcelas de la base ya se guardan solas.</p>
   <p class="hint">El parcelario de Catastro no se guarda: sus condiciones de uso prohíben descargarlo con peticiones sucesivas.</p>
   <div class="btns"><button class="btn pri" id="offVista">Descargar la vista actual</button><button class="btn" id="offParc">Descargar las parcelas de la base</button></div>
   <div id="offProg"></div>
@@ -703,7 +703,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (33)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (34)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1638,11 +1638,13 @@ function prepararMVT(capas) {
   return { E: c.extent || 4096, lindes, etqs };
 }
 const cacheMVT = new Map();
+const urlMVT = (z, x, y) => URL_MVT.replace('{z}', z).replace('{x}', x).replace('{y}', y);
 function teselaMVT(z, x, y) {
   const k = z + '/' + x + '/' + y; let p = cacheMVT.get(k);
   if (!p) {
-    p = fetch(URL_MVT.replace('{z}', z).replace('{x}', x).replace('{y}', y))
-      .then(r => { if (r.status === 404) return null; if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+    const u = urlMVT(z, x, y), bajar = () => fetch(u).then(r => { if (r.status === 404) return null; if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); });
+    // con zonas guardadas para el mapa sin cobertura, primero lo guardado en el aparato
+    p = (OFF.n ? idb('teselas', 'readonly', s => s.get(u)).then(bl => bl ? bl.arrayBuffer() : bajar(), bajar) : bajar())
       .then(b => b ? prepararMVT(leerMVT(new Uint8Array(b))) : null);
     p.catch(() => cacheMVT.delete(k));
     cacheMVT.set(k, p); if (cacheMVT.size > 300) cacheMVT.delete(cacheMVT.keys().next().value);
@@ -1844,7 +1846,9 @@ function ptPantalla(m, ll) {
 
 let map = null, grpParc = null, grpPts = null, grpRec = null, fondos = {}, catastro = null, sigpacR = null, sigpacP = null, popup = null;
 if (HAY_MAPA) {
-  map = L.map('map', { zoomControl: true, maxZoom: 20, tap: false }).setView([39.2, -6.15], 8);
+  // Leaflet solo redibuja las parcelas al soltar el mapa, y por defecto solo un 10 % más allá de lo que se ve: al arrastrar, las que
+  // entraban no se veían hasta soltar (JJ, 10/12/2026). Con padding 1 se dibuja una vista entera más por cada lado.
+  map = L.map('map', { zoomControl: true, maxZoom: 20, tap: false, renderer: L.svg({ padding: 1 }) }).setView([39.2, -6.15], 8);
   for (const k of Object.keys(FONDOS)) fondos[k] = capaFondo(k);
   fondos[S.ajustes.fondo].addTo(map);
   catastro = capaCat(); sigpacR = capaSig(); sigpacP = capaParc();
@@ -2202,6 +2206,11 @@ function urlsZona(bb) {
       c._tileZoom = z; c._globalTileRange = c._pxBoundsToTileRange(map.getPixelWorldBounds(z));
       for (let x = a.x; x <= d.x; x++) for (let yy = a.y; yy <= d.y; yy++) { const co = L.point(x, yy); co.z = z; urls.add(c.getTileUrl(co)); }
     }
+  }
+  // Parcelas SIGPAC: teselas vectoriales de recintos del 13 al 15 (de más cerca se amplía la del 15)
+  for (let z = 13; z <= 15; z++) {
+    const a = map.project(bb.getNorthWest(), z).divideBy(256).floor(), d = map.project(bb.getSouthEast(), z).divideBy(256).floor();
+    for (let x = a.x; x <= d.x; x++) for (let yy = a.y; yy <= d.y; yy++) urls.add(urlMVT(z, x, yy));
   }
   return [...urls];
 }
@@ -3038,7 +3047,7 @@ if (esMovil()) abrirPanel(!base().items.length);
 // Abrir sin cobertura (JJ, 10/12/2026): en https (GitHub Pages), sw.js guarda la página y Leaflet en el aparato.
 // Abierta como archivo (file://) no se puede ni hace falta; si falta sw.js, la página sigue igual.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, alternarQuitada, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS };
 rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas

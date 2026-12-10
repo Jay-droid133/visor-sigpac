@@ -402,6 +402,12 @@ html{color-scheme:only light}
 /* Fondos del IGN sin juntas: mezcla normal (Leaflet usa plus-lighter, que con el solape de 1 px hacía una línea clara) */
 .leaflet-container .leaflet-tile-pane img.leaflet-tile.t-fondo{mix-blend-mode:normal}
 .afinando .leaflet-control-zoom{display:none}
+/* Resumen del mapa, a la izquierda de + y − (JJ, 10/12/2026) */
+#resumenMapa{position:absolute;z-index:800;background:#fff;color:var(--ink);border-radius:8px;box-shadow:0 1px 5px rgba(0,0,0,.35);padding:5px 10px;
+  font-size:13px;line-height:1.35;text-align:right;white-space:nowrap;pointer-events:none;display:none}
+#resumenMapa.on{display:block}
+#resumenMapa b{font-variant-numeric:tabular-nums}
+.afinando #resumenMapa{display:none}
 /* Móvil */
 @media (max-width:760px){
   .top{padding:6px 8px;gap:6px}
@@ -739,7 +745,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (52)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (53)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1611,6 +1617,30 @@ $('#btRenum').onclick = () => { base().items.forEach((it, i) => it.ord = i + 1);
 $('#btVaciar').onclick = () => { const b = base(); if (!b.items.length) return; if (!confirm(`¿Quitar las ${b.items.length} parcelas de «${b.nombre}»? Los puntos guardados se conservan.`)) return; b.items = []; delete b.fij; guardar(); pintar(); };
 $('#btRetry').onclick = () => { let n = 0; for (const it of base().items) { const d = datos(it); if (d && (d.st === 'error' || d.aviso || (d.st === 'ok' && resumen(d.rec).calc))) { cargarParcela(it, true); n++; } } toast(n ? `Reintentando ${n} parcela(s)…` : 'No hay parcelas fallidas.'); };
 
+/* Resumen en el mapa, abajo a la derecha, a la izquierda de + y − (JJ, 10/12/2026): «X parcelas, X recintos (solo si hay sueltos)
+   y Superficie: 12,34 ha». Sin las quitadas; la superficie es la del total de la lista (la resultante si hay correcciones). */
+function pintarResumenMapa(t) {
+  const el = $('#resumenMapa'); if (!el) return;
+  const its = base().items.filter(it => it.est !== 'quitada');
+  if (!its.length) { el.classList.remove('on'); colocarResumen(); return; }
+  const nRec = its.filter(it => it.rec != null).length, nPar = its.length - nRec;
+  const cuenta = [nPar ? nPar + (nPar === 1 ? ' parcela' : ' parcelas') : '', nRec ? nRec + (nRec === 1 ? ' recinto' : ' recintos') : ''].filter(Boolean).join(' · ');
+  el.innerHTML = `<div>${cuenta}</div><div>Superficie: <b>${ha(t.sup)} ha</b></div>`;
+  el.classList.add('on'); colocarResumen();
+}
+/* Lo pone pegado a la izquierda de + y −, por encima de la cajita del GPS si se tocan, y aparta los avisos del ordenador */
+function colocarResumen() {
+  const el = $('#resumenMapa'), tst = $('#toasts'); if (!el || !map) return;
+  const c = map.getContainer().getBoundingClientRect(), z = map.zoomControl && map.zoomControl.getContainer().getBoundingClientRect();
+  if (z && z.width) { el.style.right = Math.round(c.right - z.left + 8) + 'px'; el.style.bottom = Math.round(c.bottom - z.bottom) + 'px'; }
+  const g = $('#gpsBox');
+  if (el.classList.contains('on') && g && g.classList.contains('on')) {
+    const r = el.getBoundingClientRect(), q = g.getBoundingClientRect();
+    if (r.left < q.right && q.left < r.right && r.bottom > q.top) el.style.bottom = Math.round(c.bottom - q.top + 6) + 'px';
+  }
+  const movil = window.matchMedia('(max-width:760px)').matches;
+  tst.style.bottom = !movil && el.classList.contains('on') ? Math.round(window.innerHeight - el.getBoundingClientRect().top + 8) + 'px' : '';
+}
 function pintarTotales() {
   const t = totales(), el = $('#totales'), b = base();
   if (!b.items.length) { el.innerHTML = ''; return; }
@@ -1625,6 +1655,7 @@ function pintarTotales() {
   el.innerHTML = `<div class="tot"><div class="big"><span>${t.campo ? 'Resultante' : 'Total'} (${nomCuenta(t.ok, b.items)})</span><span>${ha(t.sup)} ha</span></div>
     ${t.campo ? `<div class="campo-tot"><span>Declarada <b>${ha(t.dec)} ha</b></span><span class="q">Quitadas <b>− ${ha(t.qui)} ha</b></span><span class="n">Nuevas <b>+ ${ha(t.nue)} ha</b></span></div>` : ''}
     ${filas ? `<table><tbody>${filas}</tbody></table>` : ''}</div>${av}`;
+  pintarResumenMapa(t);
   // resumen en la pestaña del móvil
   $('#tabParc').textContent = window.innerWidth <= 760 && t.ok ? `Parcelas · ${ha(t.sup)} ha` : 'Parcelas';
 }
@@ -2168,6 +2199,7 @@ if (HAY_MAPA) {
   gestoMaps();
   prepararGiro();
   ordenBotones();
+  map.getContainer().insertAdjacentHTML('beforeend', '<div id="resumenMapa" aria-live="polite"></div>'); map.on('resize', colocarResumen);
 }
 // Botones del mapa (JJ, 10/12/2026): + y − abajo a la derecha; arriba a la izquierda, pantalla completa, encuadrar, mi ubicación, brújula y elegir / quitar parcelas
 function ordenBotones() {
@@ -2876,10 +2908,11 @@ function etqModo() {
 }
 function actualizarGpsBox() {
   const el = $('#gpsBox'); GPS.etq = GPS.watch === null ? '' : etqModo();
-  if (GPS.watch === null) { el.classList.remove('on'); return; }
+  if (GPS.watch === null) { el.classList.remove('on'); colocarResumen(); return; }
   el.classList.add('on');
-  if (!GPS.ult) { el.innerHTML = 'Buscando señal GPS…'; return; }
+  if (!GPS.ult) { el.innerHTML = 'Buscando señal GPS…'; colocarResumen(); return; }
   const u = utmDe(GPS.ult.lat, GPS.ult.lon);
+  setTimeout(colocarResumen, 0);
   el.innerHTML = (GPS.etq ? `<i>${GPS.etq}</i>` : '') + `<span>± ${Math.round(GPS.ult.acc)} m</span><b>${fUTM(u)}</b><span>H${u.h}</span><span style="text-decoration:underline">¿Qué parcela?</span>`;
 }
 function popupGPS() { if (GPS.ult) abrirPopup(L.latLng(GPS.ult.lat, GPS.ult.lon), { gps: GPS.ult }); }

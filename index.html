@@ -179,7 +179,6 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .afinar .bb{display:flex;gap:6px}
 .afinar .bb button{flex:1;padding:10px;border:1px solid #b9c1c8;border-radius:6px;background:#fff;font-weight:600;font-size:14px}
 .afinar .bb button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
-.afinando .selcapa{display:none}
 .lblr span{position:absolute;transform:translate(-50%,15px);font:700 11.5px/1 "Segoe UI",Arial,sans-serif;color:#fff;white-space:nowrap;
   text-shadow:0 0 3px #000,0 0 2px #000,0 0 1px #000;pointer-events:none}
 .pmk .sym{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;font-size:12px}
@@ -189,7 +188,6 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .ctl button+button{border-top:1px solid var(--line);border-radius:0 0 6px 6px}
 .ctl button.on{color:#fff;background:var(--manejo)}
 .ctl button#btFull.on{background:var(--acc)}
-.selcapa select{border:0;border-radius:6px;padding:6px 8px;min-height:36px;font-size:14px;font-weight:600;background:#fff;color:var(--ink);cursor:pointer}
 .ctl button.follow{color:#fff;background:#0d3f86}
 .ctl svg{width:22px;height:22px}
 .gps{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:900;background:rgba(29,35,41,.92);color:#fff;border-radius:22px;
@@ -210,7 +208,7 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .pp .b{display:flex;flex-direction:column;gap:5px}
 .pp .b.g2{display:grid;grid-template-columns:1fr 1fr;margin-top:5px}
 .pp .b.g2 button{text-align:center;padding:7px 4px}
-.leaflet-container.con-popup .selcapa{display:none}
+.capas-tit{font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.03em;margin:2px 0 3px}
 .pp .b button{border:1px solid #b9c1c8;background:#fff;border-radius:6px;padding:8px 10px;text-align:left;font-weight:600;font-size:13.5px}
 .pp .b button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .pp .b button:disabled{opacity:.5}
@@ -575,7 +573,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (14)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (15)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1117,17 +1115,22 @@ if (HAY_MAPA) {
   for (const k of Object.keys(FONDOS)) fondos[k] = capaFondo(k);
   fondos[S.ajustes.fondo].addTo(map);
   catastro = capaCat(); sigpacR = capaSig();
-  L.control.layers(Object.fromEntries(Object.keys(FONDOS).map(k => [FONDOS[k].n, fondos[k]])), { 'Recintos SIGPAC': sigpacR, 'Parcelario de Catastro': catastro }, { position: 'topright' }).addTo(map);
+  const ctlCapas = L.control.layers(Object.fromEntries(Object.keys(FONDOS).map(k => [FONDOS[k].n, fondos[k]])), { 'Recintos SIGPAC': sigpacR, 'Parcelario de Catastro': catastro }, { position: 'topright' });
+  // Leaflet desactiva la casilla de los recintos SIGPAC por debajo del zoom 13: se deja usable (el aviso explica el zoom)
+  ctlCapas._checkDisabledLayers = function () { };
+  ctlCapas.addTo(map);
+  { const sep = ctlCapas.getContainer().querySelector('.leaflet-control-layers-separator'); if (sep) sep.insertAdjacentHTML('afterend', '<div class="capas-tit">Parcelario (uno a la vez)</div>'); }
+  { const f = ctlCapas.getContainer().querySelector('.leaflet-control-layers-base'); if (f) f.insertAdjacentHTML('beforebegin', '<div class="capas-tit">Fondo</div>'); }
+  // Al marcar un parcelario se desmarca el otro antes de que Leaflet lea las casillas (si no, volvería a poner el otro)
+  ctlCapas.getContainer().addEventListener('click', e => {
+    const t = e.target; if (!t.matches || !t.matches('.leaflet-control-layers-overlays input') || !t.checked) return;
+    for (const o of ctlCapas.getContainer().querySelectorAll('.leaflet-control-layers-overlays input')) if (o !== t) o.checked = false;
+  }, true);
   // Un solo parcelario a la vez; lo elegido en el mapa vale también para imprimir
   map.on('overlayadd', e => { const k = e.layer === sigpacR ? 'sigpac' : 'cat'; if (S.ajustes.capa !== k) cambiarCapa(k); }); // Leaflet también lo avisa al añadirla desde el código
   map.on('overlayremove', e => { if (S.ajustes.capa === (e.layer === sigpacR ? 'sigpac' : 'cat')) cambiarCapa('no'); });
-  // El parcelario, también a la vista en el propio mapa (el botón de capas queda plegado y no se ve)
-  const SelCapa = L.Control.extend({ options: { position: 'topright' }, onAdd() {
-    const d = L.DomUtil.create('div', 'leaflet-bar selcapa');
-    d.innerHTML = '<select id="selCapaMapa" aria-label="Parcelario sobre el mapa" title="Parcelario sobre el mapa"><option value="no">Sin parcelario</option><option value="sigpac">Recintos SIGPAC</option><option value="cat">Catastro</option></select>';
-    L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d); return d; } });
-  map.addControl(new SelCapa());
-  $('#selCapaMapa').onchange = e => cambiarCapa(e.target.value);
+  // El parcelario se elige en el botón de capas (JJ, 10/12/2026: el desplegable «Sin parcelario» del mapa estorbaba).
+  // Uno solo a la vez: marcar uno quita el otro; ninguno marcado = sin parcelario.
   // con un popup o menú abierto se esconde el desplegable del parcelario, que quedaría encima
   map.on('popupopen', () => map.getContainer().classList.add('con-popup'));
   map.on('popupclose', () => map.getContainer().classList.remove('con-popup'));
@@ -1412,7 +1415,7 @@ function cambiarCapa(c) {
   if (c === 'sigpac' && map && map.getZoom() < 13) { avisoZoomSig = true; toast('Recintos SIGPAC elegidos: se dibujan al acercarse (zoom 13 o más).', 'warn', 8000); }
 }
 function aplicarCapa() {
-  const c = S.ajustes.capa; for (const s of ['#selCapa', '#selCapaMapa']) { const e = $(s); if (e) e.value = c; }
+  const c = S.ajustes.capa; $('#selCapa').value = c;
   if (!map) return;
   for (const [l, k] of [[sigpacR, 'sigpac'], [catastro, 'cat']]) { if (k === c) { if (!map.hasLayer(l)) l.addTo(map); } else if (map.hasLayer(l)) map.removeLayer(l); }
 }

@@ -460,6 +460,7 @@ table.rel tr.bad td{color:#b00400}
           <textarea id="inPares" placeholder="6 47&#10;6/48&#10;polígono 5 parcelas 228, 230 y 232" spellcheck="false" autocapitalize="off"></textarea></label>
         <div class="btns"><button class="btn pri" id="btAdd">Pasar a la lista</button><button class="btn" id="btLeerSol" title="Saca del documento el texto con «polígono … parcelas …» para revisarlo aquí. El documento no sale de este aparato.">Leer una solicitud (PDF o foto)</button><input type="file" id="fSol" accept="application/pdf,.pdf,image/*" hidden></div>
       </details>
+      <div id="datosSolCaja"></div>
       <div id="parseMsg"></div>
       <label class="chk"><input type="checkbox" id="chkToque"> Añadir tocando el mapa (un toque, una parcela; en modo recintos, un recinto)</label>
 
@@ -681,7 +682,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (29)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (30)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1061,7 +1062,7 @@ $('#btAdd').onclick = async () => {
   const p = +selProv.value;
   let m = +selMun.value || +$('#munCod').value;
   const pm = $('#parseMsg'); pm.innerHTML = '';
-  if (!m) { pm.innerHTML = '<div class="msg err">Elija primero el municipio.</div>'; return; }
+  if (!m) { pm.innerHTML = '<div class="msg err">Elija primero el municipio' + ($('#btDatosSol') && !$('#btDatosSol').disabled ? ', o pulse «Poner estos datos» para poner el del documento' : '') + '.</div>'; return; }
   const { ok, malos } = analizarPares($('#inPares').value);
   if (malos.length) pm.innerHTML = `<div class="msg err">No se entienden estas entradas (se esperaba «polígono parcela», por ejemplo 6 47, o un texto como «polígono 5 parcelas 228 y 230»): <b>${esc(malos.join(' | '))}</b></div>`;
   if (!ok.length) { if (!malos.length) pm.innerHTML = '<div class="msg err">Escriba al menos un polígono y parcela.</div>'; return; }
@@ -1194,10 +1195,12 @@ function proponerDatos(d) {
   }
   if (!filas.length) return;
   const caja = document.createElement('div'); caja.className = 'msg'; caja.id = 'datosSol';
-  caja.innerHTML = 'En el documento vienen también estos datos de la base (compruébelos):<br>' + filas.join('<br>')
+  const sinMun = cambios.mun && !selMun.value && !$('#munCod').value;
+  caja.className = 'msg' + (sinMun ? ' warn' : '');
+  caja.innerHTML = (sinMun ? '<b>Primero el municipio:</b> las parcelas de abajo son de él. Compruebe estos datos del documento y pulse «Poner estos datos»; después, «Pasar a la lista».<br>'
+    : 'En el documento vienen también estos datos de la base (compruébelos):<br>') + filas.join('<br>')
     + (Object.keys(cambios).length ? '<div class="btns" style="margin-top:6px"><button class="btn" id="btDatosSol">Poner estos datos</button></div>' : '');
-  const viejo = $('#datosSol'); if (viejo) viejo.remove();
-  $('#parseMsg').appendChild(caja);
+  $('#datosSolCaja').replaceChildren(caja);
   const bt = $('#btDatosSol'); if (!bt) return;
   bt.onclick = async () => {
     bt.disabled = true;
@@ -1210,6 +1213,7 @@ function proponerDatos(d) {
 }
 async function leerSolicitud(file) {
   const pm = $('#parseMsg'), bt = $('#btLeerSol');
+  $('#datosSolCaja').replaceChildren();
   const est = t => { pm.innerHTML = '<div class="msg">' + esc(t) + '</div>'; };
   const esPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
   if (!esPdf && !/^image\//.test(file.type)) { pm.innerHTML = '<div class="msg err">Elija un PDF o una foto (JPG, PNG…).</div>'; return; }
@@ -1403,6 +1407,8 @@ async function cambiarFila(id, f, v) {
   guardar(); pintar(); cargarParcela(it); esperarYEncuadrar([it]);
 }
 // El municipio de la fila nueva va a la par que la lista de municipios de arriba
+// Base nueva (JJ, 10/12/2026): sin municipio elegido, para que no se cuelen parcelas del último usado; se elige o lo pone la solicitud
+function vaciarMun() { delete S.ajustes.mun[selProv.value]; selMun.value = ''; $('#munCod').value = ''; $('#parseMsg').innerHTML = ''; $('#datosSolCaja').replaceChildren(); munFilaDesdeSelector(); pintarLista(); }
 function munFilaDesdeSelector() { FILA.mun = selMun.value || $('#munCod').value || ''; }
 $('#lista').addEventListener('input', e => {
   const f = e.target.dataset.f; if (!f) return; const id = e.target.closest('[data-id]').dataset.id;
@@ -2405,7 +2411,7 @@ function cambiarBase() {
 $('#menuBase').addEventListener('click', e => {
   const bt = e.target.closest('button[data-m]'); if (!bt) return; $('#menuBase').open = false;
   const m = bt.dataset.m, b = base();
-  if (m === 'nueva') { const nb = nuevaBase(); S.bases[nb.id] = nb; S.cur = nb.id; guardar(); irADatos(); toast('Base nueva. Escriba SOL, REGA y titular: con ellos se forma su nombre.', '', 8000); }
+  if (m === 'nueva') { const nb = nuevaBase(); S.bases[nb.id] = nb; S.cur = nb.id; vaciarMun(); guardar(); irADatos(); toast('Base nueva. Escriba SOL, REGA y titular: con ellos se forma su nombre.', '', 8000); }
   if (m === 'renombrar') { const n = prompt('Etiqueta opcional que se añade al nombre (SOL · REGA · titular), por ejemplo el nombre de la finca. Vacía, se quita:', b.etq || ''); if (n === null) return; b.etq = n.trim(); guardar(); cambiarBase(); }
   if (m === 'duplicar') { const nb = JSON.parse(JSON.stringify(b)); nb.id = uid(); nb.etq = ((b.etq || '') + ' (copia)').trim(); nb.creada = Date.now(); S.bases[nb.id] = nb; S.cur = nb.id; guardar(); cambiarBase(); }
   if (m === 'borrar') {

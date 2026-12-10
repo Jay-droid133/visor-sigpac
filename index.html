@@ -681,7 +681,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (27)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (28)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1118,6 +1118,93 @@ function frasesParcelas(t) {
   const plano = t.replace(/-\n(?=\p{Ll})/gu, '').replace(/\s*\n\s*/g, ' ').replace(/[ \t\u00a0]+/g, ' ').trim();
   return plano.split(/(?<=[.;])\s+(?=[A-ZÁÉÍÓÚÑ¿¡«"(])/).map(s => s.trim()).filter(s => /pol[ií]gono|parcela/i.test(s) && /\d/.test(s));
 }
+/* Datos de la base en la solicitud (JJ, 10/12/2026): no siempre se escriben igual, pero el titular y el municipio
+   suelen ir en MAYÚSCULAS en el párrafo principal, y el municipio tras «término municipal de». Se proponen para revisar. */
+const claveMun = s => { s = String(s).trim(); const a = s.match(/^(el|la|los|las)\s+(.+)$/i); return normMun(a ? a[2] + ', ' + a[1] : s); };
+let INDICE_MUN = null;
+function buscarMun(s) {
+  if (!INDICE_MUN) { INDICE_MUN = new Map(); for (const [p, l] of Object.entries(INE_MUN)) for (const x of l.split('|')) INDICE_MUN.set(normMun(x.slice(3)), { p: +p, mi: x.slice(0, 3), ni: x.slice(3) }); }
+  const w = String(s).trim().split(/\s+/).slice(0, 7);
+  for (let n = w.length; n > 0; n--) { const x = INDICE_MUN.get(claveMun(w.slice(0, n).join(' '))); if (x) return Object.assign({ n: x.ni.replace(/^(.*), (El|La|Los|Las)$/, '$2 $1') }, x); }
+  return null;
+}
+function datosSolicitud(txt) {
+  const t = String(txt).replace(/-\n(?=\p{Ll})/gu, '').replace(/\s+/g, ' '), d = {};
+  const r = t.match(/\bE\s?S\s?((?:[\dO]\s?){11}[\dO])(?!\d)/);
+  if (r) { const v = 'ES' + r[1].replace(/\s/g, '').replace(/O/g, '0'); if (regaOk(v)) d.rega = v; }
+  // finca: lo que sigue a «finca» hasta la coma o una palabra de enlace en minúsculas
+  const f = t.match(/\b[Ff]inca\s+(?:(?:denominada|llamada|conocida como)\s+)?[«"“']?([^,.;:«»"“”()]{2,60}?)[»"”']?(?=\s*[,.;:(]|\s+(?:del?|en|con|sita|situada|teniendo|que|y|para|t[ée]rmino)\b|$)/);
+  if (f) d.fin = f[1].trim().toLocaleUpperCase('es');
+  const m = t.match(/t[ée]rmino\s+municipal\s+de\s+([^,.;:()]{2,60})/i) || t.match(/\bT\.\s?M\.\s+de\s+([^,.;:()]{2,60})/);
+  if (m) { const x = buscarMun(m[1]); if (x) { d.mun = x; d.munTxt = m[1].trim(); } }
+  if (!d.mun && d.rega) { const x = munRega(d.rega); if (x && x.n) d.mun = { p: x.p, mi: x.mi, ni: x.ni, n: x.n, deRega: true }; }
+  // titular: palabras seguidas en mayúsculas cerca de «polígono»/«base territorial», mejor si van tras «D.», «titular», «a nombre de»…
+  const i0 = t.search(/pol[ií]gono|base territorial/i);
+  if (i0 >= 0) {
+    const W = "[A-ZÁÉÍÓÚÜÑ][A-ZÁÉÍÓÚÜÑ'ºª.\\-]*", RUN = new RegExp(W + '(?:(?:\\s+|,\\s*)' + W + ')+', 'g');
+    // palabras que no son de un nombre: por el principio, o enteras
+    const NO_RAIZ = /^(JUNTA|CONSEJER|DIRECCION|SERVICIO|SECCION|REGISTRO|SOLICITUD|INSCRIPCION|EXPLOTACION|GANADER|EXTREMADURA|DECRETO|ANEXO|BOVIN|OVIN|CAPRIN|PORCIN|EQUIN|AVICOL|APICOL|CUNICOL|PROVINCIA|AYUNTAMIENTO|EXCM|ILM)/;
+    const NO_ENTERA = /^(PASTOS?|REGA|NIF|DNI|CIF|NIE|SIGPAC|PAC|ES|ORDEN|ESPANA|BADAJOZ|CACERES)$/;
+    const NO = { test: p => NO_RAIZ.test(p) || NO_ENTERA.test(p) };
+    const HON = /^(D|DON|DÑA|DNA|DOÑA|DONA|Dª|DA|SR|SRA|SRES)\.?$/, CUE = /(\bD\.|\bDª|\bD[ñn]a\.?|\bdo[nñ]a?|titular|solicitante|a nombre de|a favor de|presentad[ao] por|interesad[oa])[\s:,]*$/i;
+    const ini = Math.max(0, i0 - 600), zona = t.slice(ini, i0 + 600);
+    let mejor = null;
+    for (const x of zona.matchAll(RUN)) {
+      const antes = zona.slice(Math.max(0, x.index - 40), x.index);
+      if (/(finca|especie|tipo|municipal de|provincia de|T\.\s?M\. de)[\s«"“']*$/i.test(antes)) continue;
+      // un punto acaba el nombre («…INSCRIPCIÓN. D. JUAN…»), salvo en «D.», «S.L.» o iniciales
+      const trozos = [[]];
+      for (const p of x[0].replace(/(^|\s)(DÑA|DNA|Dª|SRA|SR|D)\.(?=[A-ZÁÉÍÓÚÜÑ])/g, '$1$2. ').split(/\s+|,\s*/).filter(Boolean)) {
+        const fin = /\.$/.test(p) && !/^(?:[A-ZÑ]\.)+$/.test(p) && !HON.test(p);
+        trozos[trozos.length - 1].push(fin ? p.replace(/\.+$/, '') : p); if (fin) trozos.push([]);
+      }
+      trozos.forEach((w, j) => {
+        let cue = j === 0 && CUE.test(antes);
+        while (w.length && HON.test(w[0])) { w.shift(); cue = true; }
+        if (w.length < 2 || w.some(p => NO.test(normMun(p) || p) || /^E?S?\d/.test(p))) return;
+        const v = w.join(' ');
+        if (d.fin && v === d.fin || d.munTxt && normMun(v) === normMun(d.munTxt)) return;
+        const pt = (cue ? 1000 : 0) + w.length * 10 - Math.abs(ini + x.index - i0) / 50;
+        if (!mejor || pt > mejor.pt) mejor = { v, pt };
+      });
+    }
+    if (mejor) d.tit = mejor.v;
+  }
+  return d;
+}
+// Recuadro con los datos encontrados: «Poner estos datos» rellena solo lo que esté vacío y elige el municipio
+function proponerDatos(d) {
+  const b = base(), filas = [], cambios = {};
+  for (const [k, et] of [['tit', 'Titular'], ['rega', 'REGA'], ['fin', 'Finca']]) {
+    const v = d[k]; if (!v) continue;
+    const ya = String(b[k] || '').trim();
+    if (ya === v) filas.push(esc(et + ': ' + v) + ' (ya está puesto)');
+    else if (ya) filas.push(esc(et + ': ' + v) + ' — <i>ya pone «' + esc(ya) + '»: no se cambia</i>');
+    else { cambios[k] = v; filas.push(esc(et) + ': <b>' + esc(v) + '</b>'); }
+  }
+  if (d.mun) {
+    const op = selMun.selectedOptions && selMun.selectedOptions[0], ahora = selMun.value && op ? op.textContent : '';
+    const k = normMun(d.mun.ni), mismo = ahora && +selProv.value === d.mun.p && normMun(ahora.replace(/\s*\(\d+\)\s*$/, '')) === (MUN_ALIAS[k] || k);
+    if (mismo) filas.push(esc('Municipio: ' + d.mun.n) + ' (ya está elegido)');
+    else { cambios.mun = d.mun;
+    filas.push('Municipio: <b>' + esc(d.mun.n + ' (' + (PROV[d.mun.p] || d.mun.p) + ')') + '</b>' + (d.mun.deRega ? ' (por el REGA)' : '') + (ahora ? ' — <i>ahora está elegido «' + esc(ahora) + '»</i>' : '')); }
+  }
+  if (!filas.length) return;
+  const caja = document.createElement('div'); caja.className = 'msg'; caja.id = 'datosSol';
+  caja.innerHTML = 'En el documento vienen también estos datos de la base (compruébelos):<br>' + filas.join('<br>')
+    + (Object.keys(cambios).length ? '<div class="btns" style="margin-top:6px"><button class="btn" id="btDatosSol">Poner estos datos</button></div>' : '');
+  const viejo = $('#datosSol'); if (viejo) viejo.remove();
+  $('#parseMsg').appendChild(caja);
+  const bt = $('#btDatosSol'); if (!bt) return;
+  bt.onclick = async () => {
+    bt.disabled = true;
+    for (const k of ['tit', 'rega', 'fin']) if (cambios[k] && !String(base()[k] || '').trim()) base()[k] = cambios[k];
+    pintarDatos(); nombreCambiado();
+    let okMun = true;
+    if (cambios.mun) { try { okMun = await elegirMun(cambios.mun.p, cambios.mun.ni); } catch (e) { okMun = false; } munFilaDesdeSelector(); pintarLista(); }
+    bt.parentNode.innerHTML = okMun ? '<b>Datos puestos.</b> Ahora pulse «Pasar a la lista».' : '<b>Datos puestos</b>, pero no se ha podido elegir el municipio (sin conexión): elíjalo a mano.';
+  };
+}
 async function leerSolicitud(file) {
   const pm = $('#parseMsg'), bt = $('#btLeerSol');
   const est = t => { pm.innerHTML = '<div class="msg">' + esc(t) + '</div>'; };
@@ -1177,6 +1264,7 @@ async function leerSolicitud(file) {
   const frases = frasesParcelas(textos.join('\n'));
   if (!frases.length) {
     pm.innerHTML = '<div class="msg err">En «' + esc(file.name) + '» no aparece ningún «polígono … parcelas …».' + (usoOcr ? ' Si es una foto, hágala de frente, de cerca y con buena luz.' : '') + esc(avisoPag) + '</div>';
+    proponerDatos(datosSolicitud(textos.join('\n')));
     return;
   }
   const nuevo = frases.join('\n'), ta = $('#inPares');
@@ -1188,6 +1276,7 @@ async function leerSolicitud(file) {
   pm.innerHTML = '<div class="msg ' + (usoOcr ? 'warn' : 'ok') + '">Leído de «' + esc(file.name) + '»: <b>' + ok.length + ' parcela' + (ok.length === 1 ? '' : 's') + '</b>' + (lista ? ' (' + esc(lista) + ')' : '') + '. '
     + (usoOcr ? '<b>Compruebe los números con el documento:</b> el reconocimiento de texto puede confundir alguna cifra. ' : '')
     + 'Revise el texto de arriba y pulse «Pasar a la lista».' + esc(avisoPag) + '</div>';
+  proponerDatos(datosSolicitud(textos.join('\n')));
   ta.scrollIntoView({ block: 'nearest' });
 }
 $('#btLeerSol').onclick = () => $('#fSol').click();
@@ -2539,12 +2628,15 @@ const normMun = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperC
 const MUN_ALIAS = { GUADIANA: 'GUADIANADELCAUDILLO', PUEBLONUEVODELGUADIANA: 'PUEBLONUEVO', HIGUERADEALBALAT: 'HIGUERA' }; // nombre del INE → del SIGPAC
 async function ponerMunDeRega(x) {
   if (!x || !x.n || base().items.length) return;
-  try {
-    const l = await municipios(x.p), k = normMun(x.ni), m = l.find(y => normMun(y.n) === (MUN_ALIAS[k] || k));
-    if (!m) return;
-    S.ajustes.prov = x.p; S.ajustes.mun[x.p] = m.c; guardar();
-    if (+selProv.value !== x.p) { selProv.value = String(x.p); await cargarSelMun(); } else selMun.value = String(m.c);
-  } catch (e) { /* sin lista de municipios: se elige a mano */ }
+  try { await elegirMun(x.p, x.ni); } catch (e) { /* sin lista de municipios: se elige a mano */ }
+}
+// Deja elegido en el desplegable el municipio con este nombre del INE («Codosera, La»); los códigos del SIGPAC se buscan por nombre
+async function elegirMun(p, ni) {
+  const l = await municipios(p), k = normMun(ni), m = l.find(y => normMun(y.n) === (MUN_ALIAS[k] || k));
+  if (!m) return false;
+  S.ajustes.prov = p; S.ajustes.mun[p] = m.c; guardar();
+  if (+selProv.value !== p) { selProv.value = String(p); await cargarSelMun(); } else selMun.value = String(m.c);
+  return true;
 }
 pintarDatos();
 $('#selFondo').value = S.ajustes.fondo;
@@ -2755,7 +2847,7 @@ if (esMovil()) abrirPanel(!base().items.length);
 // Abrir sin cobertura (JJ, 10/12/2026): en https (GitHub Pages), sw.js guarda la página y Leaflet en el aparato.
 // Abierta como archivo (file://) no se puede ni hace falta; si falta sw.js, la página sigue igual.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { arreglarOcr, frasesParcelas, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, alternarQuitada, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS };
 rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas

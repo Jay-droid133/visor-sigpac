@@ -246,6 +246,13 @@ details.adv summary{cursor:pointer;color:var(--mut)}
   -webkit-print-color-adjust:exact;print-color-adjust:exact}
 .leaflet-container{font:13px/1.4 "Segoe UI",system-ui,Arial,sans-serif}
 .ctl{background:#fff;border-radius:6px;box-shadow:0 1px 5px rgba(0,0,0,.35)}
+/* Mi ubicación (JJ, 10/12/2026): redondel blanco mientras no se sabe hacia dónde mira; flecha blanca orientada cuando se sabe */
+.yo{width:0;height:0}
+.yo .yo-in{position:absolute;left:-20px;top:-20px;width:40px;height:40px;transition:transform .25s linear;cursor:pointer}
+.yo svg{display:none;width:40px;height:40px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.yo i{position:absolute;left:11px;top:11px;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #1c4fa0;box-shadow:0 1px 4px rgba(0,0,0,.55)}
+.yo.rumbo svg{display:block}
+.yo.rumbo i{display:none}
 .ctl button{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;background:#fff;border-radius:6px;padding:0}
 .ctl button+button{border-top:1px solid var(--line);border-radius:0 0 6px 6px}
 .ctl button.on{color:#fff;background:var(--manejo)}
@@ -666,7 +673,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (23)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (24)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1882,7 +1889,51 @@ $('#selHuso').value = S.ajustes.huso;
 $('#selHuso').onchange = e => { S.ajustes.huso = e.target.value; guardar(); pintarPuntos(); actualizarGpsBox(); };
 
 /* ───────────── Ubicación en vivo ───────────── */
-const GPS = { watch: null, seguir: false, ult: null, mk: null, circ: null };
+const GPS = { watch: null, seguir: false, ult: null, mk: null, circ: null, rumbo: null, brujula: null, tBrujula: 0, tGps: 0 };
+/* Hacia dónde mira JJ: la brújula del móvil y, si va a más de 1,5 m/s, el rumbo del GPS (parado, el GPS no lo da) */
+const iconoYo = () => L.divIcon({ className: 'yo', iconSize: [0, 0], html: '<div class="yo-in"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 L33 35 L20 28 L7 35 Z" fill="#fff" stroke="#1c4fa0" stroke-width="2.4" stroke-linejoin="round"/></svg><i></i></div>' });
+const difAng = (a, b) => ((b - a + 540) % 360) - 180;
+function nuevoRumbo(r, fuente) {
+  if (r == null || !isFinite(r)) return;
+  r = ((r % 360) + 360) % 360;
+  const ahora = Date.now();
+  if (fuente === 'brujula') { GPS.tBrujula = ahora; if (ahora - GPS.tGps < 3000) return; } // andando, manda el GPS
+  else GPS.tGps = ahora;
+  // suavizado para que la flecha no tiemble (la brújula del móvil baila unos grados)
+  GPS.rumbo = GPS.rumbo == null || fuente === 'gps' ? r : (GPS.rumbo + difAng(GPS.rumbo, r) * 0.25 + 360) % 360;
+  pintarRumbo();
+}
+let rumboPend = false;
+function pintarRumbo() {
+  if (rumboPend) return; rumboPend = true;
+  requestAnimationFrame(() => {
+    rumboPend = false;
+    const el = GPS.mk && GPS.mk.getElement(); if (!el) return;
+    const sabe = GPS.rumbo != null && (Date.now() - Math.max(GPS.tBrujula, GPS.tGps) < 5000);
+    el.classList.toggle('rumbo', sabe);
+    const giro = sabe ? GPS.rumbo - ((map && map.getBearing) ? map.getBearing() : 0) : 0;
+    const inn = el.querySelector('.yo-in'), prev = +inn.dataset.giro || 0, dest = prev + difAng(prev, giro); // por el camino corto
+    inn.dataset.giro = dest; inn.style.transform = `rotate(${dest}deg)`;
+  });
+}
+function onBrujula(e) {
+  let r = null;
+  if (e.webkitCompassHeading != null) r = e.webkitCompassHeading; // iPhone
+  else if ((e.absolute || e.type === 'deviceorientationabsolute') && e.alpha != null) r = 360 - e.alpha; // Android
+  if (r == null) return;
+  const ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+  nuevoRumbo(r + ang, 'brujula');
+}
+function iniciarBrujula() {
+  if (GPS.brujula) return;
+  const ev = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
+  window.addEventListener(ev, onBrujula); GPS.brujula = ev;
+  // En iPhone (y en algún Chrome nuevo) hay que pedir permiso, y solo se puede al tocar un botón: esto se llama al tocar «Mi ubicación».
+  // Si no lo dan, simplemente no llegan datos y se queda el redondel.
+  try { if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().catch(() => { }); } catch (e) { }
+}
+function pararBrujula() { if (GPS.brujula) window.removeEventListener(GPS.brujula, onBrujula); GPS.brujula = null; GPS.rumbo = null; GPS.tBrujula = GPS.tGps = 0; }
+setInterval(() => { if (GPS.mk) pintarRumbo(); }, 2000); // si deja de llegar la dirección, vuelve el redondel
 function errorGeo(e) {
   if (!('geolocation' in navigator)) return 'Este navegador no permite obtener la ubicación.';
   if (window.isSecureContext === false) return 'La ubicación solo funciona si la página se abre desde una dirección https:// (o como archivo en el PC). Ahora está abierta desde una dirección http:// sin cifrar.';
@@ -1913,12 +1964,14 @@ function botonUbicacion() {
 function iniciarGPS() {
   if (!('geolocation' in navigator) || window.isSecureContext === false) { toast(errorGeo(), 'err', 15000); return; }
   GPS.seguir = true; GPS.primera = true;
+  iniciarBrujula();
   GPS.watch = navigator.geolocation.watchPosition(p => {
     GPS.ult = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, t: Date.now() };
+    if (p.coords.speed > 1.5 && p.coords.heading != null && !isNaN(p.coords.heading)) nuevoRumbo(p.coords.heading, 'gps');
     const ll = [GPS.ult.lat, GPS.ult.lon];
     if (!GPS.mk) {
       GPS.circ = L.circle(ll, { radius: GPS.ult.acc, color: '#1c7cf4', weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map);
-      GPS.mk = L.circleMarker(ll, { radius: 8, color: '#fff', weight: 3, fillColor: '#1c7cf4', fillOpacity: 1 }).addTo(map);
+      GPS.mk = L.marker(ll, { icon: iconoYo(), keyboard: false, zIndexOffset: 1000 }).addTo(map); pintarRumbo();
       GPS.mk.on('click', ev => { L.DomEvent.stop(ev); popupGPS(); });
     } else { GPS.mk.setLatLng(ll); GPS.circ.setLatLng(ll).setRadius(GPS.ult.acc); }
     if (GPS.seguir) map.setView(ll, GPS.primera ? Math.max(map.getZoom(), 17) : map.getZoom(), { animate: !GPS.primera });
@@ -1929,7 +1982,7 @@ function iniciarGPS() {
 }
 function pararGPS() {
   if (GPS.watch !== null) navigator.geolocation.clearWatch(GPS.watch);
-  GPS.watch = null; GPS.seguir = false; GPS.ult = null;
+  GPS.watch = null; GPS.seguir = false; GPS.ult = null; pararBrujula();
   if (GPS.mk) { map.removeLayer(GPS.mk); map.removeLayer(GPS.circ); GPS.mk = GPS.circ = null; }
   estadoBotonGPS(); actualizarGpsBox();
 }
@@ -2407,7 +2460,7 @@ if (esMovil()) abrirPanel(!base().items.length);
 // Abierta como archivo (file://) no se puede ni hace falta; si falta sw.js, la página sigue igual.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
 window.__bts = { get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
-  empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, alternarQuitada, listaPoligonos, listaParcelas, idb, OFF, urlsZona };
+  empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, alternarQuitada, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS };
 rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas
 })();

@@ -135,8 +135,16 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .fila input{width:100%;min-width:0;height:28px;padding:0 2px;font:inherit;font-weight:600;font-size:14px;text-align:center;border:1px solid #e3e7ea;border-radius:4px;background:#fff;color:inherit;font-variant-numeric:tabular-nums}
 .fila input:hover{border-color:#c9d1d6}
 .fila input:focus{border-color:var(--acc);outline:none;box-shadow:0 0 0 2px rgba(17,96,126,.18)}
-/* En el ordenador, la flecha de Chrome del desplegable tapaba el número (JJ, 10/12/2026): fuera; el desplegable se abre al pulsar la casilla */
-@media (hover:hover) and (pointer:fine){.fila input::-webkit-calendar-picker-indicator{display:none!important}}
+/* Desplegable propio de las casillas de las filas (JJ, 10/12/2026): sale entero al pulsar, aunque la casilla ya tenga algo, y se filtra al teclear */
+#desp{position:fixed;z-index:3000;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25);overflow-y:auto;overscroll-behavior:contain;font-size:14px;color:var(--ink);padding:3px 0}
+#desp[hidden]{display:none}
+#desp .o{padding:6px 12px;cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
+#desp .o small{color:var(--mut);margin-left:6px;font-size:12px}
+#desp .o.sel{background:#e3f1f6;font-weight:700}
+#desp .o.act{background:var(--acc);color:#fff}
+#desp .o.act small{color:#dfeff4}
+@media (hover:hover){#desp .o:hover{background:var(--acc);color:#fff}#desp .o:hover small{color:#dfeff4}}
+@media (pointer:coarse){#desp{font-size:16px}#desp .o{padding:10px 14px}}
 .fila input::placeholder{color:#a3acb3;font-weight:400;font-size:12px}
 .fila .sup{text-align:right;font-weight:700;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums;overflow:hidden}
 .fila.load .sup{color:var(--mut);font-weight:400}
@@ -550,7 +558,6 @@ html{color-scheme:only light}
       <div class="campo-bar"><button class="btn" id="btFijar" type="button">Fijar lo declarado</button><button class="btn" id="btDeshacer" type="button" title="Deshacer el último cambio de la lista" disabled>↶ Deshacer</button><button class="btn" id="btRehacer" type="button" title="Rehacer lo deshecho" disabled>↷ Rehacer</button></div>
       <p class="hint" id="hintCampo" hidden></p>
       <ul class="lista" id="lista"></ul>
-      <datalist id="dlMun"></datalist><datalist id="dlPol"></datalist><datalist id="dlPar"></datalist><datalist id="dlRec"></datalist>
       <div class="btns">
         <button class="btn" id="btOrdenar" title="Por municipio, polígono, parcela y recinto, y renumera 1, 2, 3…">Ordenar</button>
         <button class="btn" id="btRenum" title="Asigna 1, 2, 3… sin huecos, en el orden actual">Renumerar</button>
@@ -771,7 +778,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (57)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (58)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1498,7 +1505,7 @@ function pintarLista() {
   $('#hLista').textContent = `Parcelas de «${b.nombre}» (${b.items.length})`;
   const ae = document.activeElement, foco = ae && ul.contains(ae) && ae.dataset.f ? { id: ae.closest('[data-id]').dataset.id, f: ae.dataset.f, s: ae.selectionStart, e: ae.selectionEnd } : null;
   const NOM = { mun: 'Código del municipio', pol: 'Polígono', par: 'Parcela', rec: 'Recinto (opcional)' };
-  const inp = (id, f, v, ph, tit) => { const e = EDIC[id + '|' + f]; return `<input type="text" data-f="${f}" value="${esc(e !== undefined ? e : v)}" inputmode="numeric" enterkeyhint="${f === 'par' || f === 'rec' ? 'done' : 'next'}" autocomplete="off" list="dl${f[0].toUpperCase() + f.slice(1)}" aria-label="${NOM[f]}" title="${esc(tit || NOM[f])}"${ph ? ` placeholder="${ph}"` : ''}>`; };
+  const inp = (id, f, v, ph, tit) => { const e = EDIC[id + '|' + f]; return `<input type="text" data-f="${f}" value="${esc(e !== undefined ? e : v)}" inputmode="numeric" enterkeyhint="${f === 'par' || f === 'rec' ? 'done' : 'next'}" autocomplete="off" aria-autocomplete="list" aria-label="${NOM[f]}" title="${esc(tit || NOM[f])}"${ph ? ` placeholder="${ph}"` : ''}>`; };
   let h = '<li class="cab" aria-hidden="true"><span>Nº</span><span>Mun.</span><span>Pol.</span><span>Parc.</span><span>Rec.</span><span>ha</span><span></span></li>';
   b.items.forEach((it, i) => {
     const d = datos(it) || { st: 'cargando' };
@@ -1529,13 +1536,13 @@ function pintarLista() {
 // Al entrar en una casilla se llena su desplegable con lo que hay en el SIGPAC para lo escrito a su izquierda
 async function llenarDesplegable(i) {
   const f = i.dataset.f, li = i.closest('li[data-id]'); if (!li) return;
-  const dl = $('#dl' + f[0].toUpperCase() + f.slice(1)), val = k => { const x = li.querySelector(`input[data-f="${k}"]`); return x ? numFila(x.value) : NaN; };
+  const val = k => { const x = li.querySelector(`input[data-f="${k}"]`); return x ? numFila(x.value) : NaN; };
   let w;
   if (li.dataset.id === 'nueva') w = { p: +selProv.value, m: val('mun'), a: +$('#inAgr').value || 0, z: +$('#inZona').value || 0 };
   else { const x = base().items.find(q => q.id === li.dataset.id); if (!x) return; w = { p: x.p, m: val('mun') || x.m, a: x.a, z: x.z }; }
   const pol = val('pol'), par = val('par');
-  const poner = (vs, et) => { if (document.activeElement === i) dl.innerHTML = vs.map(v => `<option value="${v}"${et ? ` label="${esc(et(v))}"` : ''}>`).join(''); };
-  dl.innerHTML = '';
+  const poner = (vs, et) => { if (document.activeElement === i && DESP.inp === i) { DESP.vs = vs.map(v => ({ v: String(v), et: et ? et(v) : '' })); pintarDesp(); } };
+  DESP.vs = []; pintarDesp();
   try {
     if (f === 'mun') { if (w.p === +selProv.value) { const os = [...selMun.options].filter(o => +o.value > 0); poner(os.map(o => +o.value), v => (os.find(o => +o.value === v) || {}).textContent || ''); } return; }
     if (!(w.m > 0)) return;
@@ -1546,7 +1553,81 @@ async function llenarDesplegable(i) {
     else if (par > 0) poner(pars.get(par) || []);
   } catch (e) { /* sin desplegable: se puede escribir igual */ }
 }
-$('#lista').addEventListener('focusin', e => { if (e.target.matches && e.target.matches('input[data-f]')) llenarDesplegable(e.target); });
+/* Desplegable propio (JJ, 10/12/2026: con <datalist> el navegador solo enseñaba lo que contenía lo ya escrito, y con la casilla
+   rellena no salía nada). Al entrar en la casilla sale la lista entera, con lo escrito resaltado; al teclear se filtra (lo que empieza
+   por lo escrito y, en los municipios, también por el nombre). Se puede escribir igual. ↑/↓ y Intro eligen; Esc lo cierra. */
+const DESP = { el: null, inp: null, vs: [], filtrar: false, act: -1, clave: '', eligiendo: false };
+const sinTildes = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function despEl() {
+  if (DESP.el) return DESP.el;
+  const d = document.createElement('div'); d.id = 'desp'; d.setAttribute('role', 'listbox'); d.hidden = true; document.body.appendChild(d);
+  d.addEventListener('mousedown', e => e.preventDefault()); // no quita el foco de la casilla
+  d.addEventListener('click', e => { const o = e.target.closest('[data-v]'); if (o) elegirDesp(o.dataset.v); });
+  return DESP.el = d;
+}
+function cerrarDesp() { if (DESP.el) DESP.el.hidden = true; DESP.act = -1; }
+const claveDesp = i => { const li = i.closest('[data-id]'); return (li ? li.dataset.id : '') + '|' + i.dataset.f; };
+function pintarDesp() {
+  const i = DESP.inp, d = despEl();
+  if (!i || !i.isConnected || document.activeElement !== i || !DESP.vs.length) { cerrarDesp(); return; }
+  const q = i.value.trim(), nq = sinTildes(q);
+  const vs = DESP.filtrar && q ? DESP.vs.filter(o => o.v.startsWith(q) || (o.et && sinTildes(o.et).includes(nq))) : DESP.vs;
+  if (!vs.length || (vs.length === 1 && vs[0].v === q && DESP.filtrar)) { cerrarDesp(); return; }
+  d.innerHTML = vs.map((o, k) => `<div class="o${o.v === q ? ' sel' : ''}${k === DESP.act ? ' act' : ''}" data-v="${esc(o.v)}" role="option">${esc(o.v)}${o.et ? `<small>${esc(o.et)}</small>` : ''}</div>`).join('');
+  d.hidden = false; colocarDesp();
+  const s = d.querySelector('.act') || d.querySelector('.sel');
+  if (s) d.scrollTop = Math.max(0, s.offsetTop - (DESP.act >= 0 ? d.clientHeight - s.offsetHeight - 4 : d.clientHeight / 2 - s.offsetHeight / 2));
+}
+function colocarDesp() {
+  const d = DESP.el, i = DESP.inp; if (!d || d.hidden || !i || !i.isConnected) return;
+  const r = i.getBoundingClientRect(), vv = window.visualViewport, alto = vv ? vv.height + vv.offsetTop : innerHeight;
+  const abajo = alto - r.bottom - 6, arriba = r.top - 6, ponAbajo = abajo >= 170 || abajo >= arriba;
+  const w = Math.max(r.width, i.dataset.f === 'mun' ? 240 : 96);
+  d.style.minWidth = w + 'px'; d.style.maxHeight = Math.max(80, Math.min(280, (ponAbajo ? abajo : arriba) - 4)) + 'px';
+  d.style.left = Math.max(4, Math.min(r.left, innerWidth - d.offsetWidth - 4)) + 'px';
+  d.style.top = (ponAbajo ? r.bottom + 2 : Math.max(4, r.top - 2 - d.offsetHeight)) + 'px';
+}
+function elegirDesp(v) {
+  const i = DESP.inp; if (!i || !i.isConnected) return;
+  const li = i.closest('[data-id]'), nueva = li && li.dataset.id === 'nueva', f = i.dataset.f;
+  i.value = v; DESP.eligiendo = true;
+  try { i.dispatchEvent(new Event('input', { bubbles: true })); } finally { DESP.eligiendo = false; }
+  DESP.filtrar = false; cerrarDesp();
+  if (!nueva) { i.dispatchEvent(new Event('change', { bubbles: true })); return; } // en una fila puesta, se aplica ya
+  const sig = { mun: 'pol', pol: 'par' }[f], x = sig && li.querySelector(`input[data-f="${sig}"]`);
+  if (x) { x.focus(); x.select(); } // en la fila nueva, a la casilla siguiente (municipio → polígono → parcela)
+}
+function abrirDesp(i) {
+  const c = claveDesp(i);
+  if (c !== DESP.clave || DESP.inp === i) DESP.filtrar = false; // al volver a la misma casilla tras repintar la lista, sigue filtrando
+  DESP.inp = i; DESP.clave = c; DESP.act = -1; llenarDesplegable(i);
+}
+$('#lista').addEventListener('focusin', e => { if (e.target.matches && e.target.matches('input[data-f]')) abrirDesp(e.target); });
+$('#lista').addEventListener('focusout', e => {
+  if (!e.target.matches || !e.target.matches('input[data-f]')) return;
+  setTimeout(() => { if (document.activeElement !== DESP.inp || !DESP.inp || !DESP.inp.isConnected) { if (!repintando) DESP.clave = ''; cerrarDesp(); } }, 0);
+});
+$('#lista').addEventListener('input', e => { if (DESP.eligiendo || e.target !== DESP.inp) return; DESP.filtrar = true; DESP.act = -1; pintarDesp(); });
+// pulsar en la casilla con el desplegable cerrado lo vuelve a abrir entero
+$('#lista').addEventListener('click', e => { const t = e.target; if (t.matches && t.matches('input[data-f]') && t === DESP.inp && (!DESP.el || DESP.el.hidden)) { DESP.filtrar = false; DESP.act = -1; llenarDesplegable(t); } });
+// teclado: antes que el Intro de la fila
+$('#lista').addEventListener('keydown', e => {
+  if (e.target !== DESP.inp) return;
+  const d = DESP.el, abierto = d && !d.hidden, n = abierto ? d.querySelectorAll('[data-v]').length : 0;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (!abierto) { DESP.filtrar = false; DESP.act = -1; llenarDesplegable(e.target); return; }
+    if (DESP.act < 0) { const os = [...d.querySelectorAll('[data-v]')], s = os.findIndex(o => o.classList.contains('sel')); DESP.act = s >= 0 ? s : (e.key === 'ArrowDown' ? -1 : n); }
+    DESP.act = Math.max(0, Math.min(n - 1, DESP.act + (e.key === 'ArrowDown' ? 1 : -1))); pintarDesp();
+  } else if (e.key === 'Enter' && abierto && DESP.act >= 0) {
+    const o = d.querySelectorAll('[data-v]')[DESP.act]; if (!o) return;
+    e.preventDefault(); e.stopImmediatePropagation(); elegirDesp(o.dataset.v);
+  } else if (e.key === 'Escape' && abierto) { e.preventDefault(); cerrarDesp(); }
+  else if (e.key === 'Tab') cerrarDesp();
+}, true);
+window.addEventListener('resize', colocarDesp);
+if (window.visualViewport) visualViewport.addEventListener('resize', colocarDesp);
+document.addEventListener('scroll', e => { if (DESP.el && !DESP.el.hidden && !DESP.el.contains(e.target)) colocarDesp(); }, true);
 function focoNueva(f) { const el = $(`#lista [data-id="nueva"] input[data-f="${f}"]`); if (el) { el.focus(); el.select(); } }
 // ¿Existe ese código de municipio en la provincia? null si no se ha podido cargar la lista (se acepta lo escrito)
 async function munValido(p, m) { try { const l = await municipios(p); return l.find(x => x.c === m) || false; } catch (e) { return null; } }
@@ -1631,8 +1712,6 @@ $('#lista').addEventListener('focusout', e => {
   }, 0);
 });
 $('#lista').addEventListener('mousedown', e => { if (e.target.closest('.mas')) e.preventDefault(); }); // el «+» no quita el foco de la casilla
-// Sin la flecha de Chrome (ordenador), el desplegable se abre al pulsar en la casilla
-$('#lista').addEventListener('click', e => { const t = e.target; if (t.matches && t.matches('input[list]') && matchMedia('(hover:hover) and (pointer:fine)').matches && t.showPicker) { llenarDesplegable(t); try { t.showPicker(); } catch (er) {} } });
 $('#btOrdenar').onclick = () => {
   const b = base(); if (b.items.length < 2) return;
   const nm = it => String(it.mn || '');

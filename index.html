@@ -703,7 +703,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (36)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (37)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1652,6 +1652,16 @@ function interiorAnillo(r) {
   }
   return best;
 }
+/* Parcelas de la base que ya llevan su globito (JJ, 10/12/2026): en ellas no se pone el rótulo polígono:parcela del SIGPAC,
+   para que no salga repetido. Solo las parcelas enteras: con un recinto suelto, el globito es del recinto y el rótulo de la parcela sigue. */
+const claveNum = v => v.map(n => +n).join('-');
+let ELEGIDAS = new Set();
+function ponerElegidas() {
+  const b = base(), s = new Set(b ? b.items.filter(it => !it.rec).map(it => claveNum([it.p, it.m, it.a, it.z, it.pol, it.par])) : []);
+  const igual = s.size === ELEGIDAS.size && [...s].every(k => ELEGIDAS.has(k));
+  ELEGIDAS = s;
+  if (!igual && sigpacP && map && map.hasLayer(sigpacP)) sigpacP.redraw();
+}
 function prepararMVT(capas) {
   const c = capas.recinto || Object.values(capas)[0]; if (!c) return { E: 4096, lindes: [], etqs: [] };
   const seg = new Map(), parc = new Map();
@@ -1664,11 +1674,11 @@ function prepararMVT(capas) {
       if (!e) seg.set(k, { pk, n: 1, s: [r[i], r[i + 1], r[i + 2], r[i + 3]] }); else { e.n++; if (e.pk !== pk) e.otra = true; }
     }
     const sup = +q.superficie || 0, p0 = parc.get(pk);
-    if (!p0 || sup > p0.sup) parc.set(pk, { sup, ring: f.rings[0], txt: q.poligono + ':' + q.parcela, ha: 0 });
+    if (!p0 || sup > p0.sup) parc.set(pk, { sup, ring: f.rings[0], txt: q.poligono + ':' + q.parcela, ha: 0, k: claveNum([q.provincia, q.municipio, q.agregado, q.zona, q.poligono, q.parcela]) });
     parc.get(pk).ha += sup / 10000;
   }
   const lindes = []; for (const e of seg.values()) if (e.n === 1 || e.otra) lindes.push(e.s);
-  const etqs = []; for (const p of parc.values()) { const pt = interiorAnillo(p.ring); if (pt) etqs.push({ x: pt[0], y: pt[1], txt: p.txt, ha: p.ha }); }
+  const etqs = []; for (const p of parc.values()) { const pt = interiorAnillo(p.ring); if (pt) etqs.push({ x: pt[0], y: pt[1], txt: p.txt, ha: p.ha, k: p.k }); }
   return { E: c.extent || 4096, lindes, etqs };
 }
 const cacheMVT = new Map();
@@ -1702,6 +1712,7 @@ function pintarParcelas(cv, d, sc, ox, oy, z, dpr) {
   g.strokeStyle = 'rgba(0,0,0,.8)'; g.fillStyle = '#fff';
   for (const e of d.etqs) {
     if (z === 15 && e.ha < 2) continue; // en el zoom 15, solo las grandes: si no, no se leen
+    if (ELEGIDAS.has(e.k)) continue; // ya tiene su globito
     const x = e.x * sc - ox, yy = e.y * sc - oy, w = g.measureText(e.txt).width / 2 + 3 * dpr;
     if (x + w < 0 || x - w > W || yy + fs < 0 || yy - fs > H) continue;
     g.strokeText(e.txt, x, yy); g.fillText(e.txt, x, yy);
@@ -2197,6 +2208,7 @@ function capaParcela(it, d, interactivo, bn) {
 function pintarMapa() {
   if (!map) return;
   grpParc.clearLayers(); grpPts.clearLayers(); grpRec.clearLayers();
+  ponerElegidas();
   for (const it of base().items) {
     const d = datos(it); if (!d || d.st !== 'ok' || !d.rec.length) continue;
     grpParc.addLayer(capaParcela(it, d, true));
@@ -3081,7 +3093,7 @@ if (esMovil()) abrirPanel(!base().items.length);
 // Abrir sin cobertura (JJ, 10/12/2026): en https (GitHub Pages), sw.js guarda la página y Leaflet en el aparato.
 // Abierta como archivo (file://) no se puede ni hace falta; si falta sw.js, la página sigue igual.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { ESPEJO, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { ESPEJO, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, alternarQuitada, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS };
 rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas

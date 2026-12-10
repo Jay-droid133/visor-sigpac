@@ -12,7 +12,7 @@
 /* Visor de base territorial SIGPAC — un solo archivo, sin instalación.
    Pantalla: panel lateral (o inferior en el móvil) + mapa. Impresión: A4 apaisado (plano) + A4 vertical (relación). */
 :root{--ink:#1d2329;--mut:#5d6873;--line:#d8dde2;--bg:#f4f5f6;--panel:#fff;--red:#e10600;--red-bg:#fdecea;--acc:#11607e;--acc-dk:#0b4a61;
-  --ok:#0b7a3e;--puerta:#0b7a3e;--manejo:#1c5fc4;--otro:#7a4fb8;--mor:#8e1fa8;--warn:#a85d00;--warn-bg:#fff4e0;--focus:#1c5fc4}
+  --ok:#0b7a3e;--puerta:#0b7a3e;--manejo:#1c5fc4;--otro:#7a4fb8;--mor:#8e1fa8;--ama:#f5c400;--ama-dk:#8a6d00;--azu:#1e88e5;--warn:#a85d00;--warn-bg:#fff4e0;--focus:#1c5fc4}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -125,6 +125,25 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .fila .acc button[data-a=del]{color:#b00400;border-color:#efb3ae}
 .fila .acc button svg{width:14px;height:14px}
 .fila .det{grid-column:2/-1;font-size:12px;color:#b00400;line-height:1.3}
+.fila.nue{background:#fff8d6}
+.fila.nue:not(.bad) .num{border-color:#d4a800;color:var(--ama-dk);background:#fff3a8}
+.fila.qui{background:#e7f1fc}
+.fila.qui:not(.bad) .num{border-color:var(--azu);color:var(--azu);border-style:dashed}
+.fila.qui .sup{text-decoration:line-through;color:var(--azu)}
+.lista.quitando .fila:not(.nueva):not(.mases):not(.cab) .num{cursor:pointer;box-shadow:0 0 0 3px rgba(30,136,229,.3)}
+.campo-bar{display:flex;gap:6px;margin:8px 0 2px}
+.campo-bar .btn{flex:1;min-height:36px;padding:6px 8px}
+#btNuevas.on{background:var(--ama);border-color:#d4a800;color:#3d3000}
+#btQuitar.on{background:var(--azu);border-color:var(--azu);color:#fff}
+#chipCampo{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:1000;display:none;align-items:center;gap:8px;padding:5px 6px 5px 12px;border-radius:18px;
+  font-weight:700;font-size:13px;box-shadow:0 1px 6px rgba(0,0,0,.4);white-space:nowrap}
+#chipCampo.on{display:flex}
+#chipCampo.nueva{background:var(--ama);color:#3d3000}
+#chipCampo.quitar{background:var(--azu);color:#fff}
+#chipCampo button{border:0;border-radius:12px;background:rgba(255,255,255,.85);color:var(--ink);font-weight:700;font-size:12px;padding:4px 9px}
+.tot .campo-tot{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;margin:2px 0 6px}
+.tot .campo-tot .q b{color:var(--azu)}
+.tot .campo-tot .n b{color:var(--ama-dk)}
 .fila.nueva{background:#f6f9fa;border-bottom:0}
 .fila.nueva .num{border-style:dashed;border-color:#a3acb3;color:#a3acb3}
 .fila.nueva input{border-color:#c9d1d6}
@@ -168,6 +187,10 @@ details.adv summary{cursor:pointer;color:var(--mut)}
   -webkit-print-color-adjust:exact;print-color-adjust:exact}
 .lbl.mor span{border-color:var(--mor);color:var(--mor)}
 .lbl.mor i{color:var(--mor)}
+.lbl.ama span{border-color:#d4a800;color:var(--ama-dk);background:#fffbe0}
+.lbl.ama i{color:var(--ama-dk)}
+.lbl.azu span{border-color:var(--azu);color:var(--azu)}
+.lbl.azu i{color:var(--azu);text-decoration:line-through}
 /* De lejos, globito y etiqueta más pequeños, pero legibles */
 .etq-m .lbl span{min-width:22px;height:22px;padding:0 4px;border-width:2px;font-size:12px;line-height:18px}
 .etq-m .lbl i{top:12px;font-size:11px;line-height:14px;padding:0 3px}
@@ -280,6 +303,11 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .leg span{display:inline-flex;align-items:center;gap:1.8mm}
 .leg i{display:inline-block;width:7mm;height:4mm;border:2px solid var(--red);background:rgba(225,6,0,.25);-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .leg i.mor{border-color:var(--mor);background:rgba(142,31,168,.25)}
+.leg i.ama{border-color:#d4a800;background:rgba(245,196,0,.35)}
+.leg i.azu{border-color:var(--azu);border-style:dashed;background:rgba(30,136,229,.25)}
+table.rel tr.grp td{font-weight:700;background:#eef2f4;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+table.rel tr.sub td{font-style:italic;border-top:1px solid #000}
+table.rel tr.tt2 td{font-weight:700}
 .leg .sym{width:5.5mm;height:5.5mm;font-size:7pt;border-width:1px}
 .pf .tot2{text-align:right;font-weight:700;font-size:11pt;white-space:nowrap}
 .pf .src{grid-column:1/4;color:#444;font-size:7.5pt}
@@ -409,6 +437,8 @@ table.rel tr.bad td{color:#b00400}
 
       <h2 id="hLista">Parcelas</h2>
       <p class="hint" style="margin:2px 0 0">Última fila: municipio (código), polígono, parcela y, si es un recinto suelto, recinto. Intro o <b>+</b> la mete en la lista. El <b>+</b> bajo cada casilla empieza otra fila con lo de su izquierda igual: otro recinto, otra parcela, otro polígono u otro municipio. Las casillas de las filas puestas también se pueden cambiar.</p>
+      <div class="campo-bar"><button class="btn" id="btNuevas" aria-pressed="false" title="Lo que se meta mientras está pulsado es una parcela nueva sobre las declaradas (amarillo)">Añadir nuevas</button><button class="btn" id="btQuitar" aria-pressed="false" title="Mientras está pulsado, tocar una parcela declarada (en el mapa o su número) la marca como quitada (azul); otro toque la recupera">Quitar declaradas</button></div>
+      <p class="hint" id="hintCampo" hidden></p>
       <ul class="lista" id="lista"></ul>
       <div class="btns">
         <button class="btn" id="btOrdenar" title="Por municipio, polígono, parcela y recinto, y renumera 1, 2, 3…">Ordenar</button>
@@ -611,7 +641,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (19)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (20)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -621,6 +651,8 @@ const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5
 const TIPOS = { puerta: 'Puerta de entrada', manejo: 'Instalaciones de manejo', otro: 'Otro punto' };
 const LETRA = { puerta: 'P', manejo: 'M', otro: 'O' };
 const ROJO = '#e10600';
+const AMARILLO = '#f5c400', AZUL = '#1e88e5', EST = ['nueva', 'quitada']; // parcelas nuevas y quitadas en el campo (JJ, 10/12/2026)
+let modoCampo = null; // null, 'nueva' o 'quitar'
 const MORADO = '#8e1fa8'; // recintos sueltos (JJ, 10/12/2026): contorno, relleno, globito y nº de la fila
 
 /* ───────────── Estado y almacenamiento local ───────────── */
@@ -685,7 +717,7 @@ const base = () => S.bases[S.cur];
 let tGuardar = null;
 // «modificada» de cada base: se pone al día al guardar si ha cambiado su contenido (nombre, título, parcelas o puntos).
 // Sirve para quedarse con la versión más reciente al juntar datos de SharePoint (puente con Power Apps).
-const huella = b => JSON.stringify([b.nombre, b.titulo, b.sol || '', b.tit || '', b.rega || '', b.fin || '', b.etq || '', b.items.map(x => [x.ord, x.p, x.m, x.a, x.z, x.pol, x.par, x.rec || 0]), b.puntos]);
+const huella = b => JSON.stringify([b.nombre, b.titulo, b.sol || '', b.tit || '', b.rega || '', b.fin || '', b.etq || '', b.items.map(x => [x.ord, x.p, x.m, x.a, x.z, x.pol, x.par, x.rec || 0, x.est || '']), b.puntos]);
 const HUELLAS = {};
 for (const b of Object.values(S.bases)) { if (!b.modificada) b.modificada = b.creada || Date.now(); HUELLAS[b.id] = huella(b); }
 function guardar() {
@@ -808,16 +840,20 @@ function resumen(rec) {
 }
 const usosTxt = (usos, sep) => Object.entries(usos).sort((a, b) => b[1] - a[1]).map(([u, s]) => `${u} ${ha(s)}`).join(sep || ' · ');
 function totales() {
-  const t = { sup: 0, usos: {}, ok: 0, mal: 0, err: 0, carg: 0, calc: false, cache: false };
+  // sup = la resultante: declarada − quitadas + nuevas (sin nuevas ni quitadas, la declarada). Los usos, de la resultante.
+  const t = { sup: 0, dec: 0, nue: 0, qui: 0, campo: false, usos: {}, ok: 0, mal: 0, err: 0, carg: 0, calc: false, cache: false };
   for (const it of base().items) {
+    if (it.est) t.campo = true;
     const d = datos(it);
     if (!d || d.st === 'cargando') { t.carg++; continue; }
     if (d.st === 'noexiste') { t.mal++; continue; }
     if (d.st === 'error') { t.err++; continue; }
-    const r = resumen(d.rec); t.ok++; t.sup += r.sup; if (r.calc) t.calc = true; if (d.cacheT && !d.fresco) t.cache = true;
-    for (const [u, s] of Object.entries(r.usos)) t.usos[u] = (t.usos[u] || 0) + s;
+    const r = resumen(d.rec); t.ok++; if (r.calc) t.calc = true; if (d.cacheT && !d.fresco) t.cache = true;
+    if (it.est === 'nueva') t.nue += r.sup; else { t.dec += r.sup; if (it.est === 'quitada') t.qui += r.sup; }
+    if (it.est !== 'quitada') for (const [u, s] of Object.entries(r.usos)) t.usos[u] = (t.usos[u] || 0) + s;
   }
-  t.sup = Math.round(t.sup * 10000) / 10000;
+  const r4 = v => Math.round(v * 10000) / 10000;
+  t.dec = r4(t.dec); t.nue = r4(t.nue); t.qui = r4(t.qui); t.sup = r4(t.dec - t.qui + t.nue);
   return t;
 }
 
@@ -887,6 +923,7 @@ function anadir(lista) { // lista de {p,m,mn,a,z,pol,par}; devuelve nº añadida
     const k = clave(x), ya = b.items.find(it => clave(it) === k && (!it.rec || !x.rec || it.rec === x.rec));
     if (ya) { rep.push(`${etq(x)} (${(ya.rec || 0) === (x.rec || 0) ? 'ya es la nº ' + ya.ord : `ya está en la nº ${ya.ord} como ${ya.rec ? 'recinto ' + ya.rec : 'parcela entera'}`})`); continue; }
     const it = Object.assign({ id: uid(), ord: siguienteOrden() }, x);
+    if (modoCampo === 'nueva') it.est = 'nueva';
     b.items.push(it); nuevos.push(it);
   }
   if (rep.length) toast('Parcela repetida, no se añade otra vez: ' + rep.join(', ') + '.', 'warn', 9000);
@@ -895,6 +932,33 @@ function anadir(lista) { // lista de {p,m,mn,a,z,pol,par}; devuelve nº añadida
   if (nuevos.length) esperarYEncuadrar(nuevos);
   return nuevos.length;
 }
+function ponerModoCampo(m) {
+  modoCampo = modoCampo === m ? null : m;
+  for (const [id, v] of [['#btNuevas', 'nueva'], ['#btQuitar', 'quitar']]) { $(id).classList.toggle('on', modoCampo === v); $(id).setAttribute('aria-pressed', modoCampo === v); }
+  const txt = modoCampo === 'nueva' ? 'Añadiendo parcelas nuevas: lo que meta ahora (filas, texto o tocando el mapa) sale en amarillo. Pulse otra vez el botón para terminar.'
+    : modoCampo === 'quitar' ? 'Quitando declaradas: toque una parcela en el mapa o su número en la lista y pasa a azul; otro toque la recupera. Pulse otra vez el botón para terminar.' : '';
+  $('#hintCampo').textContent = txt; $('#hintCampo').hidden = !txt;
+  $('#lista').classList.toggle('quitando', modoCampo === 'quitar');
+  if (map) {
+    let c = $('#chipCampo');
+    if (!c) {
+      c = document.createElement('div'); c.id = 'chipCampo'; c.innerHTML = '<span></span><button type="button">Terminar</button>';
+      map.getContainer().appendChild(c); L.DomEvent.disableClickPropagation(c);
+      c.querySelector('button').onclick = () => ponerModoCampo(modoCampo);
+    }
+    c.className = modoCampo ? 'on ' + modoCampo : '';
+    c.querySelector('span').textContent = modoCampo === 'nueva' ? 'Añadiendo parcelas nuevas' : 'Quitando declaradas';
+  }
+}
+function alternarQuitada(id) {
+  const it = base().items.find(x => x.id === id); if (!it) return;
+  if (it.est === 'nueva') { toast('Es una parcela nueva: para quitarla de la lista, ✕ en su fila.', 'warn'); return; }
+  if (it.est === 'quitada') delete it.est; else it.est = 'quitada';
+  guardar(); pintar();
+  toast(`Nº ${it.ord} (${etq(it)}): ${it.est ? 'quitada, en azul' : 'vuelve a estar declarada'}.`);
+}
+$('#btNuevas').onclick = () => ponerModoCampo('nueva');
+$('#btQuitar').onclick = () => ponerModoCampo('quitar');
 async function esperarYEncuadrar(nuevos) {
   for (let i = 0; i < 120; i++) { if (nuevos.every(it => { const d = datos(it); return d && d.st !== 'cargando'; })) break; await sleep(500); }
   encuadrar();
@@ -985,8 +1049,8 @@ function pintarLista() {
     }
     const nm = `${it.mn || 'Municipio ' + it.m} (${PROV[it.p] || 'prov. ' + it.p})${(it.a || it.z) ? ` · Agr. ${it.a} Zona ${it.z}` : ''}`;
     const rep = d.st === 'error' || (d.st === 'ok' && (resumen(d.rec).calc || d.aviso));
-    h += `<li class="fila ${cls}${it.rec ? ' rec' : ''}" data-id="${it.id}">
-      <span class="num">${it.ord}</span>${inp(it.id, 'mun', it.m, '', nm)}${inp(it.id, 'pol', it.pol)}${inp(it.id, 'par', it.par)}${inp(it.id, 'rec', it.rec || '', '—')}
+    h += `<li class="fila ${cls}${it.rec ? ' rec' : ''}${it.est === 'nueva' ? ' nue' : it.est === 'quitada' ? ' qui' : ''}" data-id="${it.id}">
+      <span class="num" title="${it.est === 'nueva' ? 'Parcela nueva' : it.est === 'quitada' ? 'Parcela quitada (no suma)' : 'Declarada'}">${it.ord}</span>${inp(it.id, 'mun', it.m, '', nm)}${inp(it.id, 'pol', it.pol)}${inp(it.id, 'par', it.par)}${inp(it.id, 'rec', it.rec || '', '—')}
       <span class="sup" title="${esc(tit)}">${sup}</span>
       <span class="acc">${rep ? '<button data-a="rep" title="Reintentar la consulta al SIGPAC" aria-label="Reintentar">⟳</button>' : ''}<button data-a="ver" title="Ver en el mapa" aria-label="Ver en el mapa">${ICO.ver}</button><button data-a="sub" title="Subir (intercambia el número con la anterior)" ${i ? '' : 'disabled'} aria-label="Subir">↑</button><button data-a="baj" title="Bajar (intercambia el número con la siguiente)" ${i < b.items.length - 1 ? '' : 'disabled'} aria-label="Bajar">↓</button><button data-a="del" title="Quitar de la lista" aria-label="Quitar">${ICO.del}</button></span>
       ${det ? `<span class="det">${det}</span>` : ''}</li>`;
@@ -1087,6 +1151,7 @@ $('#btOrdenar').onclick = () => {
   toast(`Ordenadas por municipio, polígono y parcela, y renumeradas de 1 a ${b.items.length}.`);
 };
 $('#lista').addEventListener('click', e => {
+  if (modoCampo === 'quitar' && e.target.closest('.num')) { const li = e.target.closest('li.fila[data-id]'); if (li && li.dataset.id !== 'nueva' && !li.classList.contains('mases')) alternarQuitada(li.dataset.id); return; }
   const bt = e.target.closest('button[data-a]'); if (!bt) return;
   if (bt.dataset.a.startsWith('mas')) { meterFila({ masMun: 'mun', masPol: 'pol', masPar: 'par', masRec: 'rec' }[bt.dataset.a]); return; }
   const b = base(), id = bt.closest('[data-id]').dataset.id, i = b.items.findIndex(x => x.id === id); if (i < 0) return;
@@ -1116,7 +1181,8 @@ function pintarTotales() {
   if (t.err) av += `<div class="msg err">${t.err} parcela(s) sin datos por un error de conexión; no cuentan. Pulse «Reintentar fallidas».</div>`;
   if (t.calc) av += `<div class="msg warn">Hay superficies marcadas con * calculadas a partir de la geometría, porque el SIGPAC no devolvió la cifra oficial. La que vale es la oficial: pulse «Reintentar fallidas» más tarde.</div>`;
   if (t.cache) av += `<div class="msg warn">Algunas parcelas muestran datos guardados de una consulta anterior porque el SIGPAC no responde ahora.</div>`;
-  el.innerHTML = `<div class="tot"><div class="big"><span>Total (${nomCuenta(t.ok, b.items)})</span><span>${ha(t.sup)} ha</span></div>
+  el.innerHTML = `<div class="tot"><div class="big"><span>${t.campo ? 'Resultante' : 'Total'} (${nomCuenta(t.ok, b.items)})</span><span>${ha(t.sup)} ha</span></div>
+    ${t.campo ? `<div class="campo-tot"><span>Declarada <b>${ha(t.dec)} ha</b></span><span class="q">Quitadas <b>− ${ha(t.qui)} ha</b></span><span class="n">Nuevas <b>+ ${ha(t.nue)} ha</b></span></div>` : ''}
     ${filas ? `<table><tbody>${filas}</tbody></table>` : ''}</div>${av}`;
   // resumen en la pestaña del móvil
   $('#tabParc').textContent = window.innerWidth <= 760 && t.ok ? `Parcelas · ${ha(t.sup)} ha` : 'Parcelas';
@@ -1405,7 +1471,7 @@ function puntoEtiqueta(rec) {
 }
 /* Globito con el nº de orden y, debajo, polígono:parcela(:recinto) si está activado en «Opciones» (JJ, 10/12/2026) */
 const etqPP = it => `${it.pol}:${it.par}${it.rec ? ':' + it.rec : ''}`;
-const iconoNum = it => L.divIcon({ className: 'lbl' + (it.rec ? ' mor' : ''), html: `<span>${it.ord}</span>${S.ajustes.etqPP !== false ? `<i>${etqPP(it)}</i>` : ''}`, iconSize: [0, 0] });
+const iconoNum = it => L.divIcon({ className: 'lbl' + (it.est === 'nueva' ? ' ama' : it.est === 'quitada' ? ' azu' : it.rec ? ' mor' : ''), html: `<span>${it.ord}</span>${S.ajustes.etqPP !== false ? `<i>${etqPP(it)}</i>` : ''}`, iconSize: [0, 0] });
 function tamEtiquetas() { if (!map) return; const z = map.getZoom(), c = map.getContainer(); c.classList.toggle('etq-m', z >= 14 && z < 16); c.classList.toggle('etq-s', z < 14); }
 const iconoPunto = (tipo, ref) => L.divIcon({ className: 'pmk', html: `<span class="bub ${tipo} d-n">${esc(ref)}</span>`, iconSize: [0, 0] });
 /* Coloca cada bocadillo encima de su punto o, si así tapa un número de parcela, otro bocadillo u otro punto, al lado (derecha, izquierda, abajo) */
@@ -1445,12 +1511,13 @@ function textoParcela(it, d) {
 }
 // En modo «parcelas» solo se ve el contorno de la parcela; en modo «recintos», también los límites de sus recintos
 function capaParcela(it, d, interactivo) {
-  const g = L.featureGroup(), verRec = S.ajustes.modo === 'recinto', COL = it.rec ? MORADO : ROJO;
+  const g = L.featureGroup(), verRec = S.ajustes.modo === 'recinto', COL = it.est === 'quitada' ? AZUL : it.est === 'nueva' ? AMARILLO : it.rec ? MORADO : ROJO;
   const fill = L.geoJSON({ type: 'FeatureCollection', features: d.rec.map((r, i) => ({ type: 'Feature', geometry: r.g, properties: { i } })) },
     { style: verRec ? { color: COL, weight: 1.5, opacity: 0.95, fillColor: COL, fillOpacity: 0.22 } : { stroke: false, fillColor: COL, fillOpacity: 0.22 },
       interactive: interactivo, onEachFeature: verRec && interactivo && HOVER ? (f, l) => l.bindTooltip(textoRecinto(it, d.rec[f.properties.i]), { sticky: true }) : undefined });
   g.addLayer(fill);
-  g.addLayer(L.polyline(contorno(d.rec), { color: COL, weight: 3, opacity: 1, interactive: false, lineCap: 'round' }));
+  if (interactivo) fill.on('click', ev => { if (modoCampo !== 'quitar') return; L.DomEvent.stop(ev); if (trasPulsacionLarga()) return; alternarQuitada(it.id); });
+  g.addLayer(L.polyline(contorno(d.rec), { color: COL, weight: 3, opacity: 1, interactive: false, lineCap: 'round', dashArray: it.est === 'quitada' ? '9 6' : null }));
   const pe = puntoEtiqueta(d.rec);
   if (pe) g.addLayer(L.marker(pe, { icon: iconoNum(it), interactive: false, keyboard: false }));
   if (interactivo && HOVER && !verRec) fill.bindTooltip(textoParcela(it, d), { sticky: true });
@@ -1752,7 +1819,7 @@ $('#fileImp').onchange = async e => {
     nb.titulo = src.titulo && src.titulo !== src.nombre && !NOMBRE_VIEJO.test(src.titulo) ? String(src.titulo) : ''; nb.nombre = nombreAuto(nb);
     const ent = v => Math.max(0, parseInt(v, 10) || 0);
     nb.items = (Array.isArray(src.items) ? src.items : []).filter(x => x && x.p && x.m && x.pol && x.par)
-      .map(x => Object.assign({ id: uid(), ord: ent(x.ord), p: ent(x.p), m: ent(x.m), mn: String(x.mn || ''), a: ent(x.a), z: ent(x.z), pol: ent(x.pol), par: ent(x.par) }, ent(x.rec) ? { rec: ent(x.rec) } : {}));
+      .map(x => Object.assign({ id: uid(), ord: ent(x.ord), p: ent(x.p), m: ent(x.m), mn: String(x.mn || ''), a: ent(x.a), z: ent(x.z), pol: ent(x.pol), par: ent(x.par) }, ent(x.rec) ? { rec: ent(x.rec) } : {}, EST.includes(x.est) ? { est: x.est } : {}));
     nb.puntos = (Array.isArray(src.puntos) ? src.puntos : []).filter(p => p && isFinite(p.lat) && isFinite(p.lon))
       .map(p => ({ id: uid(), tipo: TIPOS[p.tipo] ? p.tipo : 'otro', desc: String(p.desc || ''), lat: +p.lat, lon: +p.lon, prec: p.prec == null ? null : +p.prec, origen: ['gps', 'mapa', 'utm'].includes(p.origen) ? p.origen : 'mapa', fecha: +p.fecha || Date.now() }));
     S.bases[nb.id] = nb; S.cur = nb.id; guardar(); cambiarBase();
@@ -1775,7 +1842,7 @@ async function flujo(u8, Cls, modo) { return new Uint8Array(await new Response(n
 async function empaquetar(b) {
   const o = { f: 'bts', v: 1, id: b.id, n: b.nombre, e: b.etq || undefined, t: b.titulo && b.titulo !== b.nombre ? b.titulo : undefined, mod: b.modificada || Date.now(), c: b.creada,
     s: b.sol || undefined, ti: b.tit || undefined, r: b.rega || undefined, fi: b.fin || undefined,
-    it: b.items.map(x => [x.ord, x.p, x.m, x.a, x.z, x.pol, x.par, x.mn || ''].concat(x.rec ? [x.rec] : [])),
+    it: b.items.map(x => [x.ord, x.p, x.m, x.a, x.z, x.pol, x.par, x.mn || ''].concat(x.rec || x.est ? [x.rec || 0] : [], x.est ? [x.est === 'nueva' ? 'n' : 'q'] : [])),
     pt: b.puntos.map(p => [p.tipo, p.desc || '', +(+p.lat).toFixed(7), +(+p.lon).toFixed(7), p.prec == null ? null : Math.round(p.prec * 10) / 10, p.origen, p.fecha]) };
   return b64url(await flujo(new TextEncoder().encode(JSON.stringify(o)), CompressionStream, 'deflate-raw'));
 }
@@ -1785,7 +1852,7 @@ async function desempaquetar(t) {
   const ent = v => Math.max(0, parseInt(v, 10) || 0);
   const r = { id: String(o.id), nombre: String(o.n || ''), titulo: String(o.t || ''), creada: +o.c || Date.now(), modificada: +o.mod || 0,
     sol: String(o.s || ''), tit: String(o.ti || ''), rega: String(o.r || ''), fin: String(o.fi || ''),
-    items: o.it.filter(x => Array.isArray(x) && x[1] && x[2] && x[5] && x[6]).map(x => Object.assign({ id: uid(), ord: ent(x[0]), p: ent(x[1]), m: ent(x[2]), mn: String(x[7] || ''), a: ent(x[3]), z: ent(x[4]), pol: ent(x[5]), par: ent(x[6]) }, ent(x[8]) ? { rec: ent(x[8]) } : {})),
+    items: o.it.filter(x => Array.isArray(x) && x[1] && x[2] && x[5] && x[6]).map(x => Object.assign({ id: uid(), ord: ent(x[0]), p: ent(x[1]), m: ent(x[2]), mn: String(x[7] || ''), a: ent(x[3]), z: ent(x[4]), pol: ent(x[5]), par: ent(x[6]) }, ent(x[8]) ? { rec: ent(x[8]) } : {}, x[9] === 'n' ? { est: 'nueva' } : x[9] === 'q' ? { est: 'quitada' } : {})),
     puntos: o.pt.filter(p => Array.isArray(p) && isFinite(p[2]) && isFinite(p[3])).map(p => ({ id: uid(), tipo: TIPOS[p[0]] ? p[0] : 'otro', desc: String(p[1] || ''), lat: +p[2], lon: +p[3], prec: p[4] == null ? null : +p[4], origen: ['gps', 'mapa', 'utm'].includes(p[5]) ? p[5] : 'mapa', fecha: +p[6] || Date.now() })) };
   // paquetes de antes del nombre automático (sin «e»): la etiqueta sale del nombre si se escribió a mano
   r.etq = o.e !== undefined ? String(o.e || '') : etqDeNombre(o.n, r);
@@ -1992,14 +2059,21 @@ function orientPlano(b, puntos) {
 }
 function htmlPaginas(b, t, puntos) {
   const munis = [...new Set(b.items.map(it => it.mn || ('Mun. ' + it.m)))];
-  const filas = b.items.map(it => {
+  const fila = it => {
     const d = datos(it) || { st: 'cargando' };
     const lugar = esc(it.mn || 'Municipio ' + it.m) + (it.p != 6 && it.p != 10 ? ' (' + esc(PROV[it.p] || it.p) + ')' : '');
     const pp = `<td class="n">${it.ord}</td><td>${lugar}</td><td class="n">${it.pol}</td><td class="n">${it.par}</td>`;
     if (d.st === 'ok') { const r = resumen(d.rec); return `<tr>${pp}<td class="n">${it.rec ? 'solo nº ' + it.rec : r.n}</td><td>${esc(usosTxt(r.usos, '; '))}</td><td class="n">${ha(r.sup)}${r.calc ? ' *' : ''}</td></tr>`; }
     const txt = d.st === 'noexiste' ? 'No existe en el SIGPAC (no se suma)' : d.st === 'error' ? 'Sin datos: error de conexión (no se suma)' : 'Pendiente de datos (no se suma)';
     return `<tr class="bad">${pp}<td class="n">—</td><td>${txt}</td><td class="n">—</td></tr>`;
-  }).join('');
+  };
+  // Con nuevas o quitadas, la relación va agrupada: declaradas que se mantienen, quitadas y nuevas, con su subtotal
+  const supDe = its => its.reduce((s, it) => { const d = datos(it); return s + (d && d.st === 'ok' ? resumen(d.rec).sup : 0); }, 0);
+  const grupo = (tit, its, signo) => its.length ? `<tr class="grp"><td colspan="7">${tit} (${its.length})</td></tr>${its.map(fila).join('')}<tr class="sub"><td colspan="6">Subtotal ${tit.toLowerCase()}</td><td class="n">${signo}${ha(supDe(its))}</td></tr>` : '';
+  const filas = !t.campo ? b.items.map(fila).join('')
+    : grupo('Declaradas que se mantienen', b.items.filter(it => !it.est), '') + grupo('Quitadas', b.items.filter(it => it.est === 'quitada'), '− ') + grupo('Nuevas', b.items.filter(it => it.est === 'nueva'), '+ ');
+  const totRel = !t.campo ? `<tr class="tt"><td colspan="6">SUPERFICIE TOTAL (${nomCuenta(t.ok, b.items)})</td><td class="n">${ha(t.sup)}</td></tr>`
+    : `<tr class="tt"><td colspan="6">Superficie declarada</td><td class="n">${ha(t.dec)}</td></tr><tr class="tt2"><td colspan="6">Quitadas</td><td class="n">− ${ha(t.qui)}</td></tr><tr class="tt2"><td colspan="6">Nuevas</td><td class="n">+ ${ha(t.nue)}</td></tr><tr class="tt"><td colspan="6">SUPERFICIE RESULTANTE</td><td class="n">${ha(t.sup)}</td></tr>`;
   const usos = Object.entries(t.usos).sort((a, c) => c[1] - a[1]).map(([u, s]) => `<tr><td>${esc(u)}</td><td class="n">${ha(s)}</td><td class="n">${t.sup ? num(s / t.sup * 100, 1) : 0} %</td></tr>`).join('');
   const ptsHtml = puntos.length ? `<h3>Puerta de entrada e instalaciones de manejo</h3>
     <table class="rel"><thead><tr><th>Ref.</th><th>Tipo</th><th>Descripción</th><th class="n">UTM X</th><th class="n">UTM Y</th><th class="n">Huso</th><th class="n">Latitud</th><th class="n">Longitud</th></tr></thead><tbody>
@@ -2013,9 +2087,9 @@ function htmlPaginas(b, t, puntos) {
       <svg class="north" viewBox="0 0 40 54" aria-label="Norte"><polygon points="20,5 30,38 20,31 10,38" fill="#000"/><polygon points="20,5 20,31 10,38" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="20" y="51" text-anchor="middle" font-family="Arial" font-weight="700" font-size="13">N</text></svg>
     </div>
     <div class="pf">
-      <div class="leg">${b.items.some(it => !it.rec) ? '<span><i></i>Parcela SIGPAC (nº de orden)</span>' : ''}${b.items.some(it => it.rec) ? '<span><i class="mor"></i>Recinto suelto (nº de orden)</span>' : ''}${leyPts}</div>
+      <div class="leg">${b.items.some(it => !it.rec && !it.est) ? `<span><i></i>Parcela SIGPAC${t.campo ? ' declarada' : ''} (nº de orden)</span>` : ''}${b.items.some(it => it.rec && !it.est) ? '<span><i class="mor"></i>Recinto suelto (nº de orden)</span>' : ''}${b.items.some(it => it.est === 'nueva') ? '<span><i class="ama"></i>Parcela nueva</span>' : ''}${b.items.some(it => it.est === 'quitada') ? '<span><i class="azu"></i>Parcela quitada</span>' : ''}${leyPts}</div>
       <div id="pEscala"></div>
-      <div class="tot2">Superficie total: ${ha(t.sup)} ha · ${nomCuenta(t.ok, b.items)}</div>
+      <div class="tot2">Superficie ${t.campo ? 'resultante' : 'total'}: ${ha(t.sup)} ha · ${nomCuenta(t.ok, b.items)}${t.campo ? `<br><small style="font-weight:400;font-size:8.5pt">declarada ${ha(t.dec)} − quitadas ${ha(t.qui)} + nuevas ${ha(t.nue)} ha</small>` : ''}</div>
       <div class="src">Recintos y superficies: SIGPAC (FEGA), consulta del ${hoy()}. Fondo: ${FONDOS[S.ajustes.fondo].src} © Instituto Geográfico Nacional${S.ajustes.capa === 'cat' ? ' · Parcelario © Dirección General del Catastro' : S.ajustes.capa === 'sigpac' ? ' · Recintos: SIGPAC (FEGA)' : ''}. ETRS89.</div>
     </div>
   </section>
@@ -2023,7 +2097,7 @@ function htmlPaginas(b, t, puntos) {
     <div class="ph"><div><h1>${titulo}</h1>${dat}<p>Relación anexa de parcelas de la base territorial</p></div><div class="dt">Fecha: ${hoy()}</div></div>
     <table class="rel"><thead><tr><th class="n">Nº</th><th>Municipio</th><th class="n">Polígono</th><th class="n">Parcela</th><th class="n">Recintos</th><th>Usos SIGPAC (ha)</th><th class="n">Superficie (ha)</th></tr></thead>
       <tbody>${filas || '<tr><td colspan="7">Sin parcelas.</td></tr>'}
-      <tr class="tt"><td colspan="6">SUPERFICIE TOTAL (${nomCuenta(t.ok, b.items)})</td><td class="n">${ha(t.sup)}</td></tr></tbody></table>
+      ${totRel}</tbody></table>
     ${usos ? `<h3>Desglose por uso SIGPAC</h3><table class="rel" style="width:60%"><thead><tr><th>Uso</th><th class="n">Superficie (ha)</th><th class="n">%</th></tr></thead><tbody>${usos}<tr class="tt"><td>Total</td><td class="n">${ha(t.sup)}</td><td class="n">100 %</td></tr></tbody></table>` : ''}
     ${ptsHtml}
     <p class="nota">Superficies oficiales del SIGPAC en hectáreas, suma de las superficies de los recintos de cada parcela.${t.calc ? ' <b>* Superficie calculada a partir de la geometría porque el SIGPAC no devolvió la cifra oficial; no es la oficial.</b>' : ''}${(t.mal || t.err) ? ' Las parcelas marcadas en rojo no se suman en el total.' : ''}</p>
@@ -2103,13 +2177,15 @@ window.addEventListener('resize', () => { if ($('#pv').classList.contains('on'))
 /* ───────────── Exportar CSV y KML ───────────── */
 $('#btCsv').onclick = () => {
   const b = base(), t = totales(), q = v => { const s = String(v == null ? '' : v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const L1 = [['Nº orden', 'Provincia', 'Cód. municipio', 'Municipio', 'Agregado', 'Zona', 'Polígono', 'Parcela', 'Recinto', 'Uso SIGPAC', 'Superficie (ha)', 'Origen superficie', 'Pendiente media (%)', 'Coef. regadío', 'Altitud (m)', 'Estado']];
+  const L1 = [['Nº orden', 'Provincia', 'Cód. municipio', 'Municipio', 'Agregado', 'Zona', 'Polígono', 'Parcela', 'Recinto', 'Uso SIGPAC', 'Superficie (ha)', 'Origen superficie', 'Pendiente media (%)', 'Coef. regadío', 'Altitud (m)', 'Estado', 'Situación']];
+  const SIT = it => it.est === 'nueva' ? 'nueva' : it.est === 'quitada' ? 'quitada' : 'declarada';
   for (const it of b.items) {
     const d = datos(it) || { st: 'cargando' }, pre = [it.ord, PROV[it.p] || it.p, it.m, it.mn, it.a, it.z, it.pol, it.par];
-    if (d.st === 'ok') for (const r of d.rec) L1.push([...pre, r.r, r.uso, csvNum(r.sup, 4), r.calc ? 'calculada (no oficial)' : 'oficial SIGPAC', csvNum(r.pend, 1), r.reg == null ? '' : csvNum(r.reg, 0), r.alt == null ? '' : r.alt, 'OK']);
-    else L1.push([...pre, '', '', '', '', '', '', '', d.st === 'noexiste' ? 'No existe en SIGPAC' : d.st === 'error' ? 'Error de conexión' : 'Pendiente']);
+    if (d.st === 'ok') for (const r of d.rec) L1.push([...pre, r.r, r.uso, csvNum(r.sup, 4), r.calc ? 'calculada (no oficial)' : 'oficial SIGPAC', csvNum(r.pend, 1), r.reg == null ? '' : csvNum(r.reg, 0), r.alt == null ? '' : r.alt, 'OK', SIT(it)]);
+    else L1.push([...pre, '', '', '', '', '', '', '', d.st === 'noexiste' ? 'No existe en SIGPAC' : d.st === 'error' ? 'Error de conexión' : 'Pendiente', SIT(it)]);
   }
-  L1.push(['', '', '', '', '', '', '', '', '', 'TOTAL', csvNum(t.sup, 4), nomCuenta(t.ok, b.items), '', '', '', '']);
+  if (t.campo) [['DECLARADA', t.dec], ['QUITADAS', -t.qui], ['NUEVAS', t.nue]].forEach(([n, v]) => L1.push(['', '', '', '', '', '', '', '', '', n, csvNum(v, 4)]));
+  L1.push(['', '', '', '', '', '', '', '', '', t.campo ? 'RESULTANTE' : 'TOTAL', csvNum(t.sup, 4), nomCuenta(t.ok, b.items), '', '', '', '']);
   L1.push([]); L1.push(['Uso SIGPAC', 'Superficie (ha)']);
   Object.entries(t.usos).sort((a, c) => c[1] - a[1]).forEach(([u, s]) => L1.push([u, csvNum(s, 4)]));
   if (b.puntos.length) {
@@ -2126,7 +2202,7 @@ $('#btKml').onclick = () => {
   for (const it of b.items) {
     const d = datos(it); if (!d || d.st !== 'ok') continue; const r = resumen(d.rec);
     const geos = d.rec.flatMap(rc => rc.g.type === 'Polygon' ? [rc.g.coordinates] : rc.g.coordinates).map(pol).join('');
-    pm += `<Placemark><name>${it.ord}. ${etq(it)}</name><description>${x(`${it.mn} · Pol. ${it.pol} Parc. ${it.par} · ${it.rec ? 'recinto ' + it.rec : r.n + ' recintos'} · ${ha(r.sup)} ha${r.calc ? ' (calculada)' : ''} · ${usosTxt(r.usos)}`)}</description><styleUrl>#parc</styleUrl><MultiGeometry>${geos}</MultiGeometry></Placemark>\n`;
+    pm += `<Placemark><name>${it.ord}. ${etq(it)}</name><description>${x(`${it.est ? (it.est === 'nueva' ? 'NUEVA' : 'QUITADA') + ' · ' : ''}${it.mn} · Pol. ${it.pol} Parc. ${it.par} · ${it.rec ? 'recinto ' + it.rec : r.n + ' recintos'} · ${ha(r.sup)} ha${r.calc ? ' (calculada)' : ''} · ${usosTxt(r.usos)}`)}</description><styleUrl>#parc</styleUrl><MultiGeometry>${geos}</MultiGeometry></Placemark>\n`;
   }
   const pts = refsPuntos(b.puntos).map(([p, ref]) => { const u = utmDe(p.lat, p.lon); return `<Placemark><name>${x(ref + ' ' + TIPOS[p.tipo])}</name><description>${x(`${p.desc} · UTM ${fUTM(u)} huso ${u.h} (ETRS89)`)}</description><styleUrl>#${p.tipo}</styleUrl><Point><coordinates>${p.lon.toFixed(8)},${p.lat.toFixed(8)}</coordinates></Point></Placemark>`; }).join('\n');
   const st = (id, c) => `<Style id="${id}"><IconStyle><color>${c}</color><Icon><href>http://maps.google.com/mapfiles/kml/paddle/wht-blank.png</href></Icon></IconStyle></Style>`;
@@ -2147,7 +2223,7 @@ base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 window.__bts = { get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
-  empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos };
+  empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, alternarQuitada };
 rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas
 })();

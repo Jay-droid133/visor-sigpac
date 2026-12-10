@@ -429,6 +429,7 @@ table.rel tr.bad td{color:#b00400}
         <button data-m="spInstalada" id="btnInstalada" hidden></button>
         <hr>
         <button data-m="offline">Mapa sin cobertura…</button>
+        <button data-m="ignOtraVez" id="btIgnOtraVez" hidden>Volver a probar www.ign.es (mapa topográfico)</button>
         <hr>
         <button data-m="etqPP" id="btEtqPP"></button>
         <div class="marg"><span>Margen del encuadre (pantalla y plano)</span><span class="seg" id="segMargen"><button data-m="margen" data-v="poco">Poco</button><button data-m="margen" data-v="normal">Normal</button><button data-m="margen" data-v="mucho">Mucho</button></span></div>
@@ -644,10 +645,12 @@ function abrirMaps(lat, lon, ruta, etiqueta) {
   const w = window.open(url, '_blank'); // sin «noopener»: con él window.open siempre devuelve null
   if (w) w.opener = null; else location.href = url; // ventana bloqueada: se va a Maps en esta misma pestaña
 }
-// Salidas a otras apps (las pruebas las sustituyen): «abrir» = app externa (Maps); «ventana» = pestaña nueva (Power Apps)
+// Salidas a otras apps (las pruebas las sustituyen): «abrir» = app externa (Maps); «ventana» = Power Apps, en esta misma pestaña
+// (JJ, 10/12/2026: con una pestaña nueva cada vez acababa con decenas de pestañas; la app vuelve al visor también en la misma).
+// El visor no pierde nada: todo está guardado en el aparato.
 const EXT = {
   abrir(url) { location.href = url; },
-  ventana(url) { const w = window.open(url, '_blank'); if (w) w.opener = null; else location.href = url; }
+  ventana(url) { location.assign(url); }
 };
 // Nombre de la chincheta: lo que es el punto (si lo hay) y el nombre de la base territorial
 function etiquetaMaps(punto) {
@@ -703,7 +706,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (40)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (41)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1603,13 +1606,22 @@ function ponerEspejo(capa, otra) {
 }
 function mtnPorIgn() {
   ESPEJO.mtnIgn = true; try { localStorage.setItem('bts.mtnign.v1', String(Date.now())); } catch (e) { }
-  toast('El mapa topográfico del IGN no llega (tampoco desde tms-mapa-raster.ign.es: puede que la red lo bloquee). En su lugar se ve la «Cartografía IGN», y así seguirá 30 días.', 'warn', 30000);
+  toast('El mapa topográfico del IGN no llega (tampoco desde tms-mapa-raster.ign.es: puede que la red lo bloquee). En su lugar se ve la «Cartografía IGN», y así seguirá 30 días. Si Chrome pide permiso de «acceso a la red local» y se lo da, el mapa topográfico real llega: luego, en «Opciones», «Volver a probar www.ign.es».', 'warn', 30000);
+  rotuloIgn();
   for (const c of ESPEJO.capas) if (c.options.claveIGN === 'mtn') ponerEspejo(c, true);
 }
+// Vuelta a www.ign.es (JJ, 10/12/2026): en la oficina, con el permiso de «acceso a la red local» de Chrome, www.ign.es llega por
+// el servidor interno, y con él el mapa topográfico real (la copia no llega allí). Se olvida el cambio a las copias y se recarga.
+function ignOtraVez() {
+  try { localStorage.removeItem('bts.espejo.v1'); localStorage.removeItem('bts.mtnign.v1'); sessionStorage.setItem('bts.ignOtraVez', '1'); } catch (e) { }
+  location.reload();
+}
+function rotuloIgn() { const bt = document.getElementById('btIgnOtraVez'); if (bt) bt.hidden = !ESPEJO.activo && !ESPEJO.mtnIgn; }
 function activarEspejo() {
   if (!ESPEJO.activo) toast('Las imágenes del IGN no llegan desde www.ign.es (en algunas redes lleva a una dirección interna). Se piden a sus copias (idee.es), y así seguirá 30 días.', 'warn', 12000);
   ESPEJO.activo = true; try { localStorage.setItem('bts.espejo.v1', String(Date.now())); } catch (e) { }
   for (const c of ESPEJO.capas) ponerEspejo(c);
+  rotuloIgn();
 }
 function vigilarFondo(capa, clave) {
   capa.options.claveIGN = clave; capa._cuenta = { ok: 0, mal: 0 }; ESPEJO.capas.add(capa);
@@ -2705,6 +2717,7 @@ $('#menuBase').addEventListener('click', e => {
   if (m === 'spConectar') conectarApp();
   if (m === 'margen') { S.ajustes.margen = bt.dataset.v; guardar(); rotuloMargen(); encuadrar(); toast(`Margen del encuadre: ${bt.textContent.toLowerCase()}. Vale para «Encuadrar todo» y para el plano impreso.`); }
   if (m === 'offline') abrirOffline();
+  if (m === 'ignOtraVez') ignOtraVez();
   if (m === 'etqPP') { S.ajustes.etqPP = S.ajustes.etqPP === false; guardar(); rotuloEtqPP(); pintarMapa(); toast(S.ajustes.etqPP ? 'Bajo cada número se ve polígono:parcela (y :recinto), también en el plano impreso.' : 'Ya no se ve polígono:parcela bajo los números.'); }
 });
 document.addEventListener('click', e => { const mb = $('#menuBase'); if (mb.open && !mb.contains(e.target)) mb.open = false; });
@@ -2822,8 +2835,8 @@ async function guardarEnSP(b) {
     try { await navigator.clipboard.writeText(texto); copiada = true; } catch (e) { /* sin portapapeles: solo el enlace */ }
     if (url.length > MAX_URL) {
       if (!copiada) { toast(`La base «${b.nombre}» es demasiado grande para mandarla por enlace y no se ha podido copiar. Use «Guardar en archivo».`, 'err', 15000); return; }
-      abrirApp(urlApp());
-      toast(`«${b.nombre}» es grande para el enlace: está copiada. En la app, pulse «Pegar del visor», pegue y «Guardar».`, 'warn', 20000);
+      toast(`«${b.nombre}» es grande para el enlace: está copiada. En la app, pulse «Pegar del visor», pegue y «Guardar». La app se abre en unos segundos…`, 'warn', 20000);
+      setTimeout(() => abrirApp(urlApp()), 4000); // para que dé tiempo a leer el aviso: la app se abre en esta pestaña
       return;
     }
     abrirApp(url);
@@ -2860,6 +2873,8 @@ async function leerHash() {
   return r;
 }
 window.addEventListener('hashchange', () => leerHash());
+rotuloIgn();
+try { if (sessionStorage.getItem('bts.ignOtraVez')) { sessionStorage.removeItem('bts.ignOtraVez'); toast('Los fondos del IGN se piden otra vez a www.ign.es. Si Chrome pide permiso de «acceso a la red local», «Permitir» hace que se vea el mapa topográfico real; si no llega, se volverá a las copias.', '', 15000); } } catch (e) { }
 
 /* ───────────── Pestañas y panel móvil ───────────── */
 const esMovil = () => window.innerWidth <= 760;
@@ -3163,7 +3178,7 @@ if (esMovil()) abrirPanel(!base().items.length);
 // Abrir sin cobertura (JJ, 10/12/2026): en https (GitHub Pages), sw.js guarda la página y Leaflet en el aparato.
 // Abierta como archivo (file://) no se puede ni hace falta; si falta sw.js, la página sigue igual.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { ESPEJO, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { ESPEJO, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, alternarQuitada, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS };
 rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas

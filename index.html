@@ -259,6 +259,11 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .ctl button.on{color:#fff;background:var(--manejo)}
 .ctl button#btFull.on{background:var(--acc)}
 .ctl button.follow{color:#fff;background:#0d3f86}
+.ctl button.gira{color:#fff;background:#0d3f86}
+#btLoc .ico-gira,#btLoc.gira .ico-loc{display:none}
+#btLoc.gira .ico-gira{display:block}
+.placa-giro{position:absolute;left:0;top:0;width:100%;height:100%}
+#btBrujula svg{width:28px;height:28px}
 .ctl svg{width:22px;height:22px}
 .gps{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:900;background:rgba(29,35,41,.92);color:#fff;border-radius:22px;
   padding:7px 14px;font-size:13.5px;display:none;align-items:center;gap:10px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.3);border:0}
@@ -674,7 +679,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (25)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (26)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1322,6 +1327,161 @@ const capaSig = () => L.tileLayer.wms('https://sigpac-hubcloud.es/wms',
   { layers: 'AU.Sigpac:recinto', format: 'image/png', transparent: true, version: '1.3.0', minZoom: 13, maxZoom: 20, attribution: 'Recintos © SIGPAC (FEGA)', opacity: 0.9 });
 const HOVER = window.matchMedia && window.matchMedia('(hover: hover)').matches;
 
+/* ───────────── Girar el mapa (JJ, 10/12/2026) ─────────────
+   Sin complementos. Entre el contenedor del mapa y sus capas va una «placa» (.placa-giro) que se gira con CSS.
+   Con el mapa girado, la placa es un cuadrado del tamaño de la diagonal, para que no se vean esquinas vacías,
+   y Leaflet trabaja en ese cuadrado: getSize, el ratón y los dedos se pasan a sus coordenadas.
+   Los botones, avisos y la mira de «Mover» están fuera de la placa y no giran. Globitos, etiquetas,
+   bocadillos y popups se giran al revés para que se lean derechos. El plano impreso es otro mapa y sale con el norte arriba. */
+const GIRO = { b: 0, placa: null, sz: null, w: 0, h: 0, ox: 0, oy: 0, anim: 0 };
+const UMBRAL_GIRO = 20; // grados que hay que girar los dedos antes de que el mapa empiece a girar («resistencia»)
+const normAng = a => { a = ((a % 360) + 540) % 360 - 180; return a === -180 ? 180 : a; };
+// giro de un punto (en el sentido del CSS: positivo = horario en pantalla)
+function rotPt(x, y, g) { const r = g * Math.PI / 180, c = Math.cos(r), s = Math.sin(r); return L.point(x * c - y * s, x * s + y * c); }
+const enPlaca = el => !!(GIRO.b && GIRO.placa && el && GIRO.placa.contains(el));
+if (HAY_MAPA) {
+  // Arrastrar (el mapa o una chincheta) con el mapa girado: el movimiento del dedo se gira a las coordenadas de la placa
+  const DP = L.Draggable.prototype, down0 = DP._onDown, move0 = DP._onMove;
+  const girado = e => {
+    const g = t => { const p = rotPt(t.clientX, t.clientY, GIRO.b); return { clientX: p.x, clientY: p.y }; };
+    return Object.assign({ type: e.type, target: e.target, srcElement: e.srcElement, shiftKey: e.shiftKey, which: e.which, button: e.button,
+      touches: e.touches ? Array.from(e.touches, g) : undefined, preventDefault: () => e.preventDefault(), stopPropagation: () => e.stopPropagation() }, e.touches ? {} : g(e));
+  };
+  DP._onDown = function (e) { if (!enPlaca(this._element)) return down0.call(this, e); down0.call(this, girado(e)); this._parentScale = { x: 1, y: 1 }; };
+  DP._onMove = function (e) { return move0.call(this, enPlaca(this._element) ? girado(e) : e); };
+  // Globitos, etiquetas y bocadillos derechos: giro al revés alrededor de su punto de anclaje
+  const setPos0 = L.Marker.prototype._setPos;
+  L.Marker.prototype._setPos = function (pos) {
+    setPos0.call(this, pos);
+    const i = this._icon; if (!i || this._map !== map || !i.style.transform) return;
+    if (!i._origenGiro) { i.style.transformOrigin = (-parseFloat(i.style.marginLeft) || 0) + 'px ' + (-parseFloat(i.style.marginTop) || 0) + 'px'; i._origenGiro = true; }
+    i.style.transform += ' rotate(var(--antigiro, 0deg))';
+  };
+  // Popups derechos, girados alrededor del punto al que señalan
+  const PP = L.Popup.prototype, upd0 = PP._updatePosition, anim0 = PP._animateZoom, adj0 = PP._adjustPan;
+  const derecho = function () {
+    const c = this._container; if (!c || this._map !== map || !this._zoomAnimated) return;
+    const mb = parseInt(getComputedStyle(c).marginBottom, 10) || 0; // Leaflet deja 20 px de margen bajo el popup
+    c.style.transformOrigin = (-this._containerLeft) + 'px calc(100% + ' + (this._containerBottom + mb) + 'px)';
+    c.style.transform += ' rotate(var(--antigiro, 0deg))';
+  };
+  PP._updatePosition = function () { upd0.call(this); derecho.call(this); };
+  PP._animateZoom = function (e) { anim0.call(this, e); derecho.call(this); };
+  // Con el mapa girado, el popup se trae a la vista según lo que se ve en la pantalla
+  PP._adjustPan = function () {
+    if (this._map !== map || !GIRO.b) return adj0.apply(this, arguments);
+    if (!this.options.autoPan) return;
+    if (map._panAnim) map._panAnim.stop();
+    if (this._autopanning) { this._autopanning = false; return; }
+    const r = this._container.getBoundingClientRect(), m = map.getContainer().getBoundingClientRect(), o = this.options;
+    const pad = L.point(o.autoPanPadding), tl = L.point(o.autoPanPaddingTopLeft || pad), br = L.point(o.autoPanPaddingBottomRight || pad);
+    let dx = 0, dy = 0;
+    if (r.right + br.x > m.right) dx = r.right + br.x - m.right;
+    if (r.left - dx - tl.x < m.left) dx = r.left - tl.x - m.left;
+    if (r.bottom + br.y > m.bottom) dy = r.bottom + br.y - m.bottom;
+    if (r.top - dy - tl.y < m.top) dy = r.top - tl.y - m.top;
+    if (dx || dy) { if (o.keepInView) this._autopanning = true; map.fire('autopanstart').panBy(rotPt(dx, dy, GIRO.b)); }
+  };
+}
+function prepararGiro() {
+  const cont = map.getContainer(), placa = L.DomUtil.create('div', 'placa-giro');
+  cont.insertBefore(placa, map._mapPane); placa.appendChild(map._mapPane); GIRO.placa = placa;
+  const size0 = map.getSize, mec0 = map.mouseEventToContainerPoint, bz0 = map.getBoundsZoom;
+  map.getSize = function () {
+    if (!GIRO.b) return size0.call(this);
+    if (!GIRO.sz || this._sizeChanged) {
+      const w = cont.clientWidth || 0, h = cont.clientHeight || 0, D = 2 * Math.ceil(Math.hypot(w, h) / 2);
+      Object.assign(GIRO, { w, h, ox: Math.round((w - D) / 2), oy: Math.round((h - D) / 2), sz: L.point(D, D) }); this._sizeChanged = false;
+      Object.assign(placa.style, { left: GIRO.ox + 'px', top: GIRO.oy + 'px', width: D + 'px', height: D + 'px' });
+    }
+    return GIRO.sz.clone();
+  };
+  // ratón y dedos: de la pantalla a las coordenadas de la placa
+  map.mouseEventToContainerPoint = function (e) {
+    if (!GIRO.b) return mec0.call(this, e);
+    const r = cont.getBoundingClientRect(), m = this.getSize().x / 2;
+    return rotPt(e.clientX - (r.left + cont.clientLeft + GIRO.ox + m), e.clientY - (r.top + cont.clientTop + GIRO.oy + m), GIRO.b).add([m, m]);
+  };
+  // encuadrar con el mapa girado: lo que cabe en la pantalla, no en la placa
+  map.getBoundsZoom = function (bounds, inside, padding) {
+    if (!GIRO.b) return bz0.call(this, bounds, inside, padding);
+    bounds = L.latLngBounds(bounds); padding = L.point(padding || [0, 0]); this.getSize();
+    const z = this.getZoom() || 0, a = GIRO.b * Math.PI / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
+    const bs = L.bounds(this.project(bounds.getSouthEast(), z), this.project(bounds.getNorthWest(), z)).getSize();
+    const sx = (GIRO.w - padding.x) / (bs.x * c + bs.y * s), sy = (GIRO.h - padding.y) / (bs.x * s + bs.y * c);
+    let zoom = this.getScaleZoom(inside ? Math.max(sx, sy) : Math.min(sx, sy), z);
+    const snap = this.options.zoomSnap; if (snap) zoom = inside ? Math.ceil(zoom / snap) * snap : Math.floor(zoom / snap) * snap;
+    return Math.max(this.getMinZoom(), Math.min(this.getMaxZoom(), zoom));
+  };
+  map.getBearing = () => GIRO.b;
+  map.setBearing = b => { ponerGiro(b); return map; };
+  // Brújula, siempre visible: la aguja roja señala el norte; al tocarla, el norte arriba
+  const Bru = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
+    const d = L.DomUtil.create('div', 'ctl leaflet-bar');
+    d.innerHTML = '<button id="btBrujula" title="Brújula: poner el norte arriba" aria-label="Brújula: poner el norte arriba"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 L16.2 12 H7.8 Z" fill="#d32f2f"/><path d="M12 21.5 L7.8 12 H16.2 Z" fill="#9aa3ab"/><circle cx="12" cy="12" r="1.6" fill="#fff"/></svg></button>';
+    L.DomEvent.disableClickPropagation(d); return d; } });
+  map.addControl(new Bru());
+  $('#btBrujula').onclick = () => { finGirar(); animarGiro(0); };
+  let tBub = null; map.on('rotate', () => { clearTimeout(tBub); tBub = setTimeout(() => colocarBocadillos(map), 150); });
+  gestoGiro();
+}
+// sinFlecha: lo llama la propia flecha en «el mapa gira conmigo» (si no, se llamarían una a otra sin parar)
+function ponerGiro(b, sinFlecha) {
+  if (!map || !GIRO.placa) return;
+  b = normAng(+b || 0); if (Math.abs(b) < 0.01) b = 0;
+  if (!GIRO.b !== !b) { // pasa de recto a girado o al revés: cambia el tamaño de la placa
+    const antes = map.getSize();
+    GIRO.b = b; GIRO.sz = null; map._sizeChanged = true;
+    if (!b) GIRO.placa.removeAttribute('style');
+    const ahora = map.getSize(), off = antes.divideBy(2).round().subtract(ahora.divideBy(2).round());
+    if (off.x || off.y) map._rawPanBy(off);
+    map.fire('move').fire('moveend').fire('resize', { oldSize: antes, newSize: ahora });
+  } else GIRO.b = b;
+  GIRO.placa.style.transform = b ? 'rotate(' + (-b) + 'deg)' : '';
+  GIRO.placa.style.setProperty('--antigiro', b + 'deg');
+  const s = document.querySelector('#btBrujula svg'); if (s) s.style.transform = b ? 'rotate(' + (-b) + 'deg)' : '';
+  if (!sinFlecha) pintarRumbo();
+  map.fire('rotate', { bearing: b });
+}
+function animarGiro(dest, ms = 300) {
+  cancelAnimationFrame(GIRO.anim);
+  const ini = GIRO.b, d = difAng(ini, dest), t0 = performance.now();
+  if (Math.abs(d) < 0.01) { ponerGiro(dest); return; }
+  const paso = t => { const k = Math.min(1, (t - t0) / ms); ponerGiro(ini + d * (1 - Math.pow(1 - k, 3))); if (k < 1) GIRO.anim = requestAnimationFrame(paso); };
+  GIRO.anim = requestAnimationFrame(paso);
+}
+function finGirar() { if (GPS.girar) { GPS.girar = false; estadoBotonGPS(); } }
+// Dos dedos: el mapa gira solo cuando los dedos han girado más de UMBRAL_GIRO grados (así no se gira sin querer al ampliar);
+// desde ahí sigue a los dedos sin saltos. Si se suelta casi recto, se pone el norte arriba.
+function gestoGiro() {
+  const el = map.getContainer(); let a0 = null, b0 = 0, girando = false;
+  const ang = t => Math.atan2(t[1].clientY - t[0].clientY, t[1].clientX - t[0].clientX) * 180 / Math.PI;
+  const op = { passive: true, capture: true };
+  el.addEventListener('touchstart', e => {
+    if (e.touches.length === 2 && !(e.target.closest && e.target.closest('.leaflet-control'))) { a0 = ang(e.touches); b0 = GIRO.b; girando = false; } else a0 = null;
+  }, op);
+  el.addEventListener('touchmove', e => {
+    if (a0 === null || e.touches.length !== 2) return;
+    const a = ang(e.touches), d = difAng(a0, a);
+    if (!girando) { if (Math.abs(d) < UMBRAL_GIRO) return; girando = true; a0 = a; b0 = GIRO.b; cancelAnimationFrame(GIRO.anim); finGirar(); return; }
+    ponerGiro(b0 - d);
+  }, op);
+  const fin = e => { if (a0 === null || e.touches.length >= 2) return; if (girando && Math.abs(GIRO.b) < 7) animarGiro(0, 200); a0 = null; girando = false; };
+  el.addEventListener('touchend', fin, op); el.addEventListener('touchcancel', fin, op);
+}
+// Lo que se ve en la pantalla (con el mapa girado, getBounds sería la placa entera, más grande)
+function vistaVisible() {
+  if (!GIRO.b) return map.getBounds();
+  const m = map.getSize().x / 2, bb = L.latLngBounds([]);
+  for (const [x, y] of [[0, 0], [GIRO.w, 0], [0, GIRO.h], [GIRO.w, GIRO.h]]) bb.extend(map.containerPointToLatLng(rotPt(x - GIRO.ox - m, y - GIRO.oy - m, GIRO.b).add([m, m])));
+  return bb;
+}
+// Punto del mapa en coordenadas de la pantalla del contenedor (para colocar los bocadillos, que van derechos)
+function ptPantalla(m, ll) {
+  const p = m.latLngToContainerPoint(ll); if (m !== map || !GIRO.b) return p;
+  const h = m.getSize().x / 2; return rotPt(p.x - h, p.y - h, -GIRO.b).add([GIRO.ox + h, GIRO.oy + h]);
+}
+
 let map = null, grpParc = null, grpPts = null, grpRec = null, fondos = {}, catastro = null, sigpacR = null, popup = null;
 if (HAY_MAPA) {
   map = L.map('map', { zoomControl: true, maxZoom: 20, tap: false }).setView([39.2, -6.15], 8);
@@ -1356,7 +1516,7 @@ if (HAY_MAPA) {
   // Control de ubicación
   const Loc = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
     const d = L.DomUtil.create('div', 'ctl leaflet-bar');
-    d.innerHTML = `<button id="btLoc" title="Mi ubicación en vivo" aria-label="Mi ubicación en vivo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button>`;
+    d.innerHTML = `<button id="btLoc" title="Mi ubicación en vivo" aria-label="Mi ubicación en vivo"><svg class="ico-loc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg><svg class="ico-gira" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5 L19.5 21 L12 16.8 L4.5 21 Z"/></svg></button>`;
     L.DomEvent.disableClickPropagation(d); return d; } });
   map.addControl(new Loc());
   $('#btLoc').onclick = botonUbicacion;
@@ -1372,8 +1532,9 @@ if (HAY_MAPA) {
     for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, estadoPantallaCompleta);
     estadoPantallaCompleta();
   }
-  map.on('dragstart', () => { if (GPS.seguir) { GPS.seguir = false; estadoBotonGPS(); } });
+  map.on('dragstart', () => { if (GPS.seguir) { GPS.seguir = false; GPS.girar = false; estadoBotonGPS(); } });
   gestoMaps();
+  prepararGiro();
 }
 
 function enPantallaCompleta() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
@@ -1478,7 +1639,7 @@ function empezarAfinar(op) {
   const c = map.getContainer();
   cerrarMenuCtx(); map.closePopup(); finMarcar();
   if (esMovil() && $('#side').classList.contains('open')) abrirPanel(false);
-  if (GPS.seguir) { GPS.seguir = false; estadoBotonGPS(); }
+  if (GPS.seguir) { GPS.seguir = false; GPS.girar = false; estadoBotonGPS(); }
   afinando = op;
   map.setView(op.ll, Math.max(map.getZoom(), 17), { animate: false });
   const fijo = $('.afinar-pin', c) || L.DomUtil.create('div', 'afinar-pin', c);
@@ -1598,7 +1759,7 @@ function colocarBocadillos(m) {
   m.eachLayer(l => {
     if (!(l instanceof L.Marker) || !l.getElement()) return;
     const cn = (l.options.icon && l.options.icon.options.className) || '', el = l.getElement();
-    if (/\bpmk\b/.test(cn)) { const p = m.latLngToContainerPoint(l.getLatLng()); pts.push([el.querySelector('.bub'), p]); obst.push([p.x - 5, p.y - 5, p.x + 5, p.y + 5]); }
+    if (/\bpmk\b/.test(cn)) { const p = ptPantalla(m, l.getLatLng()); pts.push([el.querySelector('.bub'), p]); obst.push([p.x - 5, p.y - 5, p.x + 5, p.y + 5]); }
     else if (/\blbl\b/.test(cn)) for (const c of el.querySelectorAll('span,i')) { const r = c.getBoundingClientRect(); if (r.width) obst.push([(r.left - rc.left) / k, (r.top - rc.top) / k, (r.right - rc.left) / k, (r.bottom - rc.top) / k]); }
   });
   for (const [b, p] of pts) {
@@ -1733,7 +1894,7 @@ function abrirOffline() {
   const d = $('#dlgOff'); if (d.showModal) d.showModal(); else d.setAttribute('open', '');
 }
 $('#offCerrar').onclick = () => { const d = $('#dlgOff'); if (d.close) d.close(); else d.removeAttribute('open'); };
-$('#offVista').onclick = () => descargarZona(map.getBounds(), 'Vista del mapa');
+$('#offVista').onclick = () => descargarZona(vistaVisible(), 'Vista del mapa');
 $('#offParc').onclick = () => { const bb = limites(true); descargarZona(bb.isValid() ? margenBB(bb) : null, `Parcelas de «${base().nombre}»`); };
 $('#offLista').addEventListener('click', async e => {
   const bt = e.target.closest('button[data-a]'); if (!bt) return;
@@ -1890,7 +2051,7 @@ $('#selHuso').value = S.ajustes.huso;
 $('#selHuso').onchange = e => { S.ajustes.huso = e.target.value; guardar(); pintarPuntos(); actualizarGpsBox(); };
 
 /* ───────────── Ubicación en vivo ───────────── */
-const GPS = { watch: null, seguir: false, ult: null, mk: null, circ: null, rumbo: null, brujula: null, tBrujula: 0, tGps: 0 };
+const GPS = { watch: null, seguir: false, girar: false, ult: null, mk: null, circ: null, rumbo: null, brujula: null, tBrujula: 0, tGps: 0 };
 /* Hacia dónde mira JJ: la brújula del móvil y, si va a más de 1,5 m/s, el rumbo del GPS (parado, el GPS no lo da) */
 const iconoYo = () => L.divIcon({ className: 'yo', iconSize: [0, 0], html: '<div class="yo-in"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 L33 35 L20 28 L7 35 Z" fill="#fff" stroke="#1c4fa0" stroke-width="2.4" stroke-linejoin="round"/></svg><i></i></div>' });
 const difAng = (a, b) => ((b - a + 540) % 360) - 180;
@@ -1912,6 +2073,8 @@ function pintarRumbo() {
     const el = GPS.mk && GPS.mk.getElement(); if (!el) return;
     const sabe = GPS.rumbo != null && (Date.now() - Math.max(GPS.tBrujula, GPS.tGps) < 5000);
     el.classList.toggle('rumbo', sabe);
+    // «el mapa gira conmigo»: lo que tengo delante, arriba
+    if (GPS.girar && sabe && Math.abs(difAng(GIRO.b, GPS.rumbo)) > 0.2) ponerGiro(GPS.rumbo, true);
     const giro = sabe ? GPS.rumbo - ((map && map.getBearing) ? map.getBearing() : 0) : 0;
     const inn = el.querySelector('.yo-in'), prev = +inn.dataset.giro || 0, dest = prev + difAng(prev, giro); // por el camino corto
     inn.dataset.giro = dest; inn.style.transform = `rotate(${dest}deg)`;
@@ -1960,6 +2123,13 @@ function mejorPosicion(maxMs, objetivo, progreso) {
 function botonUbicacion() {
   if (GPS.watch === null) { iniciarGPS(); return; }
   if (!GPS.seguir) { GPS.seguir = true; if (GPS.ult) map.setView([GPS.ult.lat, GPS.ult.lon], Math.max(map.getZoom(), 17)); estadoBotonGPS(); return; }
+  // segundo toque: el mapa me sigue y gira con hacia dónde miro (JJ, 10/12/2026); el tercero apaga la ubicación
+  if (!GPS.girar) {
+    GPS.girar = true; estadoBotonGPS();
+    if (GPS.ult) map.setView([GPS.ult.lat, GPS.ult.lon], map.getZoom());
+    if (GPS.rumbo == null) toast('El mapa girará en cuanto el móvil sepa hacia dónde mira (brújula, o andando con el GPS).', '', 6000);
+    pintarRumbo(); return;
+  }
   pararGPS();
 }
 function iniciarGPS() {
@@ -1983,14 +2153,19 @@ function iniciarGPS() {
 }
 function pararGPS() {
   if (GPS.watch !== null) navigator.geolocation.clearWatch(GPS.watch);
-  GPS.watch = null; GPS.seguir = false; GPS.ult = null; pararBrujula();
+  const giraba = GPS.girar;
+  GPS.watch = null; GPS.seguir = false; GPS.girar = false; GPS.ult = null; pararBrujula();
+  if (giraba) animarGiro(0);
   if (GPS.mk) { map.removeLayer(GPS.mk); map.removeLayer(GPS.circ); GPS.mk = GPS.circ = null; }
   estadoBotonGPS(); actualizarGpsBox();
 }
 function estadoBotonGPS() {
   const b = $('#btLoc'); if (!b) return;
-  b.className = GPS.watch === null ? '' : GPS.seguir ? 'follow' : 'on';
-  b.title = GPS.watch === null ? 'Mi ubicación en vivo' : GPS.seguir ? 'Siguiendo mi posición (pulse para apagar)' : 'Volver a centrar en mi posición';
+  b.className = GPS.watch === null ? '' : GPS.girar ? 'gira' : GPS.seguir ? 'follow' : 'on';
+  b.title = GPS.watch === null ? 'Mi ubicación en vivo' : GPS.girar ? 'El mapa gira conmigo (pulse para apagar la ubicación)'
+    : GPS.seguir ? 'Siguiendo mi posición (pulse para que el mapa gire conmigo)' : 'Volver a centrar en mi posición';
+  b.setAttribute('aria-label', b.title);
+  // los dos dibujos están siempre en el botón: cambiarlo durante el toque haría que Leaflet lo tomase por un toque en el mapa
 }
 function actualizarGpsBox() {
   const el = $('#gpsBox');
@@ -2460,7 +2635,7 @@ if (esMovil()) abrirPanel(!base().items.length);
 // Abrir sin cobertura (JJ, 10/12/2026): en https (GitHub Pages), sw.js guarda la página y Leaflet en el aparato.
 // Abierta como archivo (file://) no se puede ni hace falta; si falta sw.js, la página sigue igual.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, alternarQuitada, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS };
 rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas

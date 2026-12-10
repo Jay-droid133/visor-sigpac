@@ -390,6 +390,8 @@ html{color-scheme:only light}
 #map .leaflet-container a.leaflet-popup-close-button,#map a.leaflet-popup-close-button{width:40px;height:40px;font:30px/38px Tahoma,Verdana,sans-serif;color:#5d6873}
 #map .leaflet-popup-content{margin-right:38px}
 #map.con-tarjeta .leaflet-control-layers{display:none}
+/* Fondos del IGN sin juntas: mezcla normal (Leaflet usa plus-lighter, que con el solape de 1 px hacía una línea clara) */
+.leaflet-container .leaflet-tile-pane img.leaflet-tile.t-fondo{mix-blend-mode:normal}
 .afinando .leaflet-control-zoom{display:none}
 /* Móvil */
 @media (max-width:760px){
@@ -728,7 +730,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (48)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (49)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1615,11 +1617,16 @@ const idb = (st, modo, fn) => dbOff().then(db => new Promise((ok, ko) => {
   tx.oncomplete = () => ok(r); tx.onerror = tx.onabort = () => ko(tx.error || new Error('No se ha podido usar el almacenamiento del aparato.'));
 }));
 /* Sin juntas entre teselas (JJ, 10/12/2026: «las cuadrículas… no son necesarias»): con el zoom libre (mapa) y de 0,1 en 0,1 (plano)
-   las teselas se escalan y entre dos vecinas quedaba una raya de menos de un píxel por la que se veía el fondo gris. Cada tesela
-   mide 1 píxel más y tapa esa raya (comprobado: 0 píxeles del fondo a la vista con zoom 16,37). */
+   las teselas se escalan y entre dos vecinas quedaba una raya de menos de un píxel por la que se veía el fondo gris. En los fondos
+   del IGN (opacos, `sinJuntas` desde vigilarFondo) cada tesela mide 1 píxel más y tapa esa raya. Leaflet 1.9 pinta las teselas con
+   `mix-blend-mode: plus-lighter` (suma los colores donde se tocan): con el solape, esa columna salía el doble de clara, así que
+   esas teselas van con mezcla normal (`.t-fondo`). Las capas transparentes (recintos, Catastro) no se tocan: el solape doblaría sus líneas. */
 if (HAY_MAPA) {
   const iniTesela = L.GridLayer.prototype._initTile;
-  L.GridLayer.include({ _initTile(tile) { iniTesela.call(this, tile); const s = this.getTileSize(); tile.style.width = s.x + 1 + 'px'; tile.style.height = s.y + 1 + 'px'; } });
+  L.GridLayer.include({ _initTile(tile) {
+    iniTesela.call(this, tile); if (!this.options.sinJuntas) return;
+    const s = this.getTileSize(); tile.style.width = s.x + 1 + 'px'; tile.style.height = s.y + 1 + 'px'; tile.classList.add('t-fondo');
+  } });
 }
 if (HAY_MAPA) {
   const crearTesela = L.TileLayer.prototype.createTile;
@@ -1716,7 +1723,7 @@ function activarEspejo() {
   rotuloIgn();
 }
 function vigilarFondo(capa, clave) {
-  capa.options.claveIGN = clave; capa._cuenta = { ok: 0, mal: 0 }; ESPEJO.capas.add(capa);
+  capa.options.claveIGN = clave; capa.options.sinJuntas = true; capa._cuenta = { ok: 0, mal: 0 }; ESPEJO.capas.add(capa);
   capa.options.urlsOff = [capa._url, ESPEJOS[clave].url]; // direcciones con las que puede estar guardada (mapa sin cobertura)
   if (ESPEJO.activo) ponerEspejo(capa);
   capa.on('tileload', () => { capa._cuenta.ok++; });

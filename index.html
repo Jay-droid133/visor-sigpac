@@ -34,6 +34,9 @@ button{cursor:pointer}
 .top h1 span{color:#7cc4dc}
 .basesel{display:flex;align-items:center;gap:6px;margin-left:auto;flex:1;justify-content:flex-end;max-width:560px}
 .basesel label{font-size:13px;color:#c9d1d8;white-space:nowrap}
+/* Cambios sin grabar en SharePoint (JJ, 10/12/2026) */
+.sin-grabar{flex:none;border:0;border-radius:14px;background:var(--ama);color:#3d3000;font-weight:700;font-size:13px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+.sin-grabar[hidden]{display:none}
 .basesel select{flex:1;max-width:320px;padding:6px 8px;border-radius:6px;border:1px solid #4a545e;background:#2b333b;color:#fff;font-size:15px}
 .menu{position:relative}
 .menu>summary{list-style:none;padding:6px 10px;border:1px solid #4a545e;border-radius:6px;background:#2b333b;cursor:pointer;white-space:nowrap;font-size:14px}
@@ -422,6 +425,10 @@ html{color-scheme:only light}
   .top{padding:6px 8px;gap:6px}
   .top h1{font-size:14px}
   .top h1 .lg{display:none}
+  /* con «Sin grabar» a la vista, del título queda solo el cuadrito: así cabe el nombre de la base */
+  body.sg-on .top h1{font-size:0}
+  body.sg-on .top h1 span:first-child{font-size:14px}
+  .sin-grabar{font-size:12px;padding:4px 8px}
   .basesel label{display:none}
   main{flex-direction:column}
   #side{order:2;width:auto;height:46px;border-right:0;border-top:1px solid var(--line);transition:height .2s}
@@ -462,6 +469,7 @@ html{color-scheme:only light}
   <div class="basesel">
     <label for="selBase">Base territorial</label>
     <select id="selBase" aria-label="Base territorial"></select>
+    <button id="btSinGrabar" class="sin-grabar" hidden title="Esta base tiene cambios que aún no se han guardado en SharePoint. Pulse para guardarlos.">● Sin grabar</button>
     <details class="menu" id="menuBase">
       <summary aria-label="Opciones de la base territorial">Opciones ▾</summary>
       <div class="dd">
@@ -694,14 +702,14 @@ function abrirMaps(lat, lon, ruta, etiqueta) {
   const url = urlMaps(lat, lon, ruta, etiqueta);
   if (url.startsWith('geo:')) { EXT.abrir(url); return; }
   const w = window.open(url, '_blank'); // sin «noopener»: con él window.open siempre devuelve null
-  if (w) w.opener = null; else location.href = url; // ventana bloqueada: se va a Maps en esta misma pestaña
+  if (w) w.opener = null; else { salidaQuerida(); location.href = url; } // ventana bloqueada: se va a Maps en esta misma pestaña
 }
 // Salidas a otras apps (las pruebas las sustituyen): «abrir» = app externa (Maps); «ventana» = Power Apps, en esta misma pestaña
 // (JJ, 10/12/2026: con una pestaña nueva cada vez acababa con decenas de pestañas; la app vuelve al visor también en la misma).
 // El visor no pierde nada: todo está guardado en el aparato.
 const EXT = {
-  abrir(url) { location.href = url; },
-  ventana(url) { location.assign(url); }
+  abrir(url) { salidaQuerida(); location.href = url; },
+  ventana(url) { salidaQuerida(); location.assign(url); }
 };
 // Nombre de la chincheta: lo que es el punto (si lo hay) y el nombre de la base territorial
 function etiquetaMaps(punto) {
@@ -757,7 +765,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (54)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (55)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -841,7 +849,7 @@ const HUELLAS = {};
 for (const b of Object.values(S.bases)) { if (!b.modificada) b.modificada = b.creada || Date.now(); HUELLAS[b.id] = huella(b); }
 function guardar() {
   for (const b of Object.values(S.bases)) { b.nombre = nombreAuto(b); const h = huella(b); if (HUELLAS[b.id] !== h) { HUELLAS[b.id] = h; b.modificada = Date.now(); } }
-  notarHist();
+  notarHist(); marcarSinGrabar();
   clearTimeout(tGuardar); tGuardar = setTimeout(() => { tGuardar = null; lsSet(LS.estado, S); }, 150);
 }
 /* Deshacer y rehacer (JJ, 10/12/2026): cada cambio de la lista de la base (añadir, quitar, marcar, mover, renumerar, fijar…)
@@ -873,6 +881,23 @@ function botonesHist() {
   for (const [s, v] of [['#btDeshacer', H.pila.length], ['#btRehacer', H.rehacer.length], ['#chipCampo .des', H.pila.length]]) { const e = document.querySelector(s); if (e) e.disabled = !v; }
 }
 function guardarYa() { guardar(); clearTimeout(tGuardar); tGuardar = null; lsSet(LS.estado, S); }
+/* Cambios sin grabar en SharePoint (JJ, 10/12/2026). b.sp = la fecha de modificación que tenía la base al mandarla a SharePoint
+   (abrir el enlace de guardar cuenta como grabado: el «Guardada» de la app no llega al visor) o al recibirla de allí.
+   Sin grabar: con la app conectada en este aparato, la base no está vacía y ha cambiado desde entonces (o nunca se mandó). */
+const baseVacia = b => !b.items.length && !b.puntos.length && !b.sol && !b.tit && !b.rega && !b.fin;
+const sinGrabar = b => !!S.ajustes.paUrl && !baseVacia(b) && b.sp !== b.modificada;
+function marcarSinGrabar() {
+  const bt = $('#btSinGrabar'), sel = $('#selBase'); if (!bt || !sel) return;
+  for (const o of sel.options) { const b = S.bases[o.value]; if (!b) continue; const t = (sinGrabar(b) ? '● ' : '') + b.nombre; if (o.textContent !== t) o.textContent = t; }
+  const b = S.bases[S.cur]; bt.hidden = !(b && sinGrabar(b)); document.body.classList.toggle('sg-on', !bt.hidden);
+}
+let SALIDA_QUERIDA = 0; // el visor se va a otra página a propósito (la app, Google Maps, recargar): sin aviso de cambios sin grabar
+const salidaQuerida = () => { SALIDA_QUERIDA = Date.now(); };
+window.addEventListener('beforeunload', e => {
+  if (Date.now() - SALIDA_QUERIDA < 5000) return;
+  const n = Object.values(S.bases).filter(sinGrabar).length; if (!n) return;
+  e.preventDefault(); e.returnValue = ''; // el navegador pregunta si salir; el texto lo pone él
+});
 window.addEventListener('pagehide', () => { if (tGuardar) guardarYa(); }); // al cerrar o recargar, no perder el último cambio
 
 let CACHE = lsGet(LS.cache) || {};
@@ -1786,7 +1811,7 @@ function mtnPorIgn() {
 // el servidor interno, y con él el mapa topográfico real (la copia no llega allí). Se olvida el cambio a las copias y se recarga.
 function ignOtraVez() {
   try { localStorage.removeItem('bts.espejo.v1'); localStorage.removeItem('bts.mtnign.v1'); sessionStorage.setItem('bts.ignOtraVez', '1'); } catch (e) { }
-  location.reload();
+  salidaQuerida(); location.reload();
 }
 function rotuloIgn() { const bt = document.getElementById('btIgnOtraVez'); if (bt) bt.hidden = !ESPEJO.activo && !ESPEJO.mtnIgn; }
 function activarEspejo() {
@@ -2934,8 +2959,9 @@ $('#gpsBox').onclick = popupGPS;
 function pintarBases() {
   const sel = $('#selBase');
   sel.innerHTML = Object.values(S.bases).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map(b => `<option value="${b.id}">${esc(b.nombre)}</option>`).join('');
-  sel.value = S.cur;
+  sel.value = S.cur; marcarSinGrabar();
 }
+$('#btSinGrabar').onclick = () => guardarEnSP(base());
 $('#selBase').onchange = e => { S.cur = e.target.value; guardar(); cambiarBase(); };
 function cambiarBase() {
   if (map) map.closePopup();
@@ -3089,9 +3115,11 @@ async function guardarEnSP(b) {
     if (url.length > MAX_URL) {
       if (!copiada) { toast(`La base «${b.nombre}» es demasiado grande para mandarla por enlace y no se ha podido copiar. Use «Guardar en archivo».`, 'err', 15000); return; }
       toast(`«${b.nombre}» es grande para el enlace: está copiada. En la app, pulse «Pegar del visor», pegue y «Guardar». La app se abre en unos segundos…`, 'warn', 20000);
+      b.sp = b.modificada; guardarYa();
       setTimeout(() => abrirApp(urlApp()), 4000); // para que dé tiempo a leer el aviso: la app se abre en esta pestaña
       return;
     }
+    b.sp = b.modificada; guardarYa();
     abrirApp(url);
     toast(`Abriendo Power Apps para guardar «${b.nombre}»…` + (copiada ? ' Si la app no dice «Guardada», pulse en ella «Pegar del visor», pegue y «Guardar».' : ''), '', 15000);
   } catch (e) { toast('No se ha podido preparar el envío: ' + e.message, 'err'); }
@@ -3100,12 +3128,12 @@ async function guardarEnSP(b) {
 function recibirBase(nb) {
   const fh = t => new Date(t).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' });
   const ya = S.bases[nb.id];
-  if (ya && (ya.modificada || 0) === nb.modificada) { S.cur = ya.id; guardar(); cambiarBase(); toast(`«${ya.nombre}» ya estaba al día.`); return 'igual'; }
+  if (ya && (ya.modificada || 0) === nb.modificada) { ya.sp = ya.modificada; S.cur = ya.id; guardar(); cambiarBase(); toast(`«${ya.nombre}» ya estaba al día.`); return 'igual'; }
   if (ya && (ya.modificada || 0) > nb.modificada &&
       !confirm(`La base «${ya.nombre}» de este aparato es más reciente (${fh(ya.modificada)}) que la de SharePoint (${fh(nb.modificada)}).\n\n¿Sustituirla por la de SharePoint? Se perderán los cambios hechos aquí.`)) {
     S.cur = ya.id; guardar(); cambiarBase(); toast(`Se conserva la versión de este aparato. Para subirla, use «Guardar en SharePoint».`, 'warn', 9000); return 'conservada';
   }
-  S.bases[nb.id] = nb; HUELLAS[nb.id] = huella(nb); // con su fecha de SharePoint, no la de ahora
+  nb.sp = nb.modificada; S.bases[nb.id] = nb; HUELLAS[nb.id] = huella(nb); // con su fecha de SharePoint, no la de ahora
   S.cur = nb.id; guardarYa(); cambiarBase();
   toast(`${ya ? 'Actualizada' : 'Abierta'} «${nb.nombre}» desde SharePoint: ${nb.items.length} parcelas y ${nb.puntos.length} puntos.`);
   return ya ? 'actualizada' : 'nueva';

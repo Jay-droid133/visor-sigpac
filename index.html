@@ -150,12 +150,15 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .lista.quitando .fila:not(.nueva):not(.mases):not(.cab) .num{cursor:pointer;box-shadow:0 0 0 3px rgba(30,136,229,.3)}
 .campo-bar{display:flex;gap:6px;margin:8px 0 2px}
 .campo-bar .btn{flex:1;min-height:36px;padding:6px 8px}
-#btNuevas.on{background:var(--azu);border-color:var(--azu);color:#fff}
-#btQuitar.on{background:var(--ama);border-color:#d4a800;color:#3d3000}
+#btFijar.on{background:#e7f1fc;border-color:var(--azu);color:#0d3f86}
+.campo-bar #btDeshacer,.campo-bar #btRehacer{flex:0 0 auto}
 #chipCampo{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:1000;display:none;align-items:center;gap:8px;padding:5px 6px 5px 12px;border-radius:18px;
   font-weight:700;font-size:13px;box-shadow:0 1px 6px rgba(0,0,0,.4);white-space:nowrap}
 #chipCampo.on{display:flex}
 #chipCampo.nueva{background:var(--azu);color:#fff}
+#chipCampo.decl{background:var(--red);color:#fff}
+#chipCampo.borrar{background:#3b4650;color:#fff}
+#chipCampo button:disabled{opacity:.5}
 #chipCampo.quitar{background:var(--ama);color:#3d3000}
 #chipCampo button{border:0;border-radius:12px;background:rgba(255,255,255,.85);color:var(--ink);font-weight:700;font-size:12px;padding:4px 9px}
 .tot .campo-tot{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;margin:2px 0 6px}
@@ -262,6 +265,11 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .ctl button+button{border-top:1px solid var(--line);border-radius:0 0 6px 6px}
 .ctl button.on{color:#fff;background:var(--manejo)}
 .ctl button#btFull.on{background:var(--acc)}
+/* Elegir y quitar parcelas tocando el mapa (JJ, 10/12/2026): el color de lo que hace el toque */
+.ctl button#btElegir.on{background:var(--red);color:#fff}
+.ctl button#btElegir.on.fij{background:var(--azu)}
+.ctl button#btQuitarP.on{background:#3b4650;color:#fff}
+.ctl button#btQuitarP.on.fij{background:var(--ama);color:#3d3000}
 .ctl button.follow{color:#fff;background:#0d3f86}
 .ctl button.gira{color:#fff;background:#0d3f86}
 #btLoc .ico-gira,#btLoc.gira .ico-loc{display:none}
@@ -394,6 +402,8 @@ html{color-scheme:only light}
   .pp{min-width:210px;font-size:13px}
   .pp .b button{padding:7px 9px}
   #toasts{left:10px;right:62px;bottom:56px}
+  #chipCampo{left:64px;right:64px;transform:none;flex-wrap:wrap;justify-content:center;white-space:normal;border-radius:14px;padding:5px 8px;gap:5px 6px;font-size:12.5px;text-align:center}
+  #chipCampo span{flex:1 1 100%}
   .pvhold{margin:8px}
 }
 @media (prefers-reduced-motion:reduce){#side{transition:none}}
@@ -490,11 +500,10 @@ html{color-scheme:only light}
       </details>
       <div id="datosSolCaja"></div>
       <div id="parseMsg"></div>
-      <label class="chk"><input type="checkbox" id="chkToque"> Añadir tocando el mapa (un toque, una parcela; en modo recintos, un recinto)</label>
 
       <h2 id="hLista">Parcelas</h2>
       <p class="hint" style="margin:2px 0 0">Última fila: municipio (código), polígono, parcela y, si es un recinto suelto, recinto. Intro o <b>+</b> la mete en la lista. El <b>+</b> bajo cada casilla empieza otra fila con lo de su izquierda igual: otro recinto, otra parcela, otro polígono u otro municipio. Las casillas de las filas puestas también se pueden cambiar.</p>
-      <div class="campo-bar"><button class="btn" id="btNuevas" aria-pressed="false" title="Lo que se meta mientras está pulsado es una parcela nueva sobre las declaradas (azul)">Añadir nuevas</button><button class="btn" id="btQuitar" aria-pressed="false" title="Mientras está pulsado, tocar una parcela declarada (en el mapa o su número) la marca como quitada (amarillo); otro toque la recupera">Quitar declaradas</button></div>
+      <div class="campo-bar"><button class="btn" id="btFijar" type="button">Fijar lo declarado</button><button class="btn" id="btDeshacer" type="button" title="Deshacer el último cambio de la lista" disabled>↶ Deshacer</button><button class="btn" id="btRehacer" type="button" title="Rehacer lo deshecho" disabled>↷ Rehacer</button></div>
       <p class="hint" id="hintCampo" hidden></p>
       <ul class="lista" id="lista"></ul>
       <datalist id="dlMun"></datalist><datalist id="dlPol"></datalist><datalist id="dlPar"></datalist><datalist id="dlRec"></datalist>
@@ -715,7 +724,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (46)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (47)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -726,7 +735,7 @@ const TIPOS = { puerta: 'Puerta de entrada', manejo: 'Instalaciones de manejo', 
 const LETRA = { puerta: 'P', manejo: 'M', otro: 'O' };
 const ROJO = '#e10600';
 const AMARILLO = '#f5c400', AZUL = '#1e88e5', EST = ['nueva', 'quitada']; // parcelas nuevas (azul) y quitadas (amarillo) en el campo (JJ, 10/12/2026: al revés que al principio)
-let modoCampo = null; // null, 'nueva' o 'quitar'
+let modoCampo = null; // null, 'elegir' o 'quitar' (botones «Elegir parcelas» y «Quitar parcelas» del mapa)
 const MORADO = '#8e1fa8'; // recintos sueltos (JJ, 10/12/2026): contorno, relleno, globito y nº de la fila
 
 /* ───────────── Estado y almacenamiento local ───────────── */
@@ -773,10 +782,11 @@ const textoMunRega = x => !x ? '' : x.n ? `${x.n} (${x.prov})` : x.prov ? `provi
 const datosTxt = b => CAMPOS.filter(([k]) => String(b[k] || '').trim()).map(([k, et]) => { const v = String(b[k]).trim(), m = k === 'rega' && munRega(v); return et + ' ' + v + (m && m.n ? ` (${m.n})` : ''); }).join(' · ');
 let S = lsGet(LS.estado);
 if (!S || typeof S !== 'object' || !S.bases) S = { bases: {}, cur: null, ajustes: {} };
-S.ajustes = Object.assign({ huso: 'auto', fondo: 'pnoa', toque: false, ptsImp: true, prov: 6, mun: {}, modo: 'parcela' }, S.ajustes || {});
+S.ajustes = Object.assign({ huso: 'auto', fondo: 'pnoa', ptsImp: true, prov: 6, mun: {}, modo: 'parcela' }, S.ajustes || {});
 // Antes solo había «Superponer el parcelario de Catastro» (catastro: true/false)
 if (!['no', 'sigpac', 'parc', 'cat'].includes(S.ajustes.capa)) S.ajustes.capa = S.ajustes.catastro ? 'cat' : 'no';
 delete S.ajustes.catastro;
+delete S.ajustes.toque; // «Añadir tocando el mapa» pasó a ser el botón «Elegir parcelas» del mapa (JJ, 10/12/2026)
 if (!['parcela', 'recinto'].includes(S.ajustes.modo)) S.ajustes.modo = 'parcela';
 if (!['pnoa', 'sigpac', 'mtn', 'ign'].includes(S.ajustes.fondo)) S.ajustes.fondo = 'pnoa';
 if (!Object.keys(S.bases).length) { const b = nuevaBase(); S.bases[b.id] = b; S.cur = b.id; }
@@ -787,16 +797,47 @@ for (const b of Object.values(S.bases)) if (b.etq === undefined) { // bases de a
 for (const b of Object.values(S.bases)) b.nombre = nombreAuto(b);
 if (!S.bases[S.cur]) S.cur = Object.keys(S.bases)[0];
 for (const b of Object.values(S.bases)) { b.items = Array.isArray(b.items) ? b.items : []; b.puntos = Array.isArray(b.puntos) ? b.puntos : []; }
+// Bases de antes de «Fijar lo declarado» con nuevas o quitadas: lo declarado ya estaba fijado
+for (const b of Object.values(S.bases)) if (!b.fij && b.items.some(x => x.est)) b.fij = b.modificada || Date.now();
 const base = () => S.bases[S.cur];
 let tGuardar = null;
 // «modificada» de cada base: se pone al día al guardar si ha cambiado su contenido (nombre, título, parcelas o puntos).
 // Sirve para quedarse con la versión más reciente al juntar datos de SharePoint (puente con Power Apps).
-const huella = b => JSON.stringify([b.nombre, b.titulo, b.sol || '', b.tit || '', b.rega || '', b.fin || '', b.etq || '', b.items.map(x => [x.ord, x.p, x.m, x.a, x.z, x.pol, x.par, x.rec || 0, x.est || '']), b.puntos]);
+const huella = b => JSON.stringify([b.nombre, b.titulo, b.sol || '', b.tit || '', b.rega || '', b.fin || '', b.etq || '', b.fij || 0, b.items.map(x => [x.ord, x.p, x.m, x.a, x.z, x.pol, x.par, x.rec || 0, x.est || '']), b.puntos]);
 const HUELLAS = {};
 for (const b of Object.values(S.bases)) { if (!b.modificada) b.modificada = b.creada || Date.now(); HUELLAS[b.id] = huella(b); }
 function guardar() {
   for (const b of Object.values(S.bases)) { b.nombre = nombreAuto(b); const h = huella(b); if (HUELLAS[b.id] !== h) { HUELLAS[b.id] = h; b.modificada = Date.now(); } }
+  notarHist();
   clearTimeout(tGuardar); tGuardar = setTimeout(() => { tGuardar = null; lsSet(LS.estado, S); }, 150);
+}
+/* Deshacer y rehacer (JJ, 10/12/2026): cada cambio de la lista de la base (añadir, quitar, marcar, mover, renumerar, fijar…)
+   deja una foto de cómo estaba. Se nota en guardar(), que se llama tras cada cambio. Solo en esta sesión, 100 pasos por base. */
+const HIST = {};
+const claveHist = b => JSON.stringify([b.fij || 0, b.items.map(x => [x.ord, x.p, x.m, x.a, x.z, x.pol, x.par, x.rec || 0, x.est || ''])]);
+const fotoHist = b => JSON.stringify({ items: b.items, fij: b.fij || 0 });
+function histDe(b) { return HIST[b.id] || (HIST[b.id] = { pila: [], rehacer: [], k: claveHist(b), foto: fotoHist(b) }); }
+histDe(base()); // la foto de partida, antes del primer cambio
+function notarHist() {
+  const b = base(); if (!b) return; const H = histDe(b), k = claveHist(b); if (k === H.k) return;
+  H.pila.push(H.foto); if (H.pila.length > 100) H.pila.shift(); H.rehacer = []; H.k = k; H.foto = fotoHist(b); botonesHist();
+}
+function ponerFoto(b, f) {
+  const o = JSON.parse(f); b.items = o.items; if (o.fij) b.fij = o.fij; else delete b.fij;
+  const H = histDe(b); H.k = claveHist(b); H.foto = f; guardar(); pintar();
+  b.items.forEach(it => { if (!datos(it)) cargarParcela(it); });
+}
+function deshacer() {
+  const b = base(), H = histDe(b); if (!H.pila.length) { toast('No hay nada que deshacer.'); return; }
+  H.rehacer.push(H.foto); ponerFoto(b, H.pila.pop()); toast('Deshecho el último cambio de la lista.');
+}
+function rehacer() {
+  const b = base(), H = histDe(b); if (!H.rehacer.length) { toast('No hay nada que rehacer.'); return; }
+  const r = H.rehacer.pop(); H.pila.push(H.foto); ponerFoto(b, r); toast('Rehecho.');
+}
+function botonesHist() {
+  const b = base(); if (!b) return; const H = histDe(b);
+  for (const [s, v] of [['#btDeshacer', H.pila.length], ['#btRehacer', H.rehacer.length], ['#chipCampo .des', H.pila.length]]) { const e = document.querySelector(s); if (e) e.disabled = !v; }
 }
 function guardarYa() { guardar(); clearTimeout(tGuardar); tGuardar = null; lsSet(LS.estado, S); }
 window.addEventListener('pagehide', () => { if (tGuardar) guardarYa(); }); // al cerrar o recargar, no perder el último cambio
@@ -1015,47 +1056,76 @@ function analizarFrase(norm) {
 }
 function siguienteOrden() { return base().items.reduce((m, it) => Math.max(m, it.ord), 0) + 1; }
 function anadir(lista) { // lista de {p,m,mn,a,z,pol,par}; devuelve nº añadidas
-  const b = base(), rep = [], nuevos = [];
+  const b = base(), rep = [], nuevos = [], rec = [];
   for (const x of lista) {
     const k = clave(x), ya = b.items.find(it => clave(it) === k && (!it.rec || !x.rec || it.rec === x.rec));
+    if (ya && ya.est === 'quitada' && (ya.rec || 0) === (x.rec || 0)) { delete ya.est; rec.push(`nº ${ya.ord} (${etq(ya)})`); continue; }
     if (ya) { rep.push(`${etq(x)} (${(ya.rec || 0) === (x.rec || 0) ? 'ya es la nº ' + ya.ord : `ya está en la nº ${ya.ord} como ${ya.rec ? 'recinto ' + ya.rec : 'parcela entera'}`})`); continue; }
     const it = Object.assign({ id: uid(), ord: siguienteOrden() }, x);
-    if (modoCampo === 'nueva') it.est = 'nueva';
+    if (b.fij) it.est = 'nueva';
     b.items.push(it); nuevos.push(it);
   }
   if (rep.length) toast('Parcela repetida, no se añade otra vez: ' + rep.join(', ') + '.', 'warn', 9000);
+  if (rec.length) toast('Vuelve a estar declarada (estaba quitada): ' + rec.join(', ') + '.');
   guardar(); pintar();
   nuevos.forEach(it => cargarParcela(it));
   if (nuevos.length) esperarYEncuadrar(nuevos);
-  return nuevos.length;
+  return nuevos.length + rec.length;
 }
+/* Elegir y quitar parcelas tocando el mapa (JJ, 10/12/2026): dos botones de la columna del mapa; el toque actúa en el acto.
+   Antes de fijar lo declarado: elegir añade declaradas (rojo) y quitar las borra de la lista. Con lo declarado fijado: elegir añade
+   nuevas (azul) o recupera una quitada, y quitar deja una declarada en amarillo o borra una nueva. */
 function ponerModoCampo(m) {
   modoCampo = modoCampo === m ? null : m;
-  for (const [id, v] of [['#btNuevas', 'nueva'], ['#btQuitar', 'quitar']]) { $(id).classList.toggle('on', modoCampo === v); $(id).setAttribute('aria-pressed', modoCampo === v); }
-  const txt = modoCampo === 'nueva' ? 'Añadiendo parcelas nuevas: lo que meta ahora (filas, texto o tocando el mapa) sale en azul. Pulse otra vez el botón para terminar.'
-    : modoCampo === 'quitar' ? 'Quitando declaradas: toque una parcela en el mapa o su número en la lista y pasa a amarillo; otro toque la recupera. Pulse otra vez el botón para terminar.' : '';
+  if (modoCampo && map && map.closePopup) map.closePopup();
+  if (modoCampo && esMovil()) abrirPanel(false);
+  estadoCampo();
+}
+function estadoCampo() {
+  const b = base(), f = !!b.fij;
+  $('#btFijar').textContent = f ? 'Desfijar' : 'Fijar lo declarado'; $('#btFijar').classList.toggle('on', f);
+  $('#btFijar').title = f ? 'Lo declarado está fijado: lo que se añade es nuevo. Desfijar hace que todas vuelvan a ser declaradas.' : 'Cuando estén metidas las parcelas declaradas: desde entonces lo que se añada es nuevo (azul) y quitar una declarada la deja en amarillo';
+  const txt = f ? `Declarado fijado el ${fechaHora(b.fij)}: lo que se añada es nuevo (azul); quitar una declarada la deja en amarillo y ↺ la recupera.` : '';
   $('#hintCampo').textContent = txt; $('#hintCampo').hidden = !txt;
   $('#lista').classList.toggle('quitando', modoCampo === 'quitar');
+  for (const [s, v] of [['#btElegir', 'elegir'], ['#btQuitarP', 'quitar']]) { const e = document.querySelector(s); if (e) { e.classList.toggle('on', modoCampo === v); e.classList.toggle('fij', f); e.setAttribute('aria-pressed', modoCampo === v); } }
   if (map) {
     let c = $('#chipCampo');
     if (!c) {
-      c = document.createElement('div'); c.id = 'chipCampo'; c.innerHTML = '<span></span><button type="button">Terminar</button>';
+      c = document.createElement('div'); c.id = 'chipCampo'; c.innerHTML = '<span></span><button type="button" class="des">↶ Deshacer</button><button type="button" class="fin">Terminar</button>';
       map.getContainer().appendChild(c); L.DomEvent.disableClickPropagation(c);
-      c.querySelector('button').onclick = () => ponerModoCampo(modoCampo);
+      c.querySelector('.fin').onclick = () => ponerModoCampo(modoCampo); c.querySelector('.des').onclick = deshacer;
     }
-    c.className = modoCampo ? 'on ' + modoCampo : '';
-    c.querySelector('span').textContent = modoCampo === 'nueva' ? 'Añadiendo parcelas nuevas' : 'Quitando declaradas';
+    c.className = !modoCampo ? '' : 'on ' + (modoCampo === 'elegir' ? (f ? 'nueva' : 'decl') : (f ? 'quitar' : 'borrar'));
+    c.querySelector('span').textContent = modoCampo === 'elegir' ? (f ? 'Toque para añadir parcelas nuevas' : 'Toque para añadir parcelas') : (f ? 'Toque para quitar declaradas' : 'Toque para quitar de la lista');
+  }
+  botonesHist();
+}
+function quitarItem(id) {
+  const b = base(), i = b.items.findIndex(x => x.id === id); if (i < 0) return; const it = b.items[i];
+  if (b.fij && !it.est) { it.est = 'quitada'; toast(`Nº ${it.ord} (${etq(it)}): quitada, en amarillo. ↺ en su fila la recupera.`); }
+  else if (it.est === 'quitada') { toast(`Nº ${it.ord} (${etq(it)}) ya está quitada. Para recuperarla: ↺ en su fila, «Elegir parcelas» y tocarla, o Deshacer.`, 'warn'); return; }
+  else { b.items.splice(i, 1); toast(`Quitad${it.rec ? 'o el recinto' : 'a la parcela'}${it.est === 'nueva' ? ' nueva' : ''} nº ${it.ord} (${etq(it)}). Los demás números no cambian.`); }
+  guardar(); pintar();
+}
+function recuperarItem(id) {
+  const it = base().items.find(x => x.id === id); if (!it || it.est !== 'quitada') return;
+  delete it.est; guardar(); pintar(); toast(`Nº ${it.ord} (${etq(it)}): vuelve a estar declarada.`);
+}
+function fijarDeclarado() {
+  const b = base();
+  if (!b.fij) {
+    if (!b.items.length) { toast('Primero meta las parcelas declaradas; luego, «Fijar lo declarado».', 'warn'); return; }
+    b.fij = Date.now(); guardar(); pintar();
+    toast(`Fijadas las ${b.items.length} parcelas declaradas. Desde ahora lo que añada es nuevo (azul) y lo que quite de lo declarado queda en amarillo.`, '', 8000);
+  } else {
+    if (b.items.some(x => x.est) && !confirm('¿Desfijar lo declarado? Todas vuelven a ser declaradas, también las nuevas y las quitadas. Se puede deshacer.')) return;
+    delete b.fij; b.items.forEach(x => delete x.est); guardar(); pintar(); toast('Lo declarado ya no está fijado: todas son declaradas.');
   }
 }
-function alternarQuitada(id) {
-  const it = base().items.find(x => x.id === id); if (!it) return;
-  if (it.est === 'nueva') { toast('Es una parcela nueva: para quitarla de la lista, ✕ en su fila.', 'warn'); return; }
-  if (it.est === 'quitada') delete it.est; else it.est = 'quitada';
-  guardar(); pintar();
-  toast(`Nº ${it.ord} (${etq(it)}): ${it.est ? 'quitada, en amarillo' : 'vuelve a estar declarada'}.`);
-}
-$('#btNuevas').onclick = () => ponerModoCampo('nueva');
-$('#btQuitar').onclick = () => ponerModoCampo('quitar');
+$('#btFijar').onclick = fijarDeclarado;
+$('#btDeshacer').onclick = deshacer;
+$('#btRehacer').onclick = rehacer;
 async function esperarYEncuadrar(nuevos) {
   for (let i = 0; i < 120; i++) { if (nuevos.every(it => { const d = datos(it); return d && d.st !== 'cargando'; })) break; await sleep(500); }
   encuadrar();
@@ -1362,7 +1432,7 @@ function pintarLista() {
     h += `<li class="fila ${cls}${it.rec ? ' rec' : ''}${it.est === 'nueva' ? ' nue' : it.est === 'quitada' ? ' qui' : ''}" data-id="${it.id}">
       <span class="num" title="${it.est === 'nueva' ? 'Parcela nueva' : it.est === 'quitada' ? 'Parcela quitada (no suma)' : 'Declarada'}">${it.ord}</span>${inp(it.id, 'mun', it.m, '', nm)}${inp(it.id, 'pol', it.pol)}${inp(it.id, 'par', it.par)}${inp(it.id, 'rec', it.rec || '', '—')}
       <span class="sup" title="${esc(tit)}">${sup}</span>
-      <span class="acc">${rep ? '<button data-a="rep" title="Reintentar la consulta al SIGPAC" aria-label="Reintentar">⟳</button>' : ''}<button data-a="ver" title="Ver en el mapa" aria-label="Ver en el mapa">${ICO.ver}</button><button data-a="sub" title="Subir (intercambia el número con la anterior)" ${i ? '' : 'disabled'} aria-label="Subir">↑</button><button data-a="baj" title="Bajar (intercambia el número con la siguiente)" ${i < b.items.length - 1 ? '' : 'disabled'} aria-label="Bajar">↓</button><button data-a="del" title="Quitar de la lista" aria-label="Quitar">${ICO.del}</button></span>
+      <span class="acc">${rep ? '<button data-a="rep" title="Reintentar la consulta al SIGPAC" aria-label="Reintentar">⟳</button>' : ''}<button data-a="ver" title="Ver en el mapa" aria-label="Ver en el mapa">${ICO.ver}</button><button data-a="sub" title="Subir (intercambia el número con la anterior)" ${i ? '' : 'disabled'} aria-label="Subir">↑</button><button data-a="baj" title="Bajar (intercambia el número con la siguiente)" ${i < b.items.length - 1 ? '' : 'disabled'} aria-label="Bajar">↓</button>${b.fij && it.est === 'quitada' ? '<button data-a="recu" title="Recuperar: vuelve a estar declarada" aria-label="Recuperar">↺</button>' : `<button data-a="del" title="${b.fij && !it.est ? 'Quitar: queda en amarillo, como quitada' : 'Quitar de la lista'}" aria-label="Quitar">${ICO.del}</button>`}</span>
       ${det ? `<span class="det">${det}</span>` : ''}</li>`;
   });
   const nmN = numFila(FILA.mun) ? nombreDeMun(+selProv.value, numFila(FILA.mun)) : '';
@@ -1486,12 +1556,13 @@ $('#btOrdenar').onclick = () => {
   toast(`Ordenadas por municipio, polígono y parcela, y renumeradas de 1 a ${b.items.length}.`);
 };
 $('#lista').addEventListener('click', e => {
-  if (modoCampo === 'quitar' && e.target.closest('.num')) { const li = e.target.closest('li.fila[data-id]'); if (li && li.dataset.id !== 'nueva' && !li.classList.contains('mases')) alternarQuitada(li.dataset.id); return; }
+  if (modoCampo === 'quitar' && e.target.closest('.num')) { const li = e.target.closest('li.fila[data-id]'); if (li && li.dataset.id !== 'nueva' && !li.classList.contains('mases')) quitarItem(li.dataset.id); return; }
   const bt = e.target.closest('button[data-a]'); if (!bt) return;
   if (bt.dataset.a.startsWith('mas')) { meterFila({ masMun: 'mun', masPol: 'pol', masPar: 'par', masRec: 'rec' }[bt.dataset.a]); return; }
   const b = base(), id = bt.closest('[data-id]').dataset.id, i = b.items.findIndex(x => x.id === id); if (i < 0) return;
   const it = b.items[i], a = bt.dataset.a; // ver, sub, baj, rep, del
-  if (a === 'del') { b.items.splice(i, 1); toast(`Quitad${it.rec ? 'o el recinto' : 'a la parcela'} nº ${it.ord} (${etq(it)}). Los demás números no cambian.`); }
+  if (a === 'del') { quitarItem(id); return; }
+  if (a === 'recu') { recuperarItem(id); return; }
   else if (a === 'sub' || a === 'baj') {
     const j = a === 'sub' ? i - 1 : i + 1; const o = b.items[j]; if (!o) return;
     [it.ord, o.ord] = [o.ord, it.ord]; b.items[i] = o; b.items[j] = it;
@@ -1501,7 +1572,7 @@ $('#lista').addEventListener('click', e => {
   guardar(); pintar();
 });
 $('#btRenum').onclick = () => { base().items.forEach((it, i) => it.ord = i + 1); guardar(); pintar(); toast('Parcelas renumeradas de 1 a ' + base().items.length + '.'); };
-$('#btVaciar').onclick = () => { const b = base(); if (!b.items.length) return; if (!confirm(`¿Quitar las ${b.items.length} parcelas de «${b.nombre}»? Los puntos guardados se conservan.`)) return; b.items = []; guardar(); pintar(); };
+$('#btVaciar').onclick = () => { const b = base(); if (!b.items.length) return; if (!confirm(`¿Quitar las ${b.items.length} parcelas de «${b.nombre}»? Los puntos guardados se conservan.`)) return; b.items = []; delete b.fij; guardar(); pintar(); };
 $('#btRetry').onclick = () => { let n = 0; for (const it of base().items) { const d = datos(it); if (d && (d.st === 'error' || d.aviso || (d.st === 'ok' && resumen(d.rec).calc))) { cargarParcela(it, true); n++; } } toast(n ? `Reintentando ${n} parcela(s)…` : 'No hay parcelas fallidas.'); };
 
 function pintarTotales() {
@@ -2018,6 +2089,14 @@ if (HAY_MAPA) {
     for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, estadoPantallaCompleta);
     estadoPantallaCompleta();
   }
+  // Elegir y quitar parcelas tocando el mapa (JJ, 10/12/2026)
+  const Cam = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
+    const d = L.DomUtil.create('div', 'ctl leaflet-bar');
+    d.innerHTML = '<button id="btElegir" title="Elegir parcelas: cada toque en el mapa añade la parcela a la lista" aria-label="Elegir parcelas" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l6-3 9 3-2 12-11 1z"/><path d="M12 9v7M8.5 12.5h7"/></svg></button><button id="btQuitarP" title="Quitar parcelas: cada toque en una parcela de la lista la quita" aria-label="Quitar parcelas" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l6-3 9 3-2 12-11 1z"/><path d="M8.5 12.5h7"/></svg></button>';
+    L.DomEvent.disableClickPropagation(d); return d; } });
+  map.addControl(new Cam());
+  $('#btElegir').onclick = () => ponerModoCampo('elegir');
+  $('#btQuitarP').onclick = () => ponerModoCampo('quitar');
   // Encuadrar (JJ, 10/12/2026): las parcelas y los puntos de la base. Sustituye a «Encuadrar todo», que estaba bajo la lista
   const Enc = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
     const d = L.DomUtil.create('div', 'ctl leaflet-bar');
@@ -2030,11 +2109,11 @@ if (HAY_MAPA) {
   prepararGiro();
   ordenBotones();
 }
-// Botones del mapa (JJ, 10/12/2026): + y − abajo a la derecha; arriba a la izquierda, pantalla completa, encuadrar, mi ubicación y brújula
+// Botones del mapa (JJ, 10/12/2026): + y − abajo a la derecha; arriba a la izquierda, pantalla completa, encuadrar, mi ubicación, brújula y elegir / quitar parcelas
 function ordenBotones() {
   map.zoomControl.setPosition('bottomright');
   const esq = map._controlCorners.topleft;
-  for (const s of ['#btFull', '#btEncuadre', '#btLoc', '#btBrujula']) {
+  for (const s of ['#btFull', '#btEncuadre', '#btLoc', '#btBrujula', '#btElegir']) {
     const b = esq.querySelector(s); if (b) esq.appendChild(b.closest('.leaflet-control'));
   }
 }
@@ -2290,7 +2369,7 @@ function capaParcela(it, d, interactivo, bn) {
     { style: verRec ? Object.assign({ color: COL, weight: bn ? 1 : 1.5, opacity: 0.95 }, relleno) : Object.assign({ stroke: false }, relleno),
       interactive: interactivo, onEachFeature: verRec && interactivo && HOVER ? (f, l) => l.bindTooltip(textoRecinto(it, d.rec[f.properties.i]), { sticky: true }) : undefined });
   g.addLayer(fill);
-  if (interactivo) fill.on('click', ev => { if (modoCampo !== 'quitar') return; L.DomEvent.stop(ev); if (trasPulsacionLarga()) return; alternarQuitada(it.id); });
+  if (interactivo) fill.on('click', ev => { if (modoCampo !== 'quitar') return; L.DomEvent.stop(ev); if (trasPulsacionLarga()) return; quitarItem(it.id); });
   g.addLayer(L.polyline(contorno(d.rec), { color: COL, weight: bn ? 2.5 : 3, opacity: 1, interactive: false, lineCap: 'round', dashArray: it.est === 'quitada' ? '9 6' : bn && it.est === 'nueva' ? '0.1 6' : null }));
   const pe = puntoEtiqueta(d.rec);
   if (pe) g.addLayer(L.marker(pe, { icon: iconoNum(it), interactive: false, keyboard: false }));
@@ -2434,7 +2513,8 @@ let marcando = null; // {tipo, desc, mover:id}
 function clicMapa(e) {
   if (afinando || trasPulsacionLarga() || cerrarMenuCtx()) return; // un toque fuera del menú solo lo cierra
   if (marcando) { const m = marcando; finMarcar(); guardarPunto(m, e.latlng.lat, e.latlng.lng, null, 'mapa'); return; }
-  if (S.ajustes.toque) { anadirEnPunto(e.latlng.lat, e.latlng.lng); return; }
+  if (modoCampo === 'elegir') { anadirEnPunto(e.latlng.lat, e.latlng.lng); return; }
+  if (modoCampo === 'quitar') { toast('Ahí no hay ninguna parcela de la lista: toque una de las marcadas.', 'warn'); return; }
   abrirPopup(e.latlng, {});
 }
 async function anadirEnPunto(lat, lon) {
@@ -2444,8 +2524,10 @@ async function anadirEnPunto(lat, lon) {
     if (!q) { toast('En ese punto no hay ningún recinto SIGPAC.', 'warn'); return; }
     const mn = await nombreMun(q.provincia, q.municipio);
     const enRec = S.ajustes.modo === 'recinto';
-    const n = anadir([Object.assign({ p: +q.provincia, m: +q.municipio, mn, a: +q.agregado || 0, z: +q.zona || 0, pol: +q.poligono, par: +q.parcela }, enRec ? { rec: +q.recinto } : {})]);
-    if (n) toast(enRec ? `Añadido el recinto ${q.poligono}/${q.parcela}/${q.recinto} de ${mn || 'municipio ' + q.municipio}.` : `Añadida la parcela ${q.poligono}/${q.parcela} de ${mn || 'municipio ' + q.municipio}.`);
+    const habia = base().items.length;
+    anadir([Object.assign({ p: +q.provincia, m: +q.municipio, mn, a: +q.agregado || 0, z: +q.zona || 0, pol: +q.poligono, par: +q.parcela }, enRec ? { rec: +q.recinto } : {})]);
+    const n = base().items.length > habia; // si no, anadir ya avisó (repetida, o quitada que vuelve)
+    if (n) toast(enRec ? `Añadido el recinto ${q.poligono}/${q.parcela}/${q.recinto} de ${mn || 'municipio ' + q.municipio}.` : `Añadida la parcela${base().fij ? ' nueva' : ''} ${q.poligono}/${q.parcela} de ${mn || 'municipio ' + q.municipio}.`);
   } catch (e) { toast(e.message, 'err'); }
   s.parentNode && s.parentNode.remove();
 }
@@ -2720,6 +2802,7 @@ function pintarBases() {
 $('#selBase').onchange = e => { S.cur = e.target.value; guardar(); cambiarBase(); };
 function cambiarBase() {
   if (map) map.closePopup();
+  histDe(base());
   pintarBases(); pintarTitulo(); pintarDatos(); pintar();
   base().items.forEach(it => cargarParcela(it)); setTimeout(encuadrar, 300);
 }
@@ -2766,6 +2849,7 @@ $('#fileImp').onchange = async e => {
       .map(x => Object.assign({ id: uid(), ord: ent(x.ord), p: ent(x.p), m: ent(x.m), mn: String(x.mn || ''), a: ent(x.a), z: ent(x.z), pol: ent(x.pol), par: ent(x.par) }, ent(x.rec) ? { rec: ent(x.rec) } : {}, EST.includes(x.est) ? { est: x.est } : {}));
     nb.puntos = (Array.isArray(src.puntos) ? src.puntos : []).filter(p => p && isFinite(p.lat) && isFinite(p.lon))
       .map(p => ({ id: uid(), tipo: TIPOS[p.tipo] ? p.tipo : 'otro', desc: String(p.desc || ''), lat: +p.lat, lon: +p.lon, prec: p.prec == null ? null : +p.prec, origen: ['gps', 'mapa', 'utm'].includes(p.origen) ? p.origen : 'mapa', fecha: +p.fecha || Date.now() }));
+    if (+src.fij) nb.fij = +src.fij; else if (nb.items.some(x => x.est)) nb.fij = Date.now();
     S.bases[nb.id] = nb; S.cur = nb.id; guardar(); cambiarBase();
     toast(`Abierta «${nb.nombre}»: ${nb.items.length} parcelas y ${nb.puntos.length} puntos.`);
   } catch (err) { toast('No se ha podido abrir el archivo: ' + err.message + '.', 'err'); }
@@ -2785,7 +2869,7 @@ const deB64url = t => { const s = atob(t.replace(/-/g, '+').replace(/_/g, '/') +
 async function flujo(u8, Cls, modo) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new Cls(modo))).arrayBuffer()); }
 async function empaquetar(b) {
   const o = { f: 'bts', v: 1, id: b.id, n: b.nombre, e: b.etq || undefined, t: b.titulo && b.titulo !== b.nombre ? b.titulo : undefined, mod: b.modificada || Date.now(), c: b.creada,
-    s: b.sol || undefined, ti: b.tit || undefined, r: b.rega || undefined, fi: b.fin || undefined,
+    s: b.sol || undefined, ti: b.tit || undefined, r: b.rega || undefined, fi: b.fin || undefined, fj: b.fij || undefined,
     it: b.items.map(x => [x.ord, x.p, x.m, x.a, x.z, x.pol, x.par, x.mn || ''].concat(x.rec || x.est ? [x.rec || 0] : [], x.est ? [x.est === 'nueva' ? 'n' : 'q'] : [])),
     pt: b.puntos.map(p => [p.tipo, p.desc || '', +(+p.lat).toFixed(7), +(+p.lon).toFixed(7), p.prec == null ? null : Math.round(p.prec * 10) / 10, p.origen, p.fecha]) };
   return b64url(await flujo(new TextEncoder().encode(JSON.stringify(o)), CompressionStream, 'deflate-raw'));
@@ -2800,6 +2884,7 @@ async function desempaquetar(t) {
     puntos: o.pt.filter(p => Array.isArray(p) && isFinite(p[2]) && isFinite(p[3])).map(p => ({ id: uid(), tipo: TIPOS[p[0]] ? p[0] : 'otro', desc: String(p[1] || ''), lat: +p[2], lon: +p[3], prec: p[4] == null ? null : +p[4], origen: ['gps', 'mapa', 'utm'].includes(p[5]) ? p[5] : 'mapa', fecha: +p[6] || Date.now() })) };
   // paquetes de antes del nombre automático (sin «e»): la etiqueta sale del nombre si se escribió a mano
   r.etq = o.e !== undefined ? String(o.e || '') : etqDeNombre(o.n, r);
+  if (+o.fj) r.fij = +o.fj; else if (r.items.some(x => x.est)) r.fij = r.modificada || Date.now(); // lo declarado fijado
   if (NOMBRE_VIEJO.test(r.titulo)) r.titulo = '';
   r.nombre = nombreAuto(r); return r;
 }
@@ -2987,7 +3072,6 @@ $('#selRel').value = S.ajustes.relacion === 'aparte' ? 'aparte' : 'plano';
 $('#selRel').onchange = e => { S.ajustes.relacion = e.target.value; guardar(); };
 $('#selBN').onchange = e => { S.ajustes.bn = e.target.value === 'si'; guardar(); };
 $('#chkPtsImp').checked = S.ajustes.ptsImp !== false; $('#chkPtsImp').onchange = e => { S.ajustes.ptsImp = e.target.checked; guardar(); };
-$('#chkToque').checked = !!S.ajustes.toque; $('#chkToque').onchange = e => { S.ajustes.toque = e.target.checked; guardar(); if (e.target.checked) { toast('Toque una parcela en el mapa para añadirla al final de la lista.'); if (esMovil()) abrirPanel(false); } };
 
 /* ───────────── Impresión ───────────── */
 let pmap = null, pvEstado = { listo: false };
@@ -3201,7 +3285,7 @@ ${pts}</Folder></Document></kml>`;
 };
 
 /* ───────────── Arranque ───────────── */
-function pintar() { pintarLista(); pintarTotales(); pintarPuntos(); pintarMapa(); }
+function pintar() { pintarLista(); pintarTotales(); pintarPuntos(); pintarMapa(); estadoCampo(); }
 pintarBases(); cargarSelMun(); pintar();
 base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
@@ -3210,7 +3294,7 @@ if (esMovil()) abrirPanel(!base().items.length);
 // Abierta como archivo (file://) no se puede ni hace falta; si falta sw.js, la página sigue igual.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
 window.__bts = { ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
-  empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, alternarQuitada, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS };
+  empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS };
 rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas
 })();

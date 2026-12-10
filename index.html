@@ -331,6 +331,15 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .leg i.mor{border-color:var(--mor);background:rgba(142,31,168,.25)}
 .leg i.ama{border-color:#d4a800;background:rgba(245,196,0,.35)}
 .leg i.azu{border-color:var(--azu);border-style:dashed;background:rgba(30,136,229,.25)}
+/* Blanco y negro: el fondo en grises y más claro, rayado negro, números en negro sobre blanco */
+.pg.bn .leaflet-tile-pane{filter:grayscale(1) brightness(1.18) contrast(.78)}
+.pg.bn .pmk,.pg.bn .leg .bubl{filter:grayscale(1)}
+.pg.bn .leg i{border-color:#000;background:repeating-linear-gradient(135deg,#000 0 1px,#fff 1px 4px)}
+.pg.bn .leg i.mor{background:repeating-linear-gradient(45deg,#000 0 1px,#fff 1px 4px)}
+.pg.bn .leg i.ama{border-style:dotted;border-width:3px}
+.pg.bn .leg i.azu{background:#fff}
+.pg.bn .lbl span{border-color:#000;color:#000;background:#fff;box-shadow:none}
+.pg.bn .lbl i{color:#000;background:#fff;box-shadow:0 0 0 1px #000}
 table.rel tr.grp td{font-weight:700;background:#eef2f4;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 table.rel tr.sub td{font-style:italic;border-top:1px solid #000}
 table.rel tr.tt2 td{font-weight:700}
@@ -520,6 +529,8 @@ table.rel tr.bad td{color:#b00400}
         <select id="selCapa"><option value="no">Ninguno</option><option value="sigpac">Recintos SIGPAC</option><option value="cat">Parcelario de Catastro</option></select></label>
       <label class="fld" style="margin-top:8px"><span>Hoja del plano</span>
         <select id="selOrient"><option value="auto">Automática, según la forma de la zona</option><option value="h">Apaisada</option><option value="v">Vertical</option></select></label>
+      <label class="fld" style="margin-top:8px"><span>Impresora</span>
+        <select id="selBN"><option value="no">En color</option><option value="si">En blanco y negro (parcelas rayadas)</option></select></label>
       <label class="chk"><input type="checkbox" id="chkPtsImp" checked> Incluir puerta e instalaciones de manejo</label>
       <div class="btns"><button class="btn pri" id="btPrint">Imprimir…</button></div>
       <p class="hint">Hoja 1: plano en A4 apaisado. Hoja 2 y siguientes: relación anexa con la superficie total. Para obtener un PDF, elija «Guardar como PDF» en el diálogo de impresión.</p>
@@ -682,7 +693,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (30)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (31)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1997,14 +2008,17 @@ function textoParcela(it, d) {
   return `<div class="tt"><b>Nº ${it.ord}</b> · Pol. ${it.pol} Parc. ${it.par}${it.rec ? ' Rec. ' + it.rec : ''}<br>${esc(it.mn || '')}<br>${r.n} recinto(s) · <b>${ha(r.sup)} ha</b>${r.calc ? ' *' : ''}<br>${esc(usosTxt(r.usos))}</div>`;
 }
 // En modo «parcelas» solo se ve el contorno de la parcela; en modo «recintos», también los límites de sus recintos
-function capaParcela(it, d, interactivo) {
-  const g = L.featureGroup(), verRec = S.ajustes.modo === 'recinto', COL = it.est === 'quitada' ? AZUL : it.est === 'nueva' ? AMARILLO : it.rec ? MORADO : ROJO;
+// bn (plano en blanco y negro): rayado «/» las parcelas y «\» los recintos sueltos (patrones #bnPar y #bnRec de htmlPaginas);
+// las quitadas sin rayar y con el borde discontinuo, las nuevas con el borde de puntos
+function capaParcela(it, d, interactivo, bn) {
+  const g = L.featureGroup(), verRec = S.ajustes.modo === 'recinto', COL = bn ? '#000' : it.est === 'quitada' ? AZUL : it.est === 'nueva' ? AMARILLO : it.rec ? MORADO : ROJO;
+  const relleno = !bn ? { fillColor: COL, fillOpacity: 0.22 } : it.est === 'quitada' ? { fill: false } : { fillColor: it.rec ? 'url(#bnRec)' : 'url(#bnPar)', fillOpacity: 1 };
   const fill = L.geoJSON({ type: 'FeatureCollection', features: d.rec.map((r, i) => ({ type: 'Feature', geometry: r.g, properties: { i } })) },
-    { style: verRec ? { color: COL, weight: 1.5, opacity: 0.95, fillColor: COL, fillOpacity: 0.22 } : { stroke: false, fillColor: COL, fillOpacity: 0.22 },
+    { style: verRec ? Object.assign({ color: COL, weight: bn ? 1 : 1.5, opacity: 0.95 }, relleno) : Object.assign({ stroke: false }, relleno),
       interactive: interactivo, onEachFeature: verRec && interactivo && HOVER ? (f, l) => l.bindTooltip(textoRecinto(it, d.rec[f.properties.i]), { sticky: true }) : undefined });
   g.addLayer(fill);
   if (interactivo) fill.on('click', ev => { if (modoCampo !== 'quitar') return; L.DomEvent.stop(ev); if (trasPulsacionLarga()) return; alternarQuitada(it.id); });
-  g.addLayer(L.polyline(contorno(d.rec), { color: COL, weight: 3, opacity: 1, interactive: false, lineCap: 'round', dashArray: it.est === 'quitada' ? '9 6' : null }));
+  g.addLayer(L.polyline(contorno(d.rec), { color: COL, weight: bn ? 2.5 : 3, opacity: 1, interactive: false, lineCap: 'round', dashArray: it.est === 'quitada' ? '9 6' : bn && it.est === 'nueva' ? '0.1 6' : null }));
   const pe = puntoEtiqueta(d.rec);
   if (pe) g.addLayer(L.marker(pe, { icon: iconoNum(it), interactive: false, keyboard: false }));
   if (interactivo && HOVER && !verRec) fill.bindTooltip(textoParcela(it, d), { sticky: true });
@@ -2664,6 +2678,8 @@ $('#selModo').onchange = e => {
 };
 $('#selOrient').value = ['auto', 'h', 'v'].includes(S.ajustes.orient) ? S.ajustes.orient : 'auto';
 $('#selOrient').onchange = e => { S.ajustes.orient = e.target.value; guardar(); };
+$('#selBN').value = S.ajustes.bn ? 'si' : 'no';
+$('#selBN').onchange = e => { S.ajustes.bn = e.target.value === 'si'; guardar(); };
 $('#chkPtsImp').checked = S.ajustes.ptsImp !== false; $('#chkPtsImp').onchange = e => { S.ajustes.ptsImp = e.target.checked; guardar(); };
 $('#chkToque').checked = !!S.ajustes.toque; $('#chkToque').onchange = e => { S.ajustes.toque = e.target.checked; guardar(); if (e.target.checked) { toast('Toque una parcela en el mapa para añadirla al final de la lista.'); if (esMovil()) abrirPanel(false); } };
 
@@ -2712,7 +2728,11 @@ function htmlPaginas(b, t, puntos) {
     </tbody></table><p class="nota">Coordenadas UTM en el sistema ETRS89. ${puntos.some(([p]) => p.prec) ? 'Puntos tomados con GPS con la precisión indicada al guardarlos.' : ''}</p>` : '';
   const leyPts = puntos.map(([p, ref]) => `<span><span class="bubl ${p.tipo}">${esc(ref)}</span>${esc(p.desc || TIPOS[p.tipo])}</span>`).join('');
   const titulo = esc(b.titulo || b.nombre), dat = datosTxt(b) ? `<p class="dat">${esc(datosTxt(b))}</p>` : '';
-  return `<section class="pg pg-map${orientPlano(b, puntos) === 'v' ? ' vert' : ''}">
+  const bn = !!S.ajustes.bn;
+  // Rayas de 45°: rotate(45) gira la raya vertical a «/» (hacia el noreste); rotate(-45), a «\»
+  const rayas = (id, a) => `<pattern id="${id}" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(${a})"><line x1="4" y1="0" x2="4" y2="8" stroke="#000" stroke-width="1.3"/></pattern>`;
+  return `<section class="pg pg-map${orientPlano(b, puntos) === 'v' ? ' vert' : ''}${bn ? ' bn' : ''}">
+    ${bn ? `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${rayas('bnPar', 45)}${rayas('bnRec', -45)}</defs></svg>` : ''}
     <div class="ph"><div><h1>${titulo}</h1>${dat}<p>Base territorial · Plano de parcelas SIGPAC · ${esc(munis.join(', ') || '—')}</p></div><div class="dt">Fecha: ${hoy()}<br>Hoja 1</div></div>
     <div class="pmapbox"><div id="pmap"></div>
       <svg class="north" viewBox="0 0 40 54" aria-label="Norte"><polygon points="20,5 30,38 20,31 10,38" fill="#000"/><polygon points="20,5 20,31 10,38" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="20" y="51" text-anchor="middle" font-family="Arial" font-weight="700" font-size="13">N</text></svg>
@@ -2763,7 +2783,7 @@ async function imprimir() {
     keyboard: false, touchZoom: false, zoomSnap: 0.1, fadeAnimation: false, zoomAnimation: false, markerZoomAnimation: false, inertia: false, maxZoom: 20 });
   pmap.attributionControl.setPrefix(false);
   const grp = L.featureGroup().addTo(pmap);
-  for (const it of b.items) { const d = datos(it); if (d && d.st === 'ok') grp.addLayer(capaParcela(it, d, false)); }
+  for (const it of b.items) { const d = datos(it); if (d && d.st === 'ok') grp.addLayer(capaParcela(it, d, false, !!S.ajustes.bn)); }
   for (const [p, ref] of puntos) grp.addLayer(L.marker([p.lat, p.lon], { icon: iconoPunto(p.tipo, ref), interactive: false }));
   const bb = grp.getBounds();
   if (bb.isValid()) pmap.fitBounds(margenBB(bb), { padding: [24, 24], maxZoom: 19 }); else pmap.setView([39.2, -6.15], 8);

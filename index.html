@@ -97,6 +97,7 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .msg{font-size:13.5px;padding:8px 10px;border-radius:6px;margin:8px 0}
 .msg.err{background:var(--red-bg);color:#9b0400}
 .msg.warn{background:var(--warn-bg);color:#6e3d00}
+.msg.ok{background:#e6f4ea;color:#1e5b2e}
 
 /* Lista de parcelas */
 .lista{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--line)}
@@ -457,7 +458,7 @@ table.rel tr.bad td{color:#b00400}
       <details class="adv" id="dTexto" open><summary>Escribir o pegar texto («polígono 5 parcelas 228, 230 y 232»)</summary>
         <label class="fld" style="margin-top:6px"><span>Uno por línea o separados por comas (6 47 · 6/47 · 6-47), o el texto tal cual. Un solo recinto: 6 47 3. Al pegar, pasa solo a la lista.</span>
           <textarea id="inPares" placeholder="6 47&#10;6/48&#10;polígono 5 parcelas 228, 230 y 232" spellcheck="false" autocapitalize="off"></textarea></label>
-        <div class="btns"><button class="btn pri" id="btAdd">Pasar a la lista</button></div>
+        <div class="btns"><button class="btn pri" id="btAdd">Pasar a la lista</button><button class="btn" id="btLeerSol" title="Saca del documento el texto con «polígono … parcelas …» para revisarlo aquí. El documento no sale de este aparato.">Leer una solicitud (PDF o foto)</button><input type="file" id="fSol" accept="application/pdf,.pdf,image/*" hidden></div>
       </details>
       <div id="parseMsg"></div>
       <label class="chk"><input type="checkbox" id="chkToque"> Añadir tocando el mapa (un toque, una parcela; en modo recintos, un recinto)</label>
@@ -524,6 +525,7 @@ table.rel tr.bad td{color:#b00400}
       <h2>Exportar</h2>
       <div class="btns"><button class="btn" id="btCsv">CSV para Excel</button><button class="btn" id="btKml">KML para Google Earth</button></div>
       <h2>Sobre los datos</h2>
+      <p class="hint">«Leer una solicitud» lee el documento en este aparato, sin subirlo a ningún sitio: pdf.js (Mozilla) para los PDF y Tesseract.js para escaneados y fotos (licencia Apache 2.0). La primera vez descarga el lector (unos 6 MB).</p>
       <p class="hint">Recintos y superficies oficiales: servicios públicos del SIGPAC (sigpac-hubcloud.es). Fondos: IGN (PNOA y cartografía base). Parcelario superpuesto: recintos del SIGPAC (FEGA) o Dirección General del Catastro. Las superficies marcadas con * se han calculado a partir de la geometría porque el SIGPAC no devolvió la cifra oficial; la que vale es la oficial.</p>
       <p class="hint">Versión del visor: <b id="verVisor"></b>.</p>
       <p class="hint">Todo se guarda en este navegador. Para pasar una base del móvil al PC, use «Opciones → Guardar en archivo» y ábralo en el otro equipo.</p>
@@ -679,7 +681,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (26)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (27)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1072,6 +1074,124 @@ $('#btAdd').onclick = async () => {
   if (n) toast(`${n} parcela${n > 1 ? 's' : ''} añadida${n > 1 ? 's' : ''}. Consultando el SIGPAC…`);
 };
 $('#inPares').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('#btAdd').click(); });
+
+/* ───────────── Leer una solicitud (PDF o foto) (JJ, 10/12/2026) ─────────────
+   Todo se hace en este aparato: el documento no se sube a ningún sitio.
+   PDF hecho con ordenador: se lee su texto tal cual (pdf.js). Escaneado o foto: reconocimiento de texto (Tesseract.js),
+   que la primera vez descarga el programa y el modelo de español (unos 6 MB).
+   Las frases con «polígono … parcelas …» pasan al cuadro de texto para revisarlas antes de pasarlas a la lista. */
+const LIB_PDF = [['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', 'sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ=='],
+  // el «worker» se carga como un script más: así funciona también abriendo la página como archivo
+  ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js', 'sha512-BbrZ76UNZq5BhH7LL7pn9A4TKQpQeNCHOo65/akfelcIBbcVvYWOFQKPXIrykE3qZxYjmDX573oa4Ywsc7rpTw==']];
+const LIB_OCR = ['https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js', 'sha384-2BQ3U3OdKOb0Uczxqr41I9UvZkzr4V9Hv8uSzMMZAlmhsFClvdZX5wi5fDCzG+tM'];
+// lo que Tesseract.js descarga después, con versión fija (sin SRI: lo pide él mismo)
+const RUTAS_OCR = { workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/worker.min.js', corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@7.0.0',
+  langPath: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/spa@1.0.0/4.0.0_best_int' };
+const MAX_PAG = 20, libsCargadas = {};
+function cargarScript(url, sri) {
+  if (!libsCargadas[url]) libsCargadas[url] = new Promise((ok, ko) => {
+    const s = document.createElement('script'); s.src = url; s.integrity = sri; s.crossOrigin = 'anonymous'; s.referrerPolicy = 'no-referrer';
+    s.onload = ok; s.onerror = () => { delete libsCargadas[url]; s.remove(); ko(Object.assign(new Error('descarga'), { descarga: true })); };
+    document.head.appendChild(s);
+  });
+  return libsCargadas[url];
+}
+/* Con algunas letras (Gill Sans, la de las solicitudes) el 1 parece una I: el reconocimiento lee «I09», «4I1» o «II0».
+   Se arreglan las palabras que mezclan cifras con I, l, | u O, y las I sueltas dentro de una lista de números. */
+function arreglarOcr(t) {
+  const dig = s => s.replace(/[Il|]/g, '1').replace(/O/g, '0');
+  const SEP = /^(\s+|,|;)$/, NUM = /^[\dIl|O]*\d[\dIl|O]*$/, UNOS = /^[Il|]{1,4}$/, CLAVE = /^(pol|parc)/i;
+  const prev = []; // palabras anteriores ya arregladas (y las comas)
+  return t.split(/(\s+|,|;)/).map(p => {
+    if (!p) return p;
+    if (SEP.test(p)) { if (p !== ' ' && !/^\s+$/.test(p)) prev.push(p); return p; }
+    const m = p.match(/^(.*?)([.:)]*)$/), w = m[1], cola = m[2];
+    const a = prev[prev.length - 1] || '', b = prev[prev.length - 2] || '', esN = s => /^\d+$/.test(s);
+    let r = w;
+    if (/[Il|O]/.test(w) && NUM.test(w)) r = dig(w);
+    else if (UNOS.test(w) && (esN(a) || a === ',' || CLAVE.test(a) || (/^(y|e)$/i.test(a) && (esN(b) || b === ',')))) r = dig(w);
+    prev.push(r); return r + cola;
+  }).join('');
+}
+// Las frases del documento que hablan de polígonos o parcelas (el resto del documento no hace falta)
+function frasesParcelas(t) {
+  const plano = t.replace(/-\n(?=\p{Ll})/gu, '').replace(/\s*\n\s*/g, ' ').replace(/[ \t\u00a0]+/g, ' ').trim();
+  return plano.split(/(?<=[.;])\s+(?=[A-ZÁÉÍÓÚÑ¿¡«"(])/).map(s => s.trim()).filter(s => /pol[ií]gono|parcela/i.test(s) && /\d/.test(s));
+}
+async function leerSolicitud(file) {
+  const pm = $('#parseMsg'), bt = $('#btLeerSol');
+  const est = t => { pm.innerHTML = '<div class="msg">' + esc(t) + '</div>'; };
+  const esPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+  if (!esPdf && !/^image\//.test(file.type)) { pm.innerHTML = '<div class="msg err">Elija un PDF o una foto (JPG, PNG…).</div>'; return; }
+  let ocr = null, usoOcr = false, fase = '', avisoPag = '';
+  const textos = [];
+  const reconocer = async lienzo => {
+    if (!ocr) {
+      est('Preparando el reconocimiento de texto (la primera vez descarga unos 6 MB)…');
+      await cargarScript(...LIB_OCR);
+      ocr = await Tesseract.createWorker('spa', 1, Object.assign({ logger: m => { if (m.status === 'recognizing text') est(fase + ': reconociendo el texto… ' + Math.round(m.progress * 100) + ' %'); } }, RUTAS_OCR));
+    }
+    usoOcr = true; est(fase + ': reconociendo el texto…');
+    return arreglarOcr((await ocr.recognize(lienzo)).data.text);
+  };
+  bt.disabled = true;
+  try {
+    if (esPdf) {
+      est('Abriendo el PDF…');
+      for (const [u, s] of LIB_PDF) await cargarScript(u, s);
+      const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
+      const n = Math.min(doc.numPages, MAX_PAG);
+      if (doc.numPages > n) avisoPag = ' Solo se han leído las ' + n + ' primeras páginas de ' + doc.numPages + '.';
+      for (let i = 1; i <= n; i++) {
+        fase = 'Página ' + i + ' de ' + n; est(fase + '…');
+        const pg = await doc.getPage(i), tc = await pg.getTextContent();
+        const t = tc.items.map(x => x.str + (x.hasEOL ? '\n' : ' ')).join('');
+        if (t.replace(/[^\p{L}\d]/gu, '').length >= 40) { textos.push(t); continue; } // tiene texto: no hace falta reconocerlo
+        const v1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: Math.min(3, 2400 / v1.width) });
+        const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+        await pg.render({ canvasContext: g, viewport: vp }).promise;
+        textos.push(await reconocer(c));
+      }
+      doc.destroy();
+    } else {
+      fase = 'Foto'; est('Abriendo la foto…');
+      let bm; try { bm = await createImageBitmap(file); } catch (e) { throw Object.assign(new Error('foto'), { foto: true }); }
+      const k = Math.min(1, 2600 / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
+      c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); bm.close();
+      textos.push(await reconocer(c));
+    }
+  } catch (e) {
+    const n = e && e.name;
+    pm.innerHTML = '<div class="msg err">' + esc(
+      n === 'PasswordException' ? 'El PDF tiene contraseña y no se puede leer.'
+        : n === 'InvalidPDFException' ? 'El archivo no es un PDF válido o está dañado.'
+        : e && e.foto ? 'Este navegador no puede abrir esa foto. Si es del iPhone (HEIC), compártala como JPG o haga una captura de pantalla.'
+        : e && e.descarga || !navigator.onLine || /fetch|network|load/i.test(String(e && e.message)) ? 'No se ha podido descargar el lector de documentos. Hace falta conexión a Internet (la primera vez, unos 6 MB).'
+        : 'No se ha podido leer el documento: ' + (e && e.message || e)) + '</div>';
+    return;
+  } finally {
+    bt.disabled = false;
+    if (ocr) ocr.terminate().catch(() => { });
+  }
+  const frases = frasesParcelas(textos.join('\n'));
+  if (!frases.length) {
+    pm.innerHTML = '<div class="msg err">En «' + esc(file.name) + '» no aparece ningún «polígono … parcelas …».' + (usoOcr ? ' Si es una foto, hágala de frente, de cerca y con buena luz.' : '') + esc(avisoPag) + '</div>';
+    return;
+  }
+  const nuevo = frases.join('\n'), ta = $('#inPares');
+  ta.value = (ta.value.trim() ? ta.value.trim() + '\n' : '') + nuevo;
+  $('#dTexto').open = true;
+  const { ok } = analizarPares(nuevo), por = new Map();
+  for (const x of ok) { if (!por.has(x.pol)) por.set(x.pol, []); por.get(x.pol).push(x.par); }
+  const lista = [...por].map(([p, v]) => 'polígono ' + p + ': ' + v.join(', ')).join(' · ');
+  pm.innerHTML = '<div class="msg ' + (usoOcr ? 'warn' : 'ok') + '">Leído de «' + esc(file.name) + '»: <b>' + ok.length + ' parcela' + (ok.length === 1 ? '' : 's') + '</b>' + (lista ? ' (' + esc(lista) + ')' : '') + '. '
+    + (usoOcr ? '<b>Compruebe los números con el documento:</b> el reconocimiento de texto puede confundir alguna cifra. ' : '')
+    + 'Revise el texto de arriba y pulse «Pasar a la lista».' + esc(avisoPag) + '</div>';
+  ta.scrollIntoView({ block: 'nearest' });
+}
+$('#btLeerSol').onclick = () => $('#fSol').click();
+$('#fSol').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) leerSolicitud(f); };
 
 /* ───────────── Interfaz: lista y totales ───────────── */
 /* La lista de parcelas son filas que se escriben (JJ, 10/12/2026), compactas (una línea): nº, código de municipio,
@@ -2635,7 +2755,7 @@ if (esMovil()) abrirPanel(!base().items.length);
 // Abrir sin cobertura (JJ, 10/12/2026): en https (GitHub Pages), sw.js guarda la página y Leaflet en el aparato.
 // Abierta como archivo (file://) no se puede ni hace falta; si falta sw.js, la página sigue igual.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { arreglarOcr, frasesParcelas, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, alternarQuitada, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS };
 rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas

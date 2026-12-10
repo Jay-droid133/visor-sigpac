@@ -239,6 +239,10 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .pvsc{transform-origin:top left;width:max-content}
 .pg{background:#fff;color:#000;margin:0 0 16px;box-shadow:0 3px 14px rgba(0,0,0,.35);overflow:hidden;font-family:"Segoe UI",Arial,sans-serif}
 .pg-map{width:297mm;height:210mm;padding:9mm 10mm}
+.pg-map.vert{width:210mm;height:297mm}
+.pg-map.vert .pmapbox{width:190mm;height:220mm}
+.pg-map.vert .pf{grid-template-columns:1fr auto}
+.pg-map.vert .pf #pEscala{grid-column:1/3;grid-row:2}
 .pg-rel{width:210mm;min-height:297mm;padding:12mm}
 .ph{display:flex;justify-content:space-between;align-items:flex-end;gap:12mm;border-bottom:2px solid #000;padding-bottom:2mm;margin-bottom:2.5mm}
 .ph h1{font-size:19pt;margin:0;line-height:1.1}
@@ -304,6 +308,7 @@ table.rel tr.bad td{color:#b00400}
   .pvsc{transform:none!important;width:auto}
   .pg{box-shadow:none;margin:0}
   .pg-map{page:apaisada;break-after:page}
+  .pg-map.vert{page:auto}
   .pg-rel{min-height:0}
 }
 </style>
@@ -432,6 +437,8 @@ table.rel tr.bad td{color:#b00400}
       </div>
       <label class="fld" style="margin-top:8px"><span>Parcelario superpuesto (en el mapa y al imprimir)</span>
         <select id="selCapa"><option value="no">Ninguno</option><option value="sigpac">Recintos SIGPAC</option><option value="cat">Parcelario de Catastro</option></select></label>
+      <label class="fld" style="margin-top:8px"><span>Hoja del plano</span>
+        <select id="selOrient"><option value="auto">Automática, según la forma de la zona</option><option value="h">Apaisada</option><option value="v">Vertical</option></select></label>
       <label class="chk"><input type="checkbox" id="chkPtsImp" checked> Incluir puerta e instalaciones de manejo</label>
       <div class="btns"><button class="btn pri" id="btPrint">Imprimir…</button></div>
       <p class="hint">Hoja 1: plano en A4 apaisado. Hoja 2 y siguientes: relación anexa con la superficie total. Para obtener un PDF, elija «Guardar como PDF» en el diálogo de impresión.</p>
@@ -583,7 +590,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (17)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (18)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1907,6 +1914,8 @@ $('#selModo').onchange = e => {
   guardar(); pintar();
   toast(S.ajustes.modo === 'recinto' ? 'Modo recintos: se ven los recintos SIGPAC; al tocar o en el popup se añade solo el recinto. También puede escribir «6 47 3» (polígono, parcela y recinto).' : 'Modo parcelas: se añaden y se ven parcelas enteras.', '', 10000);
 };
+$('#selOrient').value = ['auto', 'h', 'v'].includes(S.ajustes.orient) ? S.ajustes.orient : 'auto';
+$('#selOrient').onchange = e => { S.ajustes.orient = e.target.value; guardar(); };
 $('#chkPtsImp').checked = S.ajustes.ptsImp !== false; $('#chkPtsImp').onchange = e => { S.ajustes.ptsImp = e.target.checked; guardar(); };
 $('#chkToque').checked = !!S.ajustes.toque; $('#chkToque').onchange = e => { S.ajustes.toque = e.target.checked; guardar(); if (e.target.checked) { toast('Toque una parcela en el mapa para añadirla al final de la lista.'); if (esMovil()) abrirPanel(false); } };
 
@@ -1918,6 +1927,18 @@ function escalaAprox(m) {
   const den = mpp / (0.0254 / 96);
   const p = Math.pow(10, Math.floor(Math.log10(den)) - 1);
   return Math.round(den / p) * p;
+}
+/* Hoja del plano (JJ, 10/12/2026): apaisada o vertical. En «Automática» se elige la que deja las parcelas más grandes
+   (la que da más escala a la zona, con su margen, en el hueco del mapa de cada hoja: 277 × 148 mm o 190 × 220 mm). */
+function orientPlano(b, puntos) {
+  const o = S.ajustes.orient; if (o === 'h' || o === 'v') return o;
+  const bb = L.latLngBounds([]);
+  for (const it of b.items) { const d = datos(it); if (d && d.st === 'ok') for (const r of d.rec) bb.extend(L.geoJSON(r.g).getBounds()); }
+  for (const [p] of puntos || []) bb.extend([p.lat, p.lon]);
+  if (!bb.isValid()) return 'h';
+  const z = margenBB(bb), a = L.CRS.EPSG3857.project(z.getSouthWest()), c = L.CRS.EPSG3857.project(z.getNorthEast());
+  const w = Math.max(Math.abs(c.x - a.x), 1), h = Math.max(Math.abs(c.y - a.y), 1);
+  return Math.min(190 / w, 220 / h) > Math.min(277 / w, 148 / h) * 1.02 ? 'v' : 'h';
 }
 function htmlPaginas(b, t, puntos) {
   const munis = [...new Set(b.items.map(it => it.mn || ('Mun. ' + it.m)))];
@@ -1936,7 +1957,7 @@ function htmlPaginas(b, t, puntos) {
     </tbody></table><p class="nota">Coordenadas UTM en el sistema ETRS89. ${puntos.some(([p]) => p.prec) ? 'Puntos tomados con GPS con la precisión indicada al guardarlos.' : ''}</p>` : '';
   const leyPts = puntos.length ? [...new Set(puntos.map(([p]) => p.tipo))].map(tp => `<span><span class="sym ${tp}">${LETRA[tp]}</span>${esc(TIPOS[tp])}</span>`).join('') : '';
   const titulo = esc(b.titulo || b.nombre), dat = datosTxt(b) ? `<p class="dat">${esc(datosTxt(b))}</p>` : '';
-  return `<section class="pg pg-map">
+  return `<section class="pg pg-map${orientPlano(b, puntos) === 'v' ? ' vert' : ''}">
     <div class="ph"><div><h1>${titulo}</h1>${dat}<p>Base territorial · Plano de parcelas SIGPAC · ${esc(munis.join(', ') || '—')}</p></div><div class="dt">Fecha: ${hoy()}<br>Hoja 1</div></div>
     <div class="pmapbox"><div id="pmap"></div>
       <svg class="north" viewBox="0 0 40 54" aria-label="Norte"><polygon points="20,5 30,38 20,31 10,38" fill="#000"/><polygon points="20,5 20,31 10,38" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="20" y="51" text-anchor="middle" font-family="Arial" font-weight="700" font-size="13">N</text></svg>
@@ -2075,7 +2096,7 @@ base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 window.__bts = { get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
-  empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB };
+  empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano };
 rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas
 })();

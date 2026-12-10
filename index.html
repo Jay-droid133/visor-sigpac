@@ -706,7 +706,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (42)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (43)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1954,7 +1954,9 @@ let map = null, grpParc = null, grpPts = null, grpRec = null, fondos = {}, catas
 if (HAY_MAPA) {
   // Leaflet solo redibuja las parcelas al soltar el mapa, y por defecto solo un 10 % más allá de lo que se ve: al arrastrar, las que
   // entraban no se veían hasta soltar (JJ, 10/12/2026). Con padding 1 se dibuja una vista entera más por cada lado.
-  map = L.map('map', { zoomControl: true, maxZoom: 20, tap: false, renderer: L.svg({ padding: 1 }) }).setView([39.2, -6.15], 8);
+  // Zoom libre (JJ, 10/12/2026): el pellizco se queda donde lo dejan los dedos (zoomSnap 0), no salta al nivel entero más cercano;
+  // los botones + y − siguen subiendo y bajando de 1 en 1. Las teselas se piden del nivel entero más cercano y se escalan.
+  map = L.map('map', { zoomControl: true, zoomSnap: 0, zoomDelta: 1, maxZoom: 20, tap: false, renderer: L.svg({ padding: 1 }) }).setView([39.2, -6.15], 8);
   for (const k of Object.keys(FONDOS)) fondos[k] = capaFondo(k);
   fondos[S.ajustes.fondo].addTo(map);
   catastro = capaCat(); sigpacR = capaSig(); sigpacP = capaParc();
@@ -2003,9 +2005,24 @@ if (HAY_MAPA) {
     for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, estadoPantallaCompleta);
     estadoPantallaCompleta();
   }
+  // Encuadrar (JJ, 10/12/2026): lo mismo que «Encuadrar todo» del panel, a mano en el mapa
+  const Enc = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
+    const d = L.DomUtil.create('div', 'ctl leaflet-bar');
+    d.innerHTML = '<button id="btEncuadre" title="Encuadrar las parcelas y los puntos de la base" aria-label="Encuadrar las parcelas y los puntos de la base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg></button>';
+    L.DomEvent.disableClickPropagation(d); return d; } });
+  map.addControl(new Enc());
+  $('#btEncuadre').onclick = () => { if (!limites(true).isValid()) { toast('No hay parcelas ni puntos que encuadrar en esta base.', 'warn'); return; } if (GPS.seguir) { GPS.seguir = false; GPS.girar = false; estadoBotonGPS(); } encuadrar(); };
   map.on('dragstart', () => { if (GPS.seguir) { GPS.seguir = false; GPS.girar = false; estadoBotonGPS(); } });
   gestoMaps();
   prepararGiro();
+  ordenBotones();
+}
+// Orden de los botones de arriba a la izquierda (JJ, 10/12/2026): + y −, encuadrar, mi ubicación, brújula y pantalla completa
+function ordenBotones() {
+  const esq = map._controlCorners.topleft;
+  for (const s of ['.leaflet-control-zoom', '#btEncuadre', '#btLoc', '#btBrujula', '#btFull']) {
+    const b = esq.querySelector(s); if (b) esq.appendChild(b.closest('.leaflet-control'));
+  }
 }
 
 function enPantallaCompleta() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
@@ -3178,7 +3195,7 @@ if (esMovil()) abrirPanel(!base().items.length);
 // Abrir sin cobertura (JJ, 10/12/2026): en https (GitHub Pages), sw.js guarda la página y Leaflet en el aparato.
 // Abierta como archivo (file://) no se puede ni hace falta; si falta sw.js, la página sigue igual.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { ESPEJO, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, alternarQuitada, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS };
 rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas

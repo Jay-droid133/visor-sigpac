@@ -703,7 +703,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (35)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (36)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1543,32 +1543,37 @@ if (HAY_MAPA) {
   } });
 }
 if (!HAY_MAPA) fatal('No se ha podido cargar la librería del mapa (Leaflet) desde Internet (cdnjs.cloudflare.com). La lista y los totales funcionan, pero no el mapa ni la impresión. Compruebe la conexión y recargue (F5).');
-/* Fondos del IGN vigilados (JJ, 10/12/2026: en la red de la oficina no se veían). Si las primeras imágenes de www.ign.es fallan todas,
-   la capa pasa a la copia del IGN en idee.es (otra red de servidores), y las que se creen después empiezan ya en ella. Si tampoco llegan,
-   un aviso dice qué servidores no responden, para saber qué hay que pedir que se permita. */
-const ESPEJO = { activo: false, avisado: {} };
+/* Fondos del IGN vigilados (JJ, 10/12/2026). En la red de la oficina www.ign.es lleva a una dirección interna y Chrome bloquea esas
+   peticiones («Local Network Access») y pide permiso. Si las primeras imágenes de www.ign.es fallan todas, todas las capas del IGN pasan a
+   sus copias (ortofoto y cartografía en idee.es, topográfico en tms-mapa-raster.ign.es), y se recuerda 30 días (LS.espejo) para empezar ya
+   en ellas y no volver a pedir nada a www.ign.es. Si tampoco llegan, un aviso dice qué servidores no responden. */
+const ESPEJO = { activo: false, avisado: {}, capas: new Set() };
+try { const t = +localStorage.getItem('bts.espejo.v1'); if (t && Date.now() - t < 30 * 864e5) ESPEJO.activo = true; } catch (e) { }
 const ESPEJOS = {
-  pnoa: { url: 'https://tms-pnoa-ma.idee.es/1.0.0/pnoa-ma/{z}/{x}/{-y}.jpeg', maxNativeZoom: 19 },
-  ign: { url: 'https://tms-ign-base.idee.es/1.0.0/IGNBaseTodo/{z}/{x}/{-y}.jpeg', maxNativeZoom: 17 }
+  pnoa: { url: 'https://tms-pnoa-ma.idee.es/1.0.0/pnoa-ma/{z}/{x}/{-y}.jpeg', maxNativeZoom: 19, srv: 'tms-pnoa-ma.idee.es' },
+  ign: { url: 'https://tms-ign-base.idee.es/1.0.0/IGNBaseTodo/{z}/{x}/{-y}.jpeg', maxNativeZoom: 17, srv: 'tms-ign-base.idee.es' },
+  mtn: { url: 'https://tms-mapa-raster.ign.es/1.0.0/mapa-raster/{z}/{x}/{-y}.jpeg', maxNativeZoom: 17, srv: 'tms-mapa-raster.ign.es' }
 };
 function avisoFondo(k, txt) { if (ESPEJO.avisado[k]) return; ESPEJO.avisado[k] = true; toast(txt, 'err', 20000); }
+function ponerEspejo(capa) {
+  const e = ESPEJOS[capa.options.claveIGN]; if (!e || capa.options.enEspejo) return;
+  capa.options.enEspejo = true; capa.options.maxNativeZoom = e.maxNativeZoom; capa._cuenta.ok = capa._cuenta.mal = 0;
+  if (capa._map) capa.setUrl(e.url); else capa._url = e.url;
+}
+function activarEspejo() {
+  if (!ESPEJO.activo) toast('Las imágenes del IGN no llegan desde www.ign.es (en algunas redes lleva a una dirección interna). Se piden a sus copias (idee.es), y así seguirá 30 días.', 'warn', 12000);
+  ESPEJO.activo = true; try { localStorage.setItem('bts.espejo.v1', String(Date.now())); } catch (e) { }
+  for (const c of ESPEJO.capas) ponerEspejo(c);
+}
 function vigilarFondo(capa, clave) {
-  const e = ESPEJOS[clave], cuenta = { ok: 0, mal: 0 };
-  const pasar = () => {
-    if (!e || capa.options.enEspejo) return;
-    capa.options.enEspejo = true; capa.options.maxNativeZoom = e.maxNativeZoom; cuenta.ok = cuenta.mal = 0;
-    capa.setUrl(e.url);
-    if (!ESPEJO.activo) { ESPEJO.activo = true; toast('Las imágenes del IGN no llegan desde www.ign.es (puede que la red lo bloquee). Se piden a su copia en idee.es.', 'warn', 12000); }
-  };
-  if (e && ESPEJO.activo) { capa.options.enEspejo = true; capa.options.maxNativeZoom = e.maxNativeZoom; capa._url = e.url; }
-  capa.on('tileload', () => { cuenta.ok++; });
+  capa.options.claveIGN = clave; capa._cuenta = { ok: 0, mal: 0 }; ESPEJO.capas.add(capa);
+  if (ESPEJO.activo) ponerEspejo(capa);
+  capa.on('tileload', () => { capa._cuenta.ok++; });
   capa.on('tileerror', () => {
-    cuenta.mal++;
-    if (cuenta.ok || cuenta.mal < 6) return;
-    if (e && !capa.options.enEspejo) { pasar(); return; }
-    avisoFondo(clave + (capa.options.enEspejo ? '-espejo' : ''), capa.options.enEspejo
-      ? 'Tampoco llegan las imágenes de idee.es. Puede que la red bloquee los servidores de mapas del IGN (www.ign.es y tms-*.idee.es): habría que pedir a informática que los permita. Pruebe otro fondo o el móvil con datos.'
-      : 'No llegan las imágenes del mapa topográfico del IGN (www.ign.es). Puede que la red lo bloquee: elija «Ortofoto PNOA» o «Cartografía IGN», que tienen copia en idee.es.');
+    const c = capa._cuenta; c.mal++;
+    if (c.ok || c.mal < 6) return;
+    if (!capa.options.enEspejo) { activarEspejo(); return; }
+    avisoFondo(clave, 'Tampoco llegan las imágenes de ' + ESPEJOS[clave].srv + '. Puede que la red bloquee los servidores de mapas del IGN (www.ign.es, tms-*.idee.es, tms-mapa-raster.ign.es): habría que pedir a informática que los permita. Pruebe otro fondo o el móvil con datos.');
   });
   return capa;
 }

@@ -12,7 +12,7 @@
 /* Visor de base territorial SIGPAC — un solo archivo, sin instalación.
    Pantalla: panel lateral (o inferior en el móvil) + mapa. Impresión: A4 apaisado (plano) + A4 vertical (relación). */
 :root{--ink:#1d2329;--mut:#5d6873;--line:#d8dde2;--bg:#f4f5f6;--panel:#fff;--red:#e10600;--red-bg:#fdecea;--acc:#11607e;--acc-dk:#0b4a61;
-  --ok:#0b7a3e;--puerta:#0b7a3e;--manejo:#1c5fc4;--otro:#7a4fb8;--warn:#a85d00;--warn-bg:#fff4e0;--focus:#1c5fc4}
+  --ok:#0b7a3e;--puerta:#0b7a3e;--manejo:#1c5fc4;--otro:#7a4fb8;--mor:#8e1fa8;--warn:#a85d00;--warn-bg:#fff4e0;--focus:#1c5fc4}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -96,6 +96,7 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .it.bad .num{background:var(--red);color:#fff}
 .it.load .sup{color:var(--mut);font-weight:400}
 .it.dup{outline:2px solid var(--warn)}
+.it.rec:not(.bad) .num{border-color:var(--mor);color:var(--mor)}
 /* Filas de parcelas (JJ, 10/12/2026): la lista se escribe directamente */
 .lista .it,.lista .cab{grid-template-columns:34px minmax(0,1fr) 84px}
 .lista .cab{display:grid;gap:0 10px;padding:6px 2px 2px;font-size:12px;color:var(--mut);align-items:end}
@@ -145,6 +146,16 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .lbl span{position:absolute;transform:translate(-50%,-50%);min-width:26px;height:26px;padding:0 5px;border-radius:13px;background:#fff;
   border:2.5px solid var(--red);color:var(--red);font:700 14px/21px "Segoe UI",Arial,sans-serif;text-align:center;white-space:nowrap;
   box-shadow:0 1px 3px rgba(0,0,0,.35);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.lbl i{position:absolute;left:0;top:14px;transform:translateX(-50%);padding:0 4px;border-radius:4px;background:rgba(255,255,255,.9);
+  color:var(--red);font:700 12px/16px "Segoe UI",Arial,sans-serif;font-style:normal;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.3);
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
+.lbl.mor span{border-color:var(--mor);color:var(--mor)}
+.lbl.mor i{color:var(--mor)}
+/* De lejos, globito y etiqueta más pequeños, pero legibles */
+.etq-m .lbl span{min-width:22px;height:22px;padding:0 4px;border-width:2px;font-size:12px;line-height:18px}
+.etq-m .lbl i{top:12px;font-size:11px;line-height:14px;padding:0 3px}
+.etq-s .lbl span{min-width:19px;height:19px;padding:0 3px;border-width:2px;font-size:11px;line-height:15px}
+.etq-s .lbl i{top:10px;font-size:10px;line-height:13px;padding:0 2px}
 .pmk{width:0;height:0}
 .lblr{width:0;height:0}
 .chincheta{background:none;border:0;cursor:grab;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -228,6 +239,7 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .leg{display:flex;gap:5mm;flex-wrap:wrap;align-items:center}
 .leg span{display:inline-flex;align-items:center;gap:1.8mm}
 .leg i{display:inline-block;width:7mm;height:4mm;border:2px solid var(--red);background:rgba(225,6,0,.25);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.leg i.mor{border-color:var(--mor);background:rgba(142,31,168,.25)}
 .leg .sym{width:5.5mm;height:5.5mm;font-size:7pt;border-width:1px}
 .pf .tot2{text-align:right;font-weight:700;font-size:11pt;white-space:nowrap}
 .pf .src{grid-column:1/4;color:#444;font-size:7.5pt}
@@ -235,6 +247,7 @@ details.adv summary{cursor:pointer;color:var(--mut)}
   -webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pg .leaflet-control-attribution{font-size:8px}
 .pg .lbl span{font-size:15px;line-height:22px;min-width:28px;height:28px;border-width:3px}
+.pg .lbl i{top:15px;font-size:12px}
 table.rel{width:100%;border-collapse:collapse;font-size:9.5pt}
 table.rel th,table.rel td{border:1px solid #777;padding:1.2mm 1.6mm;vertical-align:top}
 table.rel th{background:#e9ecef;text-align:left;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -302,6 +315,8 @@ table.rel tr.bad td{color:#b00400}
         <button data-m="spAbrir">Abrir desde SharePoint (Power Apps)</button>
         <button data-m="spConectar">Conectar con Power Apps…</button>
         <button data-m="spInstalada" id="btnInstalada" hidden></button>
+        <hr>
+        <button data-m="etqPP" id="btEtqPP"></button>
       </div>
     </details>
     <input type="file" id="fileImp" accept=".json,application/json" hidden>
@@ -549,7 +564,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (11)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (12)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -559,6 +574,7 @@ const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5
 const TIPOS = { puerta: 'Puerta de entrada', manejo: 'Instalaciones de manejo', otro: 'Otro punto' };
 const LETRA = { puerta: 'P', manejo: 'M', otro: 'O' };
 const ROJO = '#e10600';
+const MORADO = '#8e1fa8'; // recintos sueltos (JJ, 10/12/2026): contorno, relleno, globito y nº de la fila
 
 /* ───────────── Estado y almacenamiento local ───────────── */
 const LS = { estado: 'bts.estado.v1', cache: 'bts.cache.v1', mun: 'bts.mun.v1.' };
@@ -920,7 +936,7 @@ function pintarLista() {
       if (r.calc) det += ' · * superficie calculada, no oficial';
       if (d.cacheT && !d.fresco) det += d.aviso ? ` · <b>datos guardados del ${fechaHora(d.cacheT)}</b> (${esc(d.aviso)})` : ' · actualizando…';
     }
-    h += `<li class="it ${cls}" data-id="${it.id}">
+    h += `<li class="it ${cls}${it.rec ? ' rec' : ''}" data-id="${it.id}">
       <span class="num">${it.ord}</span>
       <span class="cas">${inp(it.id, 'pol', it.pol)}<span></span>${inp(it.id, 'par', it.par)}${inp(it.id, 'rec', it.rec || '', '—')}<span></span></span>
       <span class="sup">${sup}</span>
@@ -1095,7 +1111,7 @@ if (HAY_MAPA) {
   map.on('zoomend', () => { if (S.ajustes.capa === 'sigpac' && map.getZoom() < 13 && !avisoZoomSig) { avisoZoomSig = true; toast('Los recintos SIGPAC se dibujan al acercarse (zoom 13 o más).', 'warn', 6000); } });
   L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
   grpParc = L.featureGroup().addTo(map); grpPts = L.featureGroup().addTo(map); grpRec = L.featureGroup();
-  map.on('zoomend', verEtiquetasRec);
+  map.on('zoomend', verEtiquetasRec); map.on('zoomend', tamEtiquetas); tamEtiquetas();
   map.on('baselayerchange', e => { S.ajustes.fondo = Object.keys(FONDOS).find(k => fondos[k] === e.layer) || 'pnoa'; $('#selFondo').value = S.ajustes.fondo; guardar(); });
   map.on('click', clicMapa);
   // Control de ubicación
@@ -1322,7 +1338,10 @@ function puntoEtiqueta(rec) {
   if (!best) { best = { x: P[0][0], y: P[0][1] }; }
   return [best.y / ky, best.x / kx];
 }
-const iconoNum = n => L.divIcon({ className: 'lbl', html: `<span>${n}</span>`, iconSize: [0, 0] });
+/* Globito con el nº de orden y, debajo, polígono:parcela(:recinto) si está activado en «Opciones» (JJ, 10/12/2026) */
+const etqPP = it => `${it.pol}:${it.par}${it.rec ? ':' + it.rec : ''}`;
+const iconoNum = it => L.divIcon({ className: 'lbl' + (it.rec ? ' mor' : ''), html: `<span>${it.ord}</span>${S.ajustes.etqPP !== false ? `<i>${etqPP(it)}</i>` : ''}`, iconSize: [0, 0] });
+function tamEtiquetas() { if (!map) return; const z = map.getZoom(), c = map.getContainer(); c.classList.toggle('etq-m', z >= 14 && z < 16); c.classList.toggle('etq-s', z < 14); }
 const iconoPunto = (tipo, ref) => L.divIcon({ className: 'pmk', html: `<span class="sym ${tipo}">${esc(ref)}</span>`, iconSize: [0, 0] });
 function textoRecinto(it, r) {
   return `<div class="tt"><b>Nº ${it.ord}</b> · Pol. ${it.pol} Parc. ${it.par} · <b>Rec. ${r.r}</b><br>${esc(r.uso)} · <b>${ha(r.sup)} ha</b>${r.calc ? ' *' : ''}</div>`;
@@ -1333,14 +1352,14 @@ function textoParcela(it, d) {
 }
 // En modo «parcelas» solo se ve el contorno de la parcela; en modo «recintos», también los límites de sus recintos
 function capaParcela(it, d, interactivo) {
-  const g = L.featureGroup(), verRec = S.ajustes.modo === 'recinto';
+  const g = L.featureGroup(), verRec = S.ajustes.modo === 'recinto', COL = it.rec ? MORADO : ROJO;
   const fill = L.geoJSON({ type: 'FeatureCollection', features: d.rec.map((r, i) => ({ type: 'Feature', geometry: r.g, properties: { i } })) },
-    { style: verRec ? { color: ROJO, weight: 1.5, opacity: 0.95, fillColor: ROJO, fillOpacity: 0.22 } : { stroke: false, fillColor: ROJO, fillOpacity: 0.22 },
+    { style: verRec ? { color: COL, weight: 1.5, opacity: 0.95, fillColor: COL, fillOpacity: 0.22 } : { stroke: false, fillColor: COL, fillOpacity: 0.22 },
       interactive: interactivo, onEachFeature: verRec && interactivo && HOVER ? (f, l) => l.bindTooltip(textoRecinto(it, d.rec[f.properties.i]), { sticky: true }) : undefined });
   g.addLayer(fill);
-  g.addLayer(L.polyline(contorno(d.rec), { color: ROJO, weight: 3, opacity: 1, interactive: false, lineCap: 'round' }));
+  g.addLayer(L.polyline(contorno(d.rec), { color: COL, weight: 3, opacity: 1, interactive: false, lineCap: 'round' }));
   const pe = puntoEtiqueta(d.rec);
-  if (pe) g.addLayer(L.marker(pe, { icon: iconoNum(it.ord), interactive: false, keyboard: false }));
+  if (pe) g.addLayer(L.marker(pe, { icon: iconoNum(it), interactive: false, keyboard: false }));
   if (interactivo && HOVER && !verRec) fill.bindTooltip(textoParcela(it, d), { sticky: true });
   return g;
 }
@@ -1624,6 +1643,7 @@ $('#menuBase').addEventListener('click', e => {
     toast(S.ajustes.paInstalada ? 'Power Apps se abrirá en la app instalada. Si no guarda, desmarque esta opción y volverá a abrirse en el navegador.' : 'Power Apps se abrirá en el navegador.', '', 10000);
   }
   if (m === 'spConectar') conectarApp();
+  if (m === 'etqPP') { S.ajustes.etqPP = S.ajustes.etqPP === false; guardar(); rotuloEtqPP(); pintarMapa(); toast(S.ajustes.etqPP ? 'Bajo cada número se ve polígono:parcela (y :recinto), también en el plano impreso.' : 'Ya no se ve polígono:parcela bajo los números.'); }
 });
 document.addEventListener('click', e => { const mb = $('#menuBase'); if (mb.open && !mb.contains(e.target)) mb.open = false; });
 $('#fileImp').onchange = async e => {
@@ -1708,6 +1728,8 @@ function aAppInstalada(web) {
   return `intent:///providers/Microsoft.PowerApps/apps/${id}?${[...q, 'restartApp=true'].join('&')}#Intent;scheme=ms-apps;S.browser_fallback_url=${encodeURIComponent(web)};end`;
 }
 function abrirApp(web) { if (S.ajustes.paInstalada) EXT.abrir(aAppInstalada(web)); else EXT.ventana(web); }
+function rotuloEtqPP() { $('#btEtqPP').textContent = (S.ajustes.etqPP !== false ? '☑' : '☐') + ' Polígono:parcela bajo el número'; }
+rotuloEtqPP();
 function rotuloInstalada() {
   const bt = $('#btnInstalada'); if (!bt) return;
   bt.hidden = !S.ajustes.paInstalada && !/Android/i.test(navigator.userAgent);
@@ -1873,7 +1895,7 @@ function htmlPaginas(b, t, puntos) {
       <svg class="north" viewBox="0 0 40 54" aria-label="Norte"><polygon points="20,5 30,38 20,31 10,38" fill="#000"/><polygon points="20,5 20,31 10,38" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="20" y="51" text-anchor="middle" font-family="Arial" font-weight="700" font-size="13">N</text></svg>
     </div>
     <div class="pf">
-      <div class="leg"><span><i></i>Parcela SIGPAC (nº de orden)</span>${leyPts}</div>
+      <div class="leg">${b.items.some(it => !it.rec) ? '<span><i></i>Parcela SIGPAC (nº de orden)</span>' : ''}${b.items.some(it => it.rec) ? '<span><i class="mor"></i>Recinto suelto (nº de orden)</span>' : ''}${leyPts}</div>
       <div id="pEscala"></div>
       <div class="tot2">Superficie total: ${ha(t.sup)} ha · ${nomCuenta(t.ok, b.items)}</div>
       <div class="src">Recintos y superficies: SIGPAC (FEGA), consulta del ${hoy()}. Fondo: ${FONDOS[S.ajustes.fondo].src} © Instituto Geográfico Nacional${S.ajustes.capa === 'cat' ? ' · Parcelario © Dirección General del Catastro' : S.ajustes.capa === 'sigpac' ? ' · Recintos: SIGPAC (FEGA)' : ''}. ETRS89.</div>

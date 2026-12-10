@@ -270,6 +270,8 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .ctl button#btElegir.on.fij{background:var(--azu)}
 .ctl button#btQuitarP.on{background:#3b4650;color:#fff}
 .ctl button#btQuitarP.on.fij{background:var(--ama);color:#3d3000}
+/* Ubicación (JJ, 10/12/2026: no se sabía en qué modo estaba): encendida sin seguir, borde azul; me sigue, azul; gira conmigo, azul con el otro dibujo */
+.ctl button#btLoc.on{color:#0d3f86;background:#fff;box-shadow:inset 0 0 0 3px #0d3f86}
 .ctl button.follow{color:#fff;background:#0d3f86}
 .ctl button.gira{color:#fff;background:#0d3f86}
 #btLoc .ico-gira,#btLoc.gira .ico-loc{display:none}
@@ -278,9 +280,11 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 #btBrujula svg{width:28px;height:28px}
 .ctl svg{width:22px;height:22px}
 .gps{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:900;background:rgba(29,35,41,.92);color:#fff;border-radius:22px;
-  padding:7px 14px;font-size:13.5px;display:none;align-items:center;gap:10px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.3);border:0}
+  padding:7px 14px;font-size:13.5px;display:none;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 10px;max-width:calc(100% - 140px);box-shadow:0 2px 8px rgba(0,0,0,.3);border:0}
+.gps>*{white-space:nowrap}
 .gps.on{display:flex}
 .gps b{font-variant-numeric:tabular-nums}
+.gps i{font-style:normal;font-weight:700;color:#9fd0ff;flex-basis:100%;text-align:center}
 .banner{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:950;background:var(--ink);color:#fff;border-radius:8px;
   padding:8px 8px 8px 14px;display:none;gap:10px;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.35);max-width:92%;font-size:14px}
 .banner.on{display:flex}
@@ -730,7 +734,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (49)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (50)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -2017,7 +2021,16 @@ function animarGiro(dest, ms = 300) {
   const paso = t => { const k = Math.min(1, (t - t0) / ms); ponerGiro(ini + d * (1 - Math.pow(1 - k, 3))); if (k < 1) GIRO.anim = requestAnimationFrame(paso); };
   GIRO.anim = requestAnimationFrame(paso);
 }
-function finGirar() { if (GPS.girar) { GPS.girar = false; estadoBotonGPS(); } }
+/* Los avisos de la ubicación se sustituyen: solo queda el último */
+function avisoGPS(texto, tipo, ms) { if (GPS.aviso) GPS.aviso.remove(); GPS.aviso = toast(texto, tipo, ms).parentNode; }
+function finGirar() { if (GPS.girar) { GPS.girar = false; estadoBotonGPS(); avisoGPS('El mapa ya no gira contigo: sigue tu posición, con el norte arriba.', '', 4500); } }
+/* El mapa deja de seguirme (y de girar) al moverlo, encuadrar o mover la chincheta; se dice, para que se sepa por qué (JJ, 10/12/2026) */
+function dejarDeSeguir(motivo) {
+  if (!GPS.seguir) return; const giraba = GPS.girar;
+  GPS.seguir = false; GPS.girar = false; estadoBotonGPS();
+  const por = motivo === 'mover' ? 'lo has movido' : motivo === 'encuadrar' ? 'has encuadrado la base' : 'estás moviendo la chincheta';
+  avisoGPS((giraba ? 'El mapa ya no gira contigo ni te sigue: ' : 'El mapa ya no te sigue: ') + por + '. Toca el botón de ubicación para volver.', '', 5000);
+}
 // Dos dedos: el mapa gira solo cuando los dedos han girado más de UMBRAL_GIRO grados (así no se gira sin querer al ampliar);
 // desde ahí sigue a los dedos sin saltos. Si se suelta casi recto, se pone el norte arriba.
 function gestoGiro() {
@@ -2124,8 +2137,8 @@ if (HAY_MAPA) {
     d.innerHTML = '<button id="btEncuadre" title="Encuadrar las parcelas y los puntos de la base" aria-label="Encuadrar las parcelas y los puntos de la base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg></button>';
     L.DomEvent.disableClickPropagation(d); return d; } });
   map.addControl(new Enc());
-  $('#btEncuadre').onclick = () => { if (!limites(true).isValid()) { toast('No hay parcelas ni puntos que encuadrar en esta base.', 'warn'); return; } if (GPS.seguir) { GPS.seguir = false; GPS.girar = false; estadoBotonGPS(); } encuadrar(); };
-  map.on('dragstart', () => { if (GPS.seguir) { GPS.seguir = false; GPS.girar = false; estadoBotonGPS(); } });
+  $('#btEncuadre').onclick = () => { if (!limites(true).isValid()) { toast('No hay parcelas ni puntos que encuadrar en esta base.', 'warn'); return; } dejarDeSeguir('encuadrar'); encuadrar(); };
+  map.on('dragstart', () => dejarDeSeguir('mover'));
   gestoMaps();
   prepararGiro();
   ordenBotones();
@@ -2241,7 +2254,7 @@ function empezarAfinar(op) {
   const c = map.getContainer();
   cerrarMenuCtx(); map.closePopup(); finMarcar();
   if (esMovil() && $('#side').classList.contains('open')) abrirPanel(false);
-  if (GPS.seguir) { GPS.seguir = false; GPS.girar = false; estadoBotonGPS(); }
+  dejarDeSeguir('chincheta');
   afinando = op;
   map.setView(op.ll, Math.max(map.getZoom(), 17), { animate: false });
   const fijo = $('.afinar-pin', c) || L.DomUtil.create('div', 'afinar-pin', c);
@@ -2687,7 +2700,7 @@ $('#selHuso').value = S.ajustes.huso;
 $('#selHuso').onchange = e => { S.ajustes.huso = e.target.value; guardar(); pintarPuntos(); actualizarGpsBox(); };
 
 /* ───────────── Ubicación en vivo ───────────── */
-const GPS = { watch: null, seguir: false, girar: false, ult: null, mk: null, circ: null, rumbo: null, brujula: null, tBrujula: 0, tGps: 0 };
+const GPS = { watch: null, seguir: false, girar: false, ult: null, mk: null, circ: null, rumbo: null, brujula: null, tBrujula: 0, tGps: 0, tCamino: 0, fuente: null, anc: null, evBrujula: 0, brujulaOk: false, etq: '' };
 /* Hacia dónde mira JJ: la brújula del móvil y, si va a más de 1,5 m/s, el rumbo del GPS (parado, el GPS no lo da) */
 const iconoYo = () => L.divIcon({ className: 'yo', iconSize: [0, 0], html: '<div class="yo-in"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 L33 35 L20 28 L7 35 Z" fill="#fff" stroke="#1c4fa0" stroke-width="2.4" stroke-linejoin="round"/></svg><i></i></div>' });
 const difAng = (a, b) => ((b - a + 540) % 360) - 180;
@@ -2695,11 +2708,26 @@ function nuevoRumbo(r, fuente) {
   if (r == null || !isFinite(r)) return;
   r = ((r % 360) + 360) % 360;
   const ahora = Date.now();
-  if (fuente === 'brujula') { GPS.tBrujula = ahora; if (ahora - GPS.tGps < 3000) return; } // andando, manda el GPS
+  if (fuente === 'brujula') { GPS.tBrujula = ahora; if (ahora - GPS.tGps < 3000) return; } // andando deprisa, manda el GPS
+  else if (fuente === 'camino') { if (ahora - GPS.tBrujula < 3000) return; GPS.tCamino = ahora; } // con brújula, manda la brújula
   else GPS.tGps = ahora;
+  GPS.fuente = fuente;
   // suavizado para que la flecha no tiemble (la brújula del móvil baila unos grados)
-  GPS.rumbo = GPS.rumbo == null || fuente === 'gps' ? r : (GPS.rumbo + difAng(GPS.rumbo, r) * 0.25 + 360) % 360;
+  GPS.rumbo = GPS.rumbo == null || fuente !== 'brujula' ? r : (GPS.rumbo + difAng(GPS.rumbo, r) * 0.25 + 360) % 360;
   pintarRumbo();
+}
+/* Se sabe hacia dónde voy: brújula o GPS de hace menos de 5 s; el camino (un dato cada 10 m o así), de hace menos de 20 s */
+function sabeRumbo() { const a = Date.now(); return GPS.rumbo != null && (a - GPS.tBrujula < 5000 || a - GPS.tGps < 5000 || a - GPS.tCamino < 20000); }
+/* Andando despacio el GPS no da rumbo (solo a más de 1,5 m/s) y en algunos navegadores no llega la brújula:
+   la dirección sale del camino, en cuanto me he movido bastante más que el error del GPS (JJ, 10/12/2026: en Samsung Internet no giraba) */
+function caminoRumbo(u) {
+  const a = GPS.anc;
+  if (!a || u.t - a.t > 60000) { GPS.anc = u; return; }
+  const d = map.distance([a.lat, a.lon], [u.lat, u.lon]);
+  if (d < Math.max(10, 1.5 * Math.max(a.acc, u.acc))) return;
+  const f1 = a.lat * Math.PI / 180, f2 = u.lat * Math.PI / 180, dl = (u.lon - a.lon) * Math.PI / 180;
+  const r = Math.atan2(Math.sin(dl) * Math.cos(f2), Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl)) * 180 / Math.PI;
+  GPS.anc = u; nuevoRumbo(r, 'camino');
 }
 let rumboPend = false;
 function pintarRumbo() {
@@ -2707,8 +2735,9 @@ function pintarRumbo() {
   requestAnimationFrame(() => {
     rumboPend = false;
     const el = GPS.mk && GPS.mk.getElement(); if (!el) return;
-    const sabe = GPS.rumbo != null && (Date.now() - Math.max(GPS.tBrujula, GPS.tGps) < 5000);
+    const sabe = sabeRumbo();
     el.classList.toggle('rumbo', sabe);
+    if (etqModo() !== GPS.etq) actualizarGpsBox();
     // «el mapa gira conmigo»: lo que tengo delante, arriba
     if (GPS.girar && sabe && Math.abs(difAng(GIRO.b, GPS.rumbo)) > 0.2) ponerGiro(GPS.rumbo, true);
     const giro = sabe ? GPS.rumbo - ((map && map.getBearing) ? map.getBearing() : 0) : 0;
@@ -2717,10 +2746,11 @@ function pintarRumbo() {
   });
 }
 function onBrujula(e) {
-  let r = null;
+  let r = null; GPS.evBrujula++;
   if (e.webkitCompassHeading != null) r = e.webkitCompassHeading; // iPhone
   else if ((e.absolute || e.type === 'deviceorientationabsolute') && e.alpha != null) r = 360 - e.alpha; // Android
   if (r == null) return;
+  GPS.brujulaOk = true;
   const ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
   nuevoRumbo(r + ang, 'brujula');
 }
@@ -2732,7 +2762,7 @@ function iniciarBrujula() {
   // Si no lo dan, simplemente no llegan datos y se queda el redondel.
   try { if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().catch(() => { }); } catch (e) { }
 }
-function pararBrujula() { if (GPS.brujula) window.removeEventListener(GPS.brujula, onBrujula); GPS.brujula = null; GPS.rumbo = null; GPS.tBrujula = GPS.tGps = 0; }
+function pararBrujula() { if (GPS.brujula) window.removeEventListener(GPS.brujula, onBrujula); GPS.brujula = null; GPS.rumbo = null; GPS.tBrujula = GPS.tGps = GPS.tCamino = 0; GPS.fuente = GPS.anc = null; GPS.evBrujula = 0; GPS.brujulaOk = false; }
 setInterval(() => { if (GPS.mk) pintarRumbo(); }, 2000); // si deja de llegar la dirección, vuelve el redondel
 function errorGeo(e) {
   if (!('geolocation' in navigator)) return 'Este navegador no permite obtener la ubicación.';
@@ -2757,16 +2787,25 @@ function mejorPosicion(maxMs, objetivo, progreso) {
   });
 }
 function botonUbicacion() {
-  if (GPS.watch === null) { iniciarGPS(); return; }
-  if (!GPS.seguir) { GPS.seguir = true; if (GPS.ult) map.setView([GPS.ult.lat, GPS.ult.lon], Math.max(map.getZoom(), 17)); estadoBotonGPS(); return; }
+  if (GPS.watch === null) { iniciarGPS(); if (GPS.watch !== null) avisoGPS('Ubicación encendida: el mapa te sigue. Vuelve a tocar el botón para que el mapa gire contigo.', '', 6000); return; }
+  if (!GPS.seguir) { GPS.seguir = true; if (GPS.ult) map.setView([GPS.ult.lat, GPS.ult.lon], Math.max(map.getZoom(), 17)); estadoBotonGPS(); avisoGPS('El mapa vuelve a seguirte. Vuelve a tocar el botón para que gire contigo.', '', 5000); return; }
   // segundo toque: el mapa me sigue y gira con hacia dónde miro (JJ, 10/12/2026); el tercero apaga la ubicación
   if (!GPS.girar) {
     GPS.girar = true; estadoBotonGPS();
     if (GPS.ult) map.setView([GPS.ult.lat, GPS.ult.lon], map.getZoom());
-    if (GPS.rumbo == null) toast('El mapa girará en cuanto el móvil sepa hacia dónde mira (brújula, o andando con el GPS).', '', 6000);
+    avisoGPS('El mapa gira contigo: lo que tienes delante queda arriba. Vuelve a tocar el botón para apagar la ubicación.', '', 6000);
+    clearTimeout(GPS.tAviso); GPS.tAviso = setTimeout(avisoSinRumbo, 7000);
     pintarRumbo(); return;
   }
-  pararGPS();
+  pararGPS(); avisoGPS('Ubicación apagada.', '', 3000);
+}
+/* Si al rato de pedir que el mapa gire no hay dirección, decir por qué (JJ, 10/12/2026: en Samsung Internet no giraba nunca) */
+function avisoSinRumbo() {
+  if (!GPS.girar || sabeRumbo()) return;
+  const andando = 'Andando, el mapa girará según tu camino cada 10 metros o así.';
+  if (!GPS.evBrujula) avisoGPS('Este navegador no le da a la página la brújula del móvil. ' + andando + ' Si quieres que gire también parado, prueba a abrir el visor en Chrome.', 'warn', 15000);
+  else if (!GPS.brujulaOk) avisoGPS('El móvil da su inclinación, pero no hacia dónde queda el norte. ' + andando + ' Si quieres que gire también parado, prueba a abrir el visor en Chrome.', 'warn', 15000);
+  else avisoGPS('La brújula del móvil ha dejado de dar la dirección. Mueve el móvil dibujando un 8 en el aire para calibrarla.', 'warn', 12000);
 }
 function iniciarGPS() {
   if (!('geolocation' in navigator) || window.isSecureContext === false) { toast(errorGeo(), 'err', 15000); return; }
@@ -2774,7 +2813,8 @@ function iniciarGPS() {
   iniciarBrujula();
   GPS.watch = navigator.geolocation.watchPosition(p => {
     GPS.ult = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, t: Date.now() };
-    if (p.coords.speed > 1.5 && p.coords.heading != null && !isNaN(p.coords.heading)) nuevoRumbo(p.coords.heading, 'gps');
+    if (p.coords.speed > 1.5 && p.coords.heading != null && !isNaN(p.coords.heading)) { nuevoRumbo(p.coords.heading, 'gps'); GPS.anc = GPS.ult; }
+    else caminoRumbo(GPS.ult);
     const ll = [GPS.ult.lat, GPS.ult.lon];
     if (!GPS.mk) {
       GPS.circ = L.circle(ll, { radius: GPS.ult.acc, color: '#1c7cf4', weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map);
@@ -2801,15 +2841,20 @@ function estadoBotonGPS() {
   b.title = GPS.watch === null ? 'Mi ubicación en vivo' : GPS.girar ? 'El mapa gira conmigo (pulse para apagar la ubicación)'
     : GPS.seguir ? 'Siguiendo mi posición (pulse para que el mapa gire conmigo)' : 'Volver a centrar en mi posición';
   b.setAttribute('aria-label', b.title);
+  if (GPS.watch !== null) actualizarGpsBox();
   // los dos dibujos están siempre en el botón: cambiarlo durante el toque haría que Leaflet lo tomase por un toque en el mapa
 }
+function etqModo() {
+  if (GPS.girar) return sabeRumbo() ? { brujula: 'Gira con la brújula', gps: 'Gira con el GPS', camino: 'Gira con tu camino' }[GPS.fuente] : 'Gira: aún sin dirección';
+  return GPS.seguir ? 'Te sigue' : '';
+}
 function actualizarGpsBox() {
-  const el = $('#gpsBox');
+  const el = $('#gpsBox'); GPS.etq = GPS.watch === null ? '' : etqModo();
   if (GPS.watch === null) { el.classList.remove('on'); return; }
   el.classList.add('on');
   if (!GPS.ult) { el.innerHTML = 'Buscando señal GPS…'; return; }
   const u = utmDe(GPS.ult.lat, GPS.ult.lon);
-  el.innerHTML = `<span>± ${Math.round(GPS.ult.acc)} m</span><b>${fUTM(u)}</b><span>H${u.h}</span><span style="text-decoration:underline">¿Qué parcela?</span>`;
+  el.innerHTML = (GPS.etq ? `<i>${GPS.etq}</i>` : '') + `<span>± ${Math.round(GPS.ult.acc)} m</span><b>${fUTM(u)}</b><span>H${u.h}</span><span style="text-decoration:underline">¿Qué parcela?</span>`;
 }
 function popupGPS() { if (GPS.ult) abrirPopup(L.latLng(GPS.ult.lat, GPS.ult.lon), { gps: GPS.ult }); }
 $('#gpsBox').onclick = popupGPS;

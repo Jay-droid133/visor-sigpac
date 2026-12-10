@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1d2329">
+<meta name="color-scheme" content="only light"><!-- que el modo oscuro del navegador (Samsung Internet) no le cambie los colores (JJ, 10/12/2026) -->
 <meta name="robots" content="noindex, nofollow, noarchive"><!-- que los buscadores no lo listen (JJ, 10/12/2026) -->
 <title>Base territorial SIGPAC</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
@@ -127,6 +128,8 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .fila input{width:100%;min-width:0;height:28px;padding:0 2px;font:inherit;font-weight:600;font-size:14px;text-align:center;border:1px solid #e3e7ea;border-radius:4px;background:#fff;color:inherit;font-variant-numeric:tabular-nums}
 .fila input:hover{border-color:#c9d1d6}
 .fila input:focus{border-color:var(--acc);outline:none;box-shadow:0 0 0 2px rgba(17,96,126,.18)}
+/* En el ordenador, la flecha de Chrome del desplegable tapaba el número (JJ, 10/12/2026): fuera; el desplegable se abre al pulsar la casilla */
+@media (hover:hover) and (pointer:fine){.fila input::-webkit-calendar-picker-indicator{display:none!important}}
 .fila input::placeholder{color:#a3acb3;font-weight:400;font-size:12px}
 .fila .sup{text-align:right;font-weight:700;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums;overflow:hidden}
 .fila.load .sup{color:var(--mut);font-weight:400}
@@ -292,7 +295,7 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .tt b{color:var(--red)}
 
 /* Avisos */
-#toasts{position:fixed;right:14px;bottom:14px;z-index:5000;display:flex;flex-direction:column;gap:8px;max-width:min(420px,calc(100vw - 28px))}
+#toasts{position:fixed;right:64px;bottom:14px;z-index:5000;display:flex;flex-direction:column;gap:8px;max-width:min(420px,calc(100vw - 78px))}
 .toast{background:var(--ink);color:#fff;padding:10px 14px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.3);font-size:14px;display:flex;gap:10px;align-items:flex-start}
 .toast.err{background:#9b0400}
 .toast.warn{background:#7a4600}
@@ -369,6 +372,12 @@ table.rel tr.bad td{color:#b00400}
 .pg h3{font-size:11pt;margin:6mm 0 2mm}
 .pg .nota{font-size:8pt;color:#333;margin-top:4mm}
 
+html{color-scheme:only light}
+/* Tarjetas del mapa (JJ, 10/12/2026): X de cerrar grande para el dedo; el botón de capas se aparta mientras hay una abierta */
+#map .leaflet-container a.leaflet-popup-close-button,#map a.leaflet-popup-close-button{width:40px;height:40px;font:30px/38px Tahoma,Verdana,sans-serif;color:#5d6873}
+#map .leaflet-popup-content{margin-right:38px}
+#map.con-tarjeta .leaflet-control-layers{display:none}
+.afinando .leaflet-control-zoom{display:none}
 /* Móvil */
 @media (max-width:760px){
   .top{padding:6px 8px;gap:6px}
@@ -383,7 +392,7 @@ table.rel tr.bad td{color:#b00400}
   .gps{bottom:12px;font-size:12.5px;padding:6px 12px}
   .pp{min-width:210px;font-size:13px}
   .pp .b button{padding:7px 9px}
-  #toasts{left:10px;right:10px;bottom:56px}
+  #toasts{left:10px;right:62px;bottom:56px}
   .pvhold{margin:8px}
 }
 @media (prefers-reduced-motion:reduce){#side{transition:none}}
@@ -490,7 +499,6 @@ table.rel tr.bad td{color:#b00400}
       <datalist id="dlMun"></datalist><datalist id="dlPol"></datalist><datalist id="dlPar"></datalist><datalist id="dlRec"></datalist>
       <div class="btns">
         <button class="btn" id="btOrdenar" title="Por municipio, polígono, parcela y recinto, y renumera 1, 2, 3…">Ordenar</button>
-        <button class="btn" id="btFit">Encuadrar todo</button>
         <button class="btn" id="btRenum" title="Asigna 1, 2, 3… sin huecos, en el orden actual">Renumerar</button>
         <button class="btn" id="btRetry">Reintentar fallidas</button>
         <button class="btn del" id="btVaciar">Vaciar lista</button>
@@ -706,7 +714,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (43)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (44)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1467,6 +1475,8 @@ $('#lista').addEventListener('focusout', e => {
   }, 0);
 });
 $('#lista').addEventListener('mousedown', e => { if (e.target.closest('.mas')) e.preventDefault(); }); // el «+» no quita el foco de la casilla
+// Sin la flecha de Chrome (ordenador), el desplegable se abre al pulsar en la casilla
+$('#lista').addEventListener('click', e => { const t = e.target; if (t.matches && t.matches('input[list]') && matchMedia('(hover:hover) and (pointer:fine)').matches && t.showPicker) { llenarDesplegable(t); try { t.showPicker(); } catch (er) {} } });
 $('#btOrdenar').onclick = () => {
   const b = base(); if (b.items.length < 2) return;
   const nm = it => String(it.mn || '');
@@ -1492,7 +1502,6 @@ $('#lista').addEventListener('click', e => {
 $('#btRenum').onclick = () => { base().items.forEach((it, i) => it.ord = i + 1); guardar(); pintar(); toast('Parcelas renumeradas de 1 a ' + base().items.length + '.'); };
 $('#btVaciar').onclick = () => { const b = base(); if (!b.items.length) return; if (!confirm(`¿Quitar las ${b.items.length} parcelas de «${b.nombre}»? Los puntos guardados se conservan.`)) return; b.items = []; guardar(); pintar(); };
 $('#btRetry').onclick = () => { let n = 0; for (const it of base().items) { const d = datos(it); if (d && (d.st === 'error' || d.aviso || (d.st === 'ok' && resumen(d.rec).calc))) { cargarParcela(it, true); n++; } } toast(n ? `Reintentando ${n} parcela(s)…` : 'No hay parcelas fallidas.'); };
-$('#btFit').onclick = () => encuadrar();
 
 function pintarTotales() {
   const t = totales(), el = $('#totales'), b = base();
@@ -1964,6 +1973,9 @@ if (HAY_MAPA) {
   // Leaflet desactiva la casilla de los recintos SIGPAC por debajo del zoom 13: se deja usable (el aviso explica el zoom)
   ctlCapas._checkDisabledLayers = function () { };
   ctlCapas.addTo(map);
+  // Con una tarjeta (popup) abierta no se ve el botón de capas, que quedaba por encima de ella (JJ, 10/12/2026)
+  map.on('popupopen', () => { ctlCapas.collapse(); map.getContainer().classList.add('con-tarjeta'); });
+  map.on('popupclose', () => setTimeout(() => { if (!map._popup || !map.hasLayer(map._popup)) map.getContainer().classList.remove('con-tarjeta'); }, 0));
   { const sep = ctlCapas.getContainer().querySelector('.leaflet-control-layers-separator'); if (sep) sep.insertAdjacentHTML('afterend', '<div class="capas-tit">Parcelario (uno a la vez)</div>'); }
   { const f = ctlCapas.getContainer().querySelector('.leaflet-control-layers-base'); if (f) f.insertAdjacentHTML('beforebegin', '<div class="capas-tit">Fondo</div>'); }
   // Al marcar un parcelario se desmarca el otro antes de que Leaflet lea las casillas (si no, volvería a poner el otro)
@@ -2005,7 +2017,7 @@ if (HAY_MAPA) {
     for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, estadoPantallaCompleta);
     estadoPantallaCompleta();
   }
-  // Encuadrar (JJ, 10/12/2026): lo mismo que «Encuadrar todo» del panel, a mano en el mapa
+  // Encuadrar (JJ, 10/12/2026): las parcelas y los puntos de la base. Sustituye a «Encuadrar todo», que estaba bajo la lista
   const Enc = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
     const d = L.DomUtil.create('div', 'ctl leaflet-bar');
     d.innerHTML = '<button id="btEncuadre" title="Encuadrar las parcelas y los puntos de la base" aria-label="Encuadrar las parcelas y los puntos de la base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg></button>';
@@ -2017,10 +2029,11 @@ if (HAY_MAPA) {
   prepararGiro();
   ordenBotones();
 }
-// Orden de los botones de arriba a la izquierda (JJ, 10/12/2026): + y −, encuadrar, mi ubicación, brújula y pantalla completa
+// Botones del mapa (JJ, 10/12/2026): + y − abajo a la derecha; arriba a la izquierda, pantalla completa, encuadrar, mi ubicación y brújula
 function ordenBotones() {
+  map.zoomControl.setPosition('bottomright');
   const esq = map._controlCorners.topleft;
-  for (const s of ['.leaflet-control-zoom', '#btEncuadre', '#btLoc', '#btBrujula', '#btFull']) {
+  for (const s of ['#btFull', '#btEncuadre', '#btLoc', '#btBrujula']) {
     const b = esq.querySelector(s); if (b) esq.appendChild(b.closest('.leaflet-control'));
   }
 }
@@ -2732,7 +2745,7 @@ $('#menuBase').addEventListener('click', e => {
     toast(S.ajustes.paInstalada ? 'Power Apps se abrirá en la app instalada. Si no guarda, desmarque esta opción y volverá a abrirse en el navegador.' : 'Power Apps se abrirá en el navegador.', '', 10000);
   }
   if (m === 'spConectar') conectarApp();
-  if (m === 'margen') { S.ajustes.margen = bt.dataset.v; guardar(); rotuloMargen(); encuadrar(); toast(`Margen del encuadre: ${bt.textContent.toLowerCase()}. Vale para «Encuadrar todo» y para el plano impreso.`); }
+  if (m === 'margen') { S.ajustes.margen = bt.dataset.v; guardar(); rotuloMargen(); encuadrar(); toast(`Margen del encuadre: ${bt.textContent.toLowerCase()}. Vale para el botón de encuadrar del mapa y para el plano impreso.`); }
   if (m === 'offline') abrirOffline();
   if (m === 'ignOtraVez') ignOtraVez();
   if (m === 'etqPP') { S.ajustes.etqPP = S.ajustes.etqPP === false; guardar(); rotuloEtqPP(); pintarMapa(); toast(S.ajustes.etqPP ? 'Bajo cada número se ve polígono:parcela (y :recinto), también en el plano impreso.' : 'Ya no se ve polígono:parcela bajo los números.'); }

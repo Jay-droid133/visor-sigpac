@@ -703,7 +703,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (34)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (35)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1543,13 +1543,42 @@ if (HAY_MAPA) {
   } });
 }
 if (!HAY_MAPA) fatal('No se ha podido cargar la librería del mapa (Leaflet) desde Internet (cdnjs.cloudflare.com). La lista y los totales funcionan, pero no el mapa ni la impresión. Compruebe la conexión y recargue (F5).');
-const capaPNOA = o => L.tileLayer('https://www.ign.es/wmts/pnoa-ma?service=WMTS&request=GetTile&version=1.0.0&format=image/jpeg&layer=OI.OrthoimageCoverage&style=default&tilematrixset=GoogleMapsCompatible&tilematrix={z}&tilerow={y}&tilecol={x}',
-  Object.assign({ maxZoom: 20, maxNativeZoom: 20, attribution: 'Ortofoto PNOA © IGN' }, o));
-const capaIGN = () => L.tileLayer('https://www.ign.es/wmts/ign-base?service=WMTS&request=GetTile&version=1.0.0&format=image/png&layer=IGNBaseTodo&style=default&tilematrixset=GoogleMapsCompatible&tilematrix={z}&tilerow={y}&tilecol={x}',
-  { maxZoom: 20, maxNativeZoom: 20, attribution: 'Cartografía © IGN' });
+/* Fondos del IGN vigilados (JJ, 10/12/2026: en la red de la oficina no se veían). Si las primeras imágenes de www.ign.es fallan todas,
+   la capa pasa a la copia del IGN en idee.es (otra red de servidores), y las que se creen después empiezan ya en ella. Si tampoco llegan,
+   un aviso dice qué servidores no responden, para saber qué hay que pedir que se permita. */
+const ESPEJO = { activo: false, avisado: {} };
+const ESPEJOS = {
+  pnoa: { url: 'https://tms-pnoa-ma.idee.es/1.0.0/pnoa-ma/{z}/{x}/{-y}.jpeg', maxNativeZoom: 19 },
+  ign: { url: 'https://tms-ign-base.idee.es/1.0.0/IGNBaseTodo/{z}/{x}/{-y}.jpeg', maxNativeZoom: 17 }
+};
+function avisoFondo(k, txt) { if (ESPEJO.avisado[k]) return; ESPEJO.avisado[k] = true; toast(txt, 'err', 20000); }
+function vigilarFondo(capa, clave) {
+  const e = ESPEJOS[clave], cuenta = { ok: 0, mal: 0 };
+  const pasar = () => {
+    if (!e || capa.options.enEspejo) return;
+    capa.options.enEspejo = true; capa.options.maxNativeZoom = e.maxNativeZoom; cuenta.ok = cuenta.mal = 0;
+    capa.setUrl(e.url);
+    if (!ESPEJO.activo) { ESPEJO.activo = true; toast('Las imágenes del IGN no llegan desde www.ign.es (puede que la red lo bloquee). Se piden a su copia en idee.es.', 'warn', 12000); }
+  };
+  if (e && ESPEJO.activo) { capa.options.enEspejo = true; capa.options.maxNativeZoom = e.maxNativeZoom; capa._url = e.url; }
+  capa.on('tileload', () => { cuenta.ok++; });
+  capa.on('tileerror', () => {
+    cuenta.mal++;
+    if (cuenta.ok || cuenta.mal < 6) return;
+    if (e && !capa.options.enEspejo) { pasar(); return; }
+    avisoFondo(clave + (capa.options.enEspejo ? '-espejo' : ''), capa.options.enEspejo
+      ? 'Tampoco llegan las imágenes de idee.es. Puede que la red bloquee los servidores de mapas del IGN (www.ign.es y tms-*.idee.es): habría que pedir a informática que los permita. Pruebe otro fondo o el móvil con datos.'
+      : 'No llegan las imágenes del mapa topográfico del IGN (www.ign.es). Puede que la red lo bloquee: elija «Ortofoto PNOA» o «Cartografía IGN», que tienen copia en idee.es.');
+  });
+  return capa;
+}
+const capaPNOA = o => vigilarFondo(L.tileLayer('https://www.ign.es/wmts/pnoa-ma?service=WMTS&request=GetTile&version=1.0.0&format=image/jpeg&layer=OI.OrthoimageCoverage&style=default&tilematrixset=GoogleMapsCompatible&tilematrix={z}&tilerow={y}&tilecol={x}',
+  Object.assign({ maxZoom: 20, maxNativeZoom: 20, attribution: 'Ortofoto PNOA © IGN' }, o)), 'pnoa');
+const capaIGN = () => vigilarFondo(L.tileLayer('https://www.ign.es/wmts/ign-base?service=WMTS&request=GetTile&version=1.0.0&format=image/png&layer=IGNBaseTodo&style=default&tilematrixset=GoogleMapsCompatible&tilematrix={z}&tilerow={y}&tilecol={x}',
+  { maxZoom: 20, maxNativeZoom: 20, attribution: 'Cartografía © IGN' }), 'ign');
 // Mapa topográfico ráster del IGN (Mapa de España, provincial 1:200.000, MTN50, MTN25…): el que usa el visor SIGPAC de lejos
-const capaMTN = o => L.tileLayer('https://www.ign.es/wmts/mapa-raster?service=WMTS&request=GetTile&version=1.0.0&format=image/jpeg&layer=MTN&style=default&tilematrixset=GoogleMapsCompatible&tilematrix={z}&tilerow={y}&tilecol={x}',
-  Object.assign({ maxZoom: 20, maxNativeZoom: 20, attribution: 'Mapa topográfico © IGN' }, o));
+const capaMTN = o => vigilarFondo(L.tileLayer('https://www.ign.es/wmts/mapa-raster?service=WMTS&request=GetTile&version=1.0.0&format=image/jpeg&layer=MTN&style=default&tilematrixset=GoogleMapsCompatible&tilematrix={z}&tilerow={y}&tilecol={x}',
+  Object.assign({ maxZoom: 20, maxNativeZoom: 20, attribution: 'Mapa topográfico © IGN' }, o)), 'mtn');
 // Fondos. «sigpac» imita el visor SIGPAC: mapa topográfico de lejos y ortofoto de cerca (desde el zoom ZOOM_ORTO).
 const ZOOM_ORTO = 15;
 const FONDOS = {
@@ -3047,7 +3076,7 @@ if (esMovil()) abrirPanel(!base().items.length);
 // Abrir sin cobertura (JJ, 10/12/2026): en https (GitHub Pages), sw.js guarda la página y Leaflet en el aparato.
 // Abierta como archivo (file://) no se puede ni hace falta; si falta sw.js, la página sigue igual.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { ESPEJO, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, alternarQuitada, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS };
 rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas

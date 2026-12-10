@@ -360,8 +360,9 @@ table.rel tr.tt2 td{font-weight:700}
 .pg .leaflet-control-scale-line{font-size:10px;border-color:#000;border-width:2px;background:rgba(255,255,255,.85);color:#000;
   -webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pg .leaflet-control-attribution{font-size:8px}
-.pg .lbl span{font-size:15px;line-height:22px;min-width:28px;height:28px;border-width:3px}
-.pg .lbl i{top:15px;font-size:12px}
+/* Globitos del plano impreso algo más pequeños (JJ, 10/12/2026; antes 28 px y letra 15/12) */
+.pg .lbl span{font-size:13px;line-height:18px;min-width:24px;height:24px;padding:0 4px;border-width:2.5px}
+.pg .lbl i{top:13px;font-size:10.5px;line-height:13px;padding:0 3px}
 table.rel{width:100%;border-collapse:collapse;font-size:9.5pt}
 table.rel th,table.rel td{border:1px solid #777;padding:1.2mm 1.6mm;vertical-align:top}
 table.rel th{background:#e9ecef;text-align:left;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -714,7 +715,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (44)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (45)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1766,7 +1767,7 @@ function teselaMVT(z, x, y) {
   return p;
 }
 // sc: de unidades de la tesela a píxeles del lienzo; ox, oy: desplazamiento si el lienzo es solo un trozo (zoom de más de 15)
-function pintarParcelas(cv, d, sc, ox, oy, z, dpr) {
+function pintarParcelas(cv, d, sc, ox, oy, z, dpr, letra = 1) {
   const g = cv.getContext('2d'), W = cv.width, H = cv.height, m = 4 * dpr;
   g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath();
   for (const s of d.lindes) {
@@ -1777,7 +1778,7 @@ function pintarParcelas(cv, d, sc, ox, oy, z, dpr) {
   g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 3.4 * dpr; g.stroke();
   g.strokeStyle = '#fff'; g.lineWidth = 1.5 * dpr; g.stroke();
   if (z < 15) return; // de lejos, solo las lindes
-  const fs = (z >= 17 ? 12 : 11) * dpr;
+  const fs = (z >= 17 ? 12 : 11) * dpr * letra; // letra: más pequeña en el plano impreso (JJ, 10/12/2026)
   g.font = '700 ' + fs + 'px "Segoe UI",Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3 * dpr;
   g.strokeStyle = 'rgba(0,0,0,.8)'; g.fillStyle = '#fff';
   for (const e of d.etqs) {
@@ -1789,18 +1790,18 @@ function pintarParcelas(cv, d, sc, ox, oy, z, dpr) {
   }
 }
 let CapaParcelas = null;
-const capaParc = () => {
+const capaParc = (op) => {
   if (!CapaParcelas) CapaParcelas = L.GridLayer.extend({
     options: { minZoom: 13, maxZoom: 20, attribution: 'Parcelas © SIGPAC (FEGA)' },
     createTile(c, done) {
       const t = document.createElement('canvas'), s = this.getTileSize(), dpr = Math.min(2, window.devicePixelRatio || 1);
       t.width = s.x * dpr; t.height = s.y * dpr;
       const zd = Math.min(15, c.z), k = 2 ** (c.z - zd), X = Math.floor(c.x / k), Y = Math.floor(c.y / k);
-      teselaMVT(zd, X, Y).then(d => { if (d) pintarParcelas(t, d, s.x * k / d.E * dpr, (c.x - X * k) * s.x * dpr, (c.y - Y * k) * s.y * dpr, c.z, dpr); done(null, t); }, e => done(e, t));
+      teselaMVT(zd, X, Y).then(d => { if (d) pintarParcelas(t, d, s.x * k / d.E * dpr, (c.x - X * k) * s.x * dpr, (c.y - Y * k) * s.y * dpr, c.z, dpr, this.options.letra || 1); done(null, t); }, e => done(e, t));
       return t;
     }
   });
-  return new CapaParcelas();
+  return new CapaParcelas(op);
 };
 const HOVER = window.matchMedia && window.matchMedia('(hover: hover)').matches;
 
@@ -3125,7 +3126,7 @@ async function imprimir() {
   const capas = FONDOS[S.ajustes.fondo].capas();
   if (S.ajustes.capa === 'cat') capas.push(capaCat());
   if (S.ajustes.capa === 'sigpac') capas.push(capaSig());
-  if (S.ajustes.capa === 'parc') capas.push(capaParc());
+  if (S.ajustes.capa === 'parc') capas.push(capaParc({ letra: 0.85 })); // números algo más pequeños en el papel (JJ, 10/12/2026)
   let total = 0, hechas = 0, fallos = 0, reint = 0;
   const act = () => { if (!pvEstado.listo) st.textContent = `Cargando el fondo del mapa… ${hechas} de ${total} teselas`; };
   capas.forEach(c => {

@@ -271,8 +271,8 @@ table.rel tr.bad td{color:#b00400}
     <details class="menu" id="menuBase">
       <summary aria-label="Opciones de la base territorial">Opciones ▾</summary>
       <div class="dd">
-        <button data-m="nueva">Nueva base territorial…</button>
-        <button data-m="renombrar">Cambiar nombre…</button>
+        <button data-m="nueva">Nueva base territorial</button>
+        <button data-m="renombrar">Etiqueta del nombre…</button>
         <button data-m="duplicar">Duplicar</button>
         <button data-m="borrar" class="del">Borrar esta base…</button>
         <hr>
@@ -369,7 +369,7 @@ table.rel tr.bad td{color:#b00400}
 
     <section class="pane" id="p-imp">
       <h2>Plano para imprimir</h2>
-      <label class="fld"><span>Título del plano (código REGA, explotación…)</span><input type="text" id="inTitulo"></label>
+      <label class="fld"><span>Título del plano (vacío: el nombre de la base)</span><input type="text" id="inTitulo"></label>
       <div class="row" style="margin-top:8px">
         <label class="fld"><span>Fondo</span><select id="selFondo"><option value="pnoa">Ortofoto PNOA</option><option value="sigpac">Como el SIGPAC: mapa de lejos, ortofoto de cerca</option><option value="mtn">Mapa topográfico IGN</option><option value="ign">Cartografía IGN</option></select></label>
       </div>
@@ -470,7 +470,7 @@ const EXT = {
 // Nombre de la chincheta: lo que es el punto (si lo hay) y el nombre de la base territorial
 function etiquetaMaps(punto) {
   const que = punto ? TIPOS[punto.tipo] + (punto.desc ? ' – ' + punto.desc : '') : '';
-  return [que, base().nombre].filter(Boolean).join(' · ');
+  return [que, tieneDatos(base()) ? base().nombre : ''].filter(Boolean).join(' · ');
 }
 const nombreArchivo = s => (String(s || 'base').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w\-]+/g, '_').replace(/^_+|_+$/g, '') || 'base');
 const sello = () => { const d = new Date(); return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); };
@@ -521,7 +521,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (8)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (9)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -540,7 +540,20 @@ function lsSet(k, v) {
   try { localStorage.setItem(k, JSON.stringify(v)); return true; }
   catch (e) { if (!avisoLS) { avisoLS = true; toast('No se puede guardar en este navegador (' + e.name + '). La lista se perderá al cerrar; use «Opciones → Guardar en archivo».', 'warn', 15000); } return false; }
 }
-function nuevaBase(nombre) { return { id: uid(), nombre, titulo: nombre, sol: '', tit: '', rega: '', items: [], puntos: [], creada: Date.now() }; }
+function nuevaBase() { const b = { id: uid(), nombre: '', titulo: '', sol: '', tit: '', rega: '', etq: '', items: [], puntos: [], creada: Date.now() }; b.nombre = nombreAuto(b); return b; }
+/* Nombre de cada base (JJ, 10/12/2026): se forma solo con SOL · REGA · titular y, si se quiere, una etiqueta (etq).
+   Sin ninguno: «Base sin datos (creada el …)». b.nombre se guarda ya formado para que lo use todo lo demás (lista,
+   archivos, SharePoint). b.titulo solo lleva el título del plano si se ha escrito uno; si no, vale el nombre. */
+const NOMBRE_VIEJO = /^(Base territorial \d+|Base sin datos.*|Base importada|Base de SharePoint)( \((\d+|copia)\))*$/;
+const tieneDatos = b => ['sol', 'rega', 'tit', 'etq'].some(k => String(b[k] || '').trim());
+function nombreAuto(b) {
+  const p = ['sol', 'rega', 'tit', 'etq'].map(k => String(b[k] || '').trim()).filter(Boolean);
+  if (p.length) return p.join(' · ');
+  const d = new Date(b.creada || Date.now());
+  return `Base sin datos (creada el ${d.getDate()}/${d.getMonth() + 1} a las ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')})`;
+}
+// Etiqueta que sale de un nombre antiguo escrito a mano: se queda, salvo los genéricos o si ya es el nombre formado
+const etqDeNombre = (n, b) => { n = String(n || '').trim(); return !n || NOMBRE_VIEJO.test(n) || n === nombreAuto(Object.assign({}, b, { etq: '' })) ? '' : n; };
 // Datos de cada base: SOL (nº de solicitud), TIT (titular) y REGA. Las bases antiguas no los tienen: se leen como ''.
 const CAMPOS = [['sol', 'SOL'], ['tit', 'TIT'], ['rega', 'REGA']];
 /* REGA: «ES» + 2 cifras de provincia + 3 de municipio (códigos del INE) + 7 cifras. Mismo formato que en las encuestas,
@@ -568,18 +581,23 @@ if (!['no', 'sigpac', 'cat'].includes(S.ajustes.capa)) S.ajustes.capa = S.ajuste
 delete S.ajustes.catastro;
 if (!['parcela', 'recinto'].includes(S.ajustes.modo)) S.ajustes.modo = 'parcela';
 if (!['pnoa', 'sigpac', 'mtn', 'ign'].includes(S.ajustes.fondo)) S.ajustes.fondo = 'pnoa';
-if (!Object.keys(S.bases).length) { const b = nuevaBase('Base territorial 1'); S.bases[b.id] = b; S.cur = b.id; }
+if (!Object.keys(S.bases).length) { const b = nuevaBase(); S.bases[b.id] = b; S.cur = b.id; }
+for (const b of Object.values(S.bases)) if (b.etq === undefined) { // bases de antes del nombre automático
+  b.etq = etqDeNombre(b.nombre, b);
+  if (!b.titulo || b.titulo === b.nombre || NOMBRE_VIEJO.test(b.titulo)) b.titulo = '';
+}
+for (const b of Object.values(S.bases)) b.nombre = nombreAuto(b);
 if (!S.bases[S.cur]) S.cur = Object.keys(S.bases)[0];
 for (const b of Object.values(S.bases)) { b.items = Array.isArray(b.items) ? b.items : []; b.puntos = Array.isArray(b.puntos) ? b.puntos : []; }
 const base = () => S.bases[S.cur];
 let tGuardar = null;
 // «modificada» de cada base: se pone al día al guardar si ha cambiado su contenido (nombre, título, parcelas o puntos).
 // Sirve para quedarse con la versión más reciente al juntar datos de SharePoint (puente con Power Apps).
-const huella = b => JSON.stringify([b.nombre, b.titulo, b.sol || '', b.tit || '', b.rega || '', b.items.map(x => [x.ord, x.p, x.m, x.a, x.z, x.pol, x.par, x.rec || 0]), b.puntos]);
+const huella = b => JSON.stringify([b.nombre, b.titulo, b.sol || '', b.tit || '', b.rega || '', b.etq || '', b.items.map(x => [x.ord, x.p, x.m, x.a, x.z, x.pol, x.par, x.rec || 0]), b.puntos]);
 const HUELLAS = {};
 for (const b of Object.values(S.bases)) { if (!b.modificada) b.modificada = b.creada || Date.now(); HUELLAS[b.id] = huella(b); }
 function guardar() {
-  for (const b of Object.values(S.bases)) { const h = huella(b); if (HUELLAS[b.id] !== h) { HUELLAS[b.id] = h; b.modificada = Date.now(); } }
+  for (const b of Object.values(S.bases)) { b.nombre = nombreAuto(b); const h = huella(b); if (HUELLAS[b.id] !== h) { HUELLAS[b.id] = h; b.modificada = Date.now(); } }
   clearTimeout(tGuardar); tGuardar = setTimeout(() => { tGuardar = null; lsSet(LS.estado, S); }, 150);
 }
 function guardarYa() { guardar(); clearTimeout(tGuardar); tGuardar = null; lsSet(LS.estado, S); }
@@ -1453,23 +1471,22 @@ function pintarBases() {
 $('#selBase').onchange = e => { S.cur = e.target.value; guardar(); cambiarBase(); };
 function cambiarBase() {
   if (map) map.closePopup();
-  pintarBases(); $('#inTitulo').value = base().titulo || base().nombre; pintarDatos(); pintar();
+  pintarBases(); pintarTitulo(); pintarDatos(); pintar();
   base().items.forEach(it => cargarParcela(it)); setTimeout(encuadrar, 300);
 }
-function nombreLibre(n) { let x = n, i = 2; const usados = new Set(Object.values(S.bases).map(b => b.nombre)); while (usados.has(x)) x = `${n} (${i++})`; return x; }
 $('#menuBase').addEventListener('click', e => {
   const bt = e.target.closest('button[data-m]'); if (!bt) return; $('#menuBase').open = false;
   const m = bt.dataset.m, b = base();
-  if (m === 'nueva') { const n = (prompt('Nombre de la nueva base territorial (por ejemplo, código REGA o nombre de la explotación):', '') || '').trim(); if (!n) return; const nb = nuevaBase(nombreLibre(n)); S.bases[nb.id] = nb; S.cur = nb.id; guardar(); cambiarBase(); toast(`Creada «${nb.nombre}».`); }
-  if (m === 'renombrar') { const n = (prompt('Nuevo nombre:', b.nombre) || '').trim(); if (!n || n === b.nombre) return; if (!b.titulo || b.titulo === b.nombre) b.titulo = n; b.nombre = n; guardar(); cambiarBase(); }
-  if (m === 'duplicar') { const nb = JSON.parse(JSON.stringify(b)); nb.id = uid(); nb.nombre = nombreLibre(b.nombre + ' (copia)'); nb.creada = Date.now(); S.bases[nb.id] = nb; S.cur = nb.id; guardar(); cambiarBase(); }
+  if (m === 'nueva') { const nb = nuevaBase(); S.bases[nb.id] = nb; S.cur = nb.id; guardar(); irADatos(); toast('Base nueva. Escriba SOL, REGA y titular: con ellos se forma su nombre.', '', 8000); }
+  if (m === 'renombrar') { const n = prompt('Etiqueta opcional que se añade al nombre (SOL · REGA · titular), por ejemplo el nombre de la finca. Vacía, se quita:', b.etq || ''); if (n === null) return; b.etq = n.trim(); guardar(); cambiarBase(); }
+  if (m === 'duplicar') { const nb = JSON.parse(JSON.stringify(b)); nb.id = uid(); nb.etq = ((b.etq || '') + ' (copia)').trim(); nb.creada = Date.now(); S.bases[nb.id] = nb; S.cur = nb.id; guardar(); cambiarBase(); }
   if (m === 'borrar') {
     if (!confirm(`¿Borrar la base territorial «${b.nombre}» con sus ${b.items.length} parcelas y ${b.puntos.length} puntos? No se puede deshacer.`)) return;
-    delete S.bases[b.id]; if (!Object.keys(S.bases).length) { const nb = nuevaBase('Base territorial 1'); S.bases[nb.id] = nb; }
+    delete S.bases[b.id]; if (!Object.keys(S.bases).length) { const nb = nuevaBase(); S.bases[nb.id] = nb; }
     S.cur = Object.keys(S.bases)[0]; guardar(); cambiarBase();
   }
   if (m === 'exportar') {
-    const out = { formato: 'base-territorial-sigpac', version: 1, guardado: new Date().toISOString(), base: { nombre: b.nombre, titulo: b.titulo, sol: b.sol || '', tit: b.tit || '', rega: b.rega || '', items: b.items, puntos: b.puntos } };
+    const out = { formato: 'base-territorial-sigpac', version: 1, guardado: new Date().toISOString(), base: { nombre: b.nombre, etq: b.etq || '', titulo: b.titulo, sol: b.sol || '', tit: b.tit || '', rega: b.rega || '', items: b.items, puntos: b.puntos } };
     descargar(`${nombreArchivo(b.nombre)}_${sello()}.json`, JSON.stringify(out, null, 1), 'application/json');
   }
   if (m === 'importar') $('#fileImp').click();
@@ -1487,9 +1504,10 @@ $('#fileImp').onchange = async e => {
   try {
     const j = JSON.parse(await f.text());
     if (!j || j.formato !== 'base-territorial-sigpac' || !j.base) throw new Error('el archivo no es una base territorial guardada con este visor');
-    const src = j.base, nb = nuevaBase(nombreLibre(String(src.nombre || 'Base importada')));
-    nb.titulo = String(src.titulo || nb.nombre);
+    const src = j.base, nb = nuevaBase();
     CAMPOS.forEach(([k]) => { nb[k] = String(src[k] || '').trim(); });
+    nb.etq = src.etq !== undefined ? String(src.etq || '').trim() : etqDeNombre(src.nombre, nb);
+    nb.titulo = src.titulo && src.titulo !== src.nombre && !NOMBRE_VIEJO.test(src.titulo) ? String(src.titulo) : ''; nb.nombre = nombreAuto(nb);
     const ent = v => Math.max(0, parseInt(v, 10) || 0);
     nb.items = (Array.isArray(src.items) ? src.items : []).filter(x => x && x.p && x.m && x.pol && x.par)
       .map(x => Object.assign({ id: uid(), ord: ent(x.ord), p: ent(x.p), m: ent(x.m), mn: String(x.mn || ''), a: ent(x.a), z: ent(x.z), pol: ent(x.pol), par: ent(x.par) }, ent(x.rec) ? { rec: ent(x.rec) } : {}));
@@ -1513,7 +1531,7 @@ const b64url = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s
 const deB64url = t => { const s = atob(t.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((t.length + 3) % 4)); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
 async function flujo(u8, Cls, modo) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new Cls(modo))).arrayBuffer()); }
 async function empaquetar(b) {
-  const o = { f: 'bts', v: 1, id: b.id, n: b.nombre, t: b.titulo && b.titulo !== b.nombre ? b.titulo : undefined, mod: b.modificada || Date.now(), c: b.creada,
+  const o = { f: 'bts', v: 1, id: b.id, n: b.nombre, e: b.etq || undefined, t: b.titulo && b.titulo !== b.nombre ? b.titulo : undefined, mod: b.modificada || Date.now(), c: b.creada,
     s: b.sol || undefined, ti: b.tit || undefined, r: b.rega || undefined,
     it: b.items.map(x => [x.ord, x.p, x.m, x.a, x.z, x.pol, x.par, x.mn || ''].concat(x.rec ? [x.rec] : [])),
     pt: b.puntos.map(p => [p.tipo, p.desc || '', +(+p.lat).toFixed(7), +(+p.lon).toFixed(7), p.prec == null ? null : Math.round(p.prec * 10) / 10, p.origen, p.fecha]) };
@@ -1523,10 +1541,14 @@ async function desempaquetar(t) {
   const o = JSON.parse(new TextDecoder().decode(await flujo(deB64url(t), DecompressionStream, 'deflate-raw')));
   if (!o || o.f !== 'bts' || !o.id || !Array.isArray(o.it) || !Array.isArray(o.pt)) throw new Error('el enlace no trae una base territorial de este visor');
   const ent = v => Math.max(0, parseInt(v, 10) || 0);
-  return { id: String(o.id), nombre: String(o.n || 'Base de SharePoint'), titulo: String(o.t || o.n || ''), creada: +o.c || Date.now(), modificada: +o.mod || 0,
+  const r = { id: String(o.id), nombre: String(o.n || ''), titulo: String(o.t || ''), creada: +o.c || Date.now(), modificada: +o.mod || 0,
     sol: String(o.s || ''), tit: String(o.ti || ''), rega: String(o.r || ''),
     items: o.it.filter(x => Array.isArray(x) && x[1] && x[2] && x[5] && x[6]).map(x => Object.assign({ id: uid(), ord: ent(x[0]), p: ent(x[1]), m: ent(x[2]), mn: String(x[7] || ''), a: ent(x[3]), z: ent(x[4]), pol: ent(x[5]), par: ent(x[6]) }, ent(x[8]) ? { rec: ent(x[8]) } : {})),
     puntos: o.pt.filter(p => Array.isArray(p) && isFinite(p[2]) && isFinite(p[3])).map(p => ({ id: uid(), tipo: TIPOS[p[0]] ? p[0] : 'otro', desc: String(p[1] || ''), lat: +p[2], lon: +p[3], prec: p[4] == null ? null : +p[4], origen: ['gps', 'mapa', 'utm'].includes(p[5]) ? p[5] : 'mapa', fecha: +p[6] || Date.now() })) };
+  // paquetes de antes del nombre automático (sin «e»): la etiqueta sale del nombre si se escribió a mano
+  r.etq = o.e !== undefined ? String(o.e || '') : etqDeNombre(o.n, r);
+  if (NOMBRE_VIEJO.test(r.titulo)) r.titulo = '';
+  r.nombre = nombreAuto(r); return r;
 }
 // Texto corto para buscar en la app: municipios, nº de parcelas y nombres de los puntos
 function resumenSP(b) {
@@ -1601,8 +1623,6 @@ function recibirBase(nb) {
       !confirm(`La base «${ya.nombre}» de este aparato es más reciente (${fh(ya.modificada)}) que la de SharePoint (${fh(nb.modificada)}).\n\n¿Sustituirla por la de SharePoint? Se perderán los cambios hechos aquí.`)) {
     S.cur = ya.id; guardar(); cambiarBase(); toast(`Se conserva la versión de este aparato. Para subirla, use «Guardar en SharePoint».`, 'warn', 9000); return 'conservada';
   }
-  const otro = Object.values(S.bases).find(b => b.id !== nb.id && b.nombre === nb.nombre);
-  if (otro) nb.nombre = nombreLibre(nb.nombre);
   S.bases[nb.id] = nb; HUELLAS[nb.id] = huella(nb); // con su fecha de SharePoint, no la de ahora
   S.cur = nb.id; guardarYa(); cambiarBase();
   toast(`${ya ? 'Actualizada' : 'Abierta'} «${nb.nombre}» desde SharePoint: ${nb.items.length} parcelas y ${nb.puntos.length} puntos.`);
@@ -1641,10 +1661,14 @@ $('#tgSide').onclick = () => abrirPanel(!$('#side').classList.contains('open'));
 window.addEventListener('resize', () => { if (map) map.invalidateSize(); pintarTotales(); });
 
 /* ───────────── Ajustes de impresión ───────────── */
-$('#inTitulo').value = base().titulo || base().nombre;
-$('#inTitulo').oninput = e => { base().titulo = e.target.value; guardar(); };
+function pintarTitulo() { const i = $('#inTitulo'); i.value = base().titulo || ''; i.placeholder = base().nombre; }
+pintarTitulo();
+$('#inTitulo').oninput = e => { base().titulo = e.target.value.trim() ? e.target.value : ''; guardar(); };
+// Al cambiar SOL, REGA o titular cambia el nombre: lista de bases, encabezado de la lista y título por defecto
+function nombreCambiado() { guardar(); pintarBases(); pintarTitulo(); $('#hLista').textContent = `Parcelas de «${base().nombre}» (${base().items.length})`; }
+function irADatos() { cambiarBase(); const t = $('.tabs button[data-t=parc]'); if (t) t.click(); if (esMovil()) abrirPanel(true); setTimeout(() => $('#inSol').focus(), 350); }
 function pintarDatos() { CAMPOS.forEach(([k]) => { $('#in' + k[0].toUpperCase() + k.slice(1)).value = base()[k] || ''; }); pintarRega(); }
-CAMPOS.forEach(([k]) => { if (k !== 'rega') $('#in' + k[0].toUpperCase() + k.slice(1)).oninput = e => { base()[k] = e.target.value; guardar(); }; });
+CAMPOS.forEach(([k]) => { if (k !== 'rega') $('#in' + k[0].toUpperCase() + k.slice(1)).oninput = e => { base()[k] = e.target.value; nombreCambiado(); }; });
 // REGA: en mayúsculas y sin espacios ni signos; solo se guarda vacío o con el formato bueno.
 function pintarRega() {
   const i = $('#inRega'), d = $('#regaInfo'), v = i.value, x = munRega(v);
@@ -1656,7 +1680,7 @@ function pintarRega() {
 $('#inRega').oninput = e => {
   const i = e.target, v = limpiaRega(i.value);
   if (v !== i.value) i.value = v;
-  if (!v || regaOk(v)) { const antes = base().rega || ''; base().rega = v; guardar(); if (v && v !== antes) ponerMunDeRega(munRega(v)); }
+  if (!v || regaOk(v)) { const antes = base().rega || ''; base().rega = v; nombreCambiado(); if (v && v !== antes) ponerMunDeRega(munRega(v)); }
   pintarRega();
 };
 $('#inRega').onblur = () => { if (!$('#inRega').value || regaOk($('#inRega').value)) return; if (base().rega) { $('#inRega').value = base().rega; pintarRega(); toast('El REGA no tenía el formato bueno (ES y 12 cifras): se queda el que había.', 'warn'); } };

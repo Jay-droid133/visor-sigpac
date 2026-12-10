@@ -235,6 +235,10 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .lblr{width:0;height:0}
 .chincheta{background:none;border:0;cursor:grab;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .chincheta svg{position:absolute;left:9px;top:12px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45));pointer-events:none}
+/* Chincheta tipo Google Maps (JJ, 11/12/2026): la coordenada es el puntito de la punta */
+.chincheta::after,.afinando .afinar-pin.pin::after{content:'';position:absolute;width:6px;height:6px;border-radius:50%;background:#1d2329;box-shadow:0 0 0 1.5px #fff;pointer-events:none}
+.chincheta::after{left:21px;top:50px}
+.afinando .afinar-pin.pin::after{left:12px;top:38px}
 .afinar-pin,.afinar{display:none}
 .afinando .afinar-pin.punto{width:0;height:0;margin:0}
 .afinando .afinar-pin{display:block;position:absolute;left:50%;top:50%;width:30px;height:42px;margin:-41px 0 0 -15px;z-index:650;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
@@ -795,7 +799,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '11/12/2026 (60)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '11/12/2026 (61)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -2529,7 +2533,7 @@ function ponerChincheta(ll) {
   if (!chincheta) {
     chincheta = L.marker(ll, { draggable: true, keyboard: false, zIndexOffset: 1000, autoPan: true, title: 'Chincheta: arrástrela para afinar',
       icon: L.divIcon({ className: 'chincheta', iconSize: [48, 62], iconAnchor: [24, 53], // zona de toque mayor que el dibujo
-        html: '<svg viewBox="0 0 30 42" width="30" height="42"><path d="M15 1C7.3 1 1 7.2 1 14.9 1 25.4 15 41 15 41s14-15.6 14-26.1C29 7.2 22.7 1 15 1z" fill="#11607e" stroke="#fff" stroke-width="2"/><circle cx="15" cy="15" r="5" fill="#fff"/></svg>' }) });
+        html: svgPin('#11607e') }) });
     chincheta.on('dragstart', cerrarMenuCtx);
     chincheta.on('dragend', () => menuChincheta());
     chincheta.on('click', ev => { L.DomEvent.stop(ev); if (trasPulsacionLarga()) return; menuChincheta(); });
@@ -2576,10 +2580,15 @@ function finAfinar(ok) {
   if (ok) op.ok(ll); else op.no();
 }
 // Mover un punto guardado: su símbolo fijo en el centro; «Aquí» guarda la nueva posición
+/* Chincheta como la de Google Maps: gota con la punta abajo (en 15,41 del dibujo de 30×42). Con texto, va en la cabeza */
+function svgPin(color, texto) {
+  return '<svg viewBox="0 0 30 42" width="30" height="42"><path d="M15 1C7.3 1 1 7.2 1 14.9 1 25.4 15 41 15 41s14-15.6 14-26.1C29 7.2 22.7 1 15 1z" style="fill:' + color + '" stroke="#fff" stroke-width="2"/>' +
+    (texto ? '<circle cx="15" cy="14.5" r="9" fill="#fff"/><text x="15" y="18" text-anchor="middle" style="fill:' + color + ';font:700 ' + (String(texto).length > 2 ? 8 : 9.5) + 'px Segoe UI,Arial,sans-serif">' + esc(texto) + '</text>' : '<circle cx="15" cy="15" r="5" fill="#fff"/>') + '</svg>';
+}
 function moverPunto(p) {
   const ref = (refsPuntos(base().puntos).find(([x]) => x.id === p.id) || [])[1] || LETRA[p.tipo];
-  empezarAfinar({ ll: L.latLng(p.lat, p.lon), cls: 'punto', html: `<div class="pmk"><span class="sym ${p.tipo}">${esc(ref)}</span></div>`,
-    txt: `el centro de ${ref} (${TIPOS[p.tipo]}${p.desc ? ' – ' + p.desc : ''})`,
+  empezarAfinar({ ll: L.latLng(p.lat, p.lon), cls: 'pin', html: svgPin('var(--' + p.tipo + ')', ref),
+    txt: `la punta de la chincheta de ${ref} (${TIPOS[p.tipo]}${p.desc ? ' – ' + p.desc : ''})`,
     ok: ll => guardarPunto({ tipo: p.tipo, desc: p.desc, mover: p.id }, ll.lat, ll.lng, null, 'mapa'), no: () => pintar() });
   grpPts.eachLayer(l => { if (l.options.ptId === p.id) l.setOpacity(0.35); }); // el sitio de antes, en tenue
 }

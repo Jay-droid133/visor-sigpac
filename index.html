@@ -412,7 +412,12 @@ const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (v, d) => (v == null || !isFinite(v)) ? '—' : Number(v).toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
-const ha = v => num(v, 4);
+/* Superficies (JJ, 10/12/2026): se muestran a 2 decimales con la regla del 5 (0,005 o más sube), en la lista, el mapa
+   y la relación impresa. Las cuentas (totales, usos) se hacen con todos los decimales y se redondean solo al mostrarlas,
+   así que la suma de lo que se ve puede diferir del total en 0,01 (decidido así). El CSV lleva todos los decimales.
+   El pequeño empujón evita que 2,915 (que en binario es 2,91499999…) baje a 2,91. */
+const r2 = v => Math.sign(v) * Math.round(Math.abs(v) * 100 + 1e-7) / 100;
+const ha = v => (v == null || !isFinite(v)) ? '—' : num(r2(v), 2);
 const csvNum = (v, d) => (v == null || !isFinite(v)) ? '' : Number(v).toFixed(d).replace('.', ',');
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const hoy = () => { const d = new Date(); return d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }); };
@@ -521,7 +526,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (9)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (10)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -916,7 +921,7 @@ function pintarTotales() {
   el.innerHTML = `<div class="tot"><div class="big"><span>Total (${nomCuenta(t.ok, b.items)})</span><span>${ha(t.sup)} ha</span></div>
     ${filas ? `<table><tbody>${filas}</tbody></table>` : ''}</div>${av}`;
   // resumen en la pestaña del móvil
-  $('#tabParc').textContent = window.innerWidth <= 760 && t.ok ? `Parcelas · ${num(t.sup, 2)} ha` : 'Parcelas';
+  $('#tabParc').textContent = window.innerWidth <= 760 && t.ok ? `Parcelas · ${ha(t.sup)} ha` : 'Parcelas';
 }
 
 /* ───────────── Mapa ───────────── */
@@ -1879,7 +1884,7 @@ base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 window.__bts = { get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
-  empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto };
+  empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha };
 rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas
 })();

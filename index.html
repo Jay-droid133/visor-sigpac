@@ -131,6 +131,7 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .chincheta{background:none;border:0;cursor:grab;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .chincheta svg{position:absolute;left:9px;top:12px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45));pointer-events:none}
 .afinar-pin,.afinar{display:none}
+.afinando .afinar-pin.punto{width:0;height:0;margin:0}
 .afinando .afinar-pin{display:block;position:absolute;left:50%;top:50%;width:30px;height:42px;margin:-41px 0 0 -15px;z-index:650;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
 .afinando .afinar{display:block;position:absolute;left:8px;right:8px;bottom:24px;z-index:1000;background:#fff;border-radius:8px;padding:8px 10px;box-shadow:0 2px 10px rgba(0,0,0,.35);font-size:13px}
 .afinar .u{font-weight:700;font-variant-numeric:tabular-nums;margin:3px 0 7px}
@@ -519,7 +520,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (6)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (7)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1007,7 +1008,8 @@ function abrirMenuCtx(ll) {
   op('Abrir en Google Maps', () => abrirMaps(lat, lon, false, etiquetaMaps(pt && pt.p)));
   op('Cómo llegar (Google Maps)', () => abrirMaps(lat, lon, true));
   op('Copiar coordenadas UTM', () => copiar(fUTMcopia(u)));
-  op('Ver recinto SIGPAC de este punto', () => abrirPopup(ll, pt ? { punto: pt.p, ref: pt.ref } : {}));
+  op('Mover este punto', () => moverPunto(pt.p));
+  op('Ver recinto SIGPAC de este punto', () => abrirPopup(ll, { punto: pt.p, ref: pt.ref }));
   menuCtx = L.popup({ maxWidth: 260, closeOnClick: false, autoPanPaddingTopLeft: [10, 10], autoPanPaddingBottomRight: [10, GPS.watch !== null ? 70 : 20] }).setLatLng(ll).setContent(box).openOn(map);
 }
 function cerrarMenuCtx() { if (menuCtx && map.hasLayer(menuCtx)) { map.closePopup(menuCtx); return true; } return false; }
@@ -1031,30 +1033,48 @@ function ponerChincheta(ll) {
 function quitarChincheta() { cerrarMenuCtx(); if (chincheta && map.hasLayer(chincheta)) map.removeLayer(chincheta); }
 /* «Mover la chincheta»: queda fija en el centro y se mueve el mapa por debajo, como en Google Maps. No depende de
    arrastrar la chincheta (en algún móvil no responde) y el dedo no tapa el sitio. «Aquí» la deja en el centro. */
-let afinando = null;
-function empezarAfinar() {
-  if (!chincheta) return;
-  const ll = chincheta.getLatLng(), c = map.getContainer();
-  cerrarMenuCtx(); map.removeLayer(chincheta);
+// Lo mismo sirve para mover un punto ya guardado (JJ, 10/12/2026): su símbolo queda fijo en el centro.
+let afinando = null; // {ll, ok(ll), no()}
+function empezarAfinar(op) {
+  if (!map) { toast('El mapa no está disponible.', 'err'); return; }
+  if (!op) { // la chincheta
+    if (!chincheta) return;
+    const ll = chincheta.getLatLng();
+    op = { ll, html: chincheta.options.icon.options.html, cls: 'pin', txt: 'la punta de la chincheta', ok: x => ponerChincheta(x), no: () => ponerChincheta(ll) };
+    map.removeLayer(chincheta);
+  }
+  const c = map.getContainer();
+  cerrarMenuCtx(); map.closePopup(); finMarcar();
+  if (esMovil() && $('#side').classList.contains('open')) abrirPanel(false);
   if (GPS.seguir) { GPS.seguir = false; estadoBotonGPS(); }
-  afinando = { antes: ll };
-  map.setView(ll, Math.max(map.getZoom(), 17), { animate: false });
-  if (!$('.afinar-pin', c)) L.DomUtil.create('div', 'afinar-pin', c).innerHTML = chincheta.options.icon.options.html; // el mismo dibujo
+  afinando = op;
+  map.setView(op.ll, Math.max(map.getZoom(), 17), { animate: false });
+  const fijo = $('.afinar-pin', c) || L.DomUtil.create('div', 'afinar-pin', c);
+  fijo.className = 'afinar-pin ' + op.cls; fijo.innerHTML = op.html;
   if (!$('.afinar', c)) {
     const barra = L.DomUtil.create('div', 'afinar', c);
-    barra.innerHTML = '<div>Mueva el mapa hasta que la punta de la chincheta quede en el sitio.</div><div class="u"></div><div class="bb"><button class="pri" data-a="si">Aquí</button><button data-a="no">Cancelar</button></div>';
+    barra.innerHTML = '<div class="t"></div><div class="u"></div><div class="bb"><button class="pri" data-a="si">Aquí</button><button data-a="no">Cancelar</button></div>';
     L.DomEvent.disableClickPropagation(barra); L.DomEvent.disableScrollPropagation(barra);
     $('[data-a=si]', barra).onclick = () => finAfinar(true);
     $('[data-a=no]', barra).onclick = () => finAfinar(false);
   }
+  $('.afinar .t', c).textContent = `Mueva el mapa hasta que ${op.txt} quede en el sitio.`;
   c.classList.add('afinando'); verUtmAfinar(); map.on('move', verUtmAfinar);
 }
 function verUtmAfinar() { const e = $('.afinar .u', map.getContainer()), m = map.getCenter(), u = utmDe(m.lat, m.lng); if (e) e.textContent = fUTM(u) + ' · huso ' + u.h; }
 function finAfinar(ok) {
   if (!afinando) return;
-  const ll = ok ? map.getCenter() : afinando.antes; afinando = null;
+  const op = afinando, ll = map.getCenter(); afinando = null;
   map.off('move', verUtmAfinar); map.getContainer().classList.remove('afinando');
-  ponerChincheta(ll);
+  if (ok) op.ok(ll); else op.no();
+}
+// Mover un punto guardado: su símbolo fijo en el centro; «Aquí» guarda la nueva posición
+function moverPunto(p) {
+  const ref = (refsPuntos(base().puntos).find(([x]) => x.id === p.id) || [])[1] || LETRA[p.tipo];
+  empezarAfinar({ ll: L.latLng(p.lat, p.lon), cls: 'punto', html: `<div class="pmk"><span class="sym ${p.tipo}">${esc(ref)}</span></div>`,
+    txt: `el centro de ${ref} (${TIPOS[p.tipo]}${p.desc ? ' – ' + p.desc : ''})`,
+    ok: ll => guardarPunto({ tipo: p.tipo, desc: p.desc, mover: p.id }, ll.lat, ll.lng, null, 'mapa'), no: () => pintar() });
+  grpPts.eachLayer(l => { if (l.options.ptId === p.id) l.setOpacity(0.35); }); // el sitio de antes, en tenue
 }
 function menuChincheta(paso) {
   if (!chincheta) return;
@@ -1075,7 +1095,7 @@ function menuChincheta(paso) {
       <div class="sig" style="margin:5px 0">Consultando el SIGPAC…</div><div class="b"></div><div class="b g2"></div><div class="gmh">También se mueve arrastrándola o manteniendo pulsado el sitio nuevo.</div>`;
     const cerrar = fn => () => { cerrarMenuCtx(); fn(); };
     boton('Guardar ubicación', () => menuChincheta('tipo'), 'pri');
-    boton('Mover la chincheta', empezarAfinar);
+    boton('Mover la chincheta', () => empezarAfinar());
     boton('Copiar UTM', cerrar(() => copiar(fUTMcopia(u))), '', '.g2');
     boton('Google Maps', cerrar(() => abrirMaps(lat, lon, false, etiquetaMaps(null))), '', '.g2');
     boton('Cómo llegar', cerrar(() => abrirMaps(lat, lon, true)), '', '.g2');
@@ -1157,7 +1177,7 @@ function pintarMapa() {
   }
   verEtiquetasRec();
   for (const [p, ref] of refsPuntos(base().puntos)) {
-    const m = L.marker([p.lat, p.lon], { icon: iconoPunto(p.tipo, ref), keyboard: false });
+    const m = L.marker([p.lat, p.lon], { icon: iconoPunto(p.tipo, ref), keyboard: false, ptId: p.id });
     m.on('click', ev => { L.DomEvent.stop(ev); if (trasPulsacionLarga()) return; abrirPopup(L.latLng(p.lat, p.lon), { punto: p, ref }); });
     grpPts.addLayer(m);
   }
@@ -1237,7 +1257,7 @@ async function abrirPopup(ll, op) {
   const boton = (txt, fn, pri) => { const x = document.createElement('button'); x.textContent = txt; if (pri) x.className = 'pri'; x.onclick = fn; b.appendChild(x); return x; };
   boton('Copiar coordenadas UTM', () => copiar(fUTMcopia(u)));
   if (op.punto) {
-    boton('Mover este punto (tocar en el mapa)', () => { map.closePopup(); empezarMarcar({ tipo: op.punto.tipo, desc: op.punto.desc, mover: op.punto.id }); });
+    boton('Mover este punto', () => moverPunto(op.punto));
     boton('Borrar este punto', () => { if (confirm('¿Borrar este punto?')) { borrarPunto(op.punto.id); map.closePopup(); } });
   } // guardar una ubicación nueva: solo con la pulsación larga (chincheta) o desde la pestaña Puntos (JJ, 10/12/2026)
   popup = L.popup({ maxWidth: 300, autoPanPaddingTopLeft: [10, 10], autoPanPaddingBottomRight: [10, GPS.watch !== null ? 70 : 20] }).setLatLng(ll).setContent(box).openOn(map);
@@ -1289,7 +1309,7 @@ $('#pts').addEventListener('click', e => {
   if (a === 'ver' && map) { map.setView([p.lat, p.lon], Math.max(map.getZoom(), 17)); if (esMovil()) abrirPanel(false); }
   if (a === 'cop') copiar(fUTMcopia(utmDe(p.lat, p.lon)));
   if (a === 'gm') abrirMaps(p.lat, p.lon, false, etiquetaMaps(p));
-  if (a === 'mov') empezarMarcar({ tipo: p.tipo, desc: p.desc, mover: p.id });
+  if (a === 'mov') moverPunto(p);
   if (a === 'del' && confirm(`¿Borrar «${TIPOS[p.tipo]}${p.desc ? ' – ' + p.desc : ''}»?`)) borrarPunto(p.id);
 });
 function empezarMarcar(m) {

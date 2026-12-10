@@ -74,6 +74,18 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .btn.dark{background:var(--ink);border-color:var(--ink);color:#fff}
 .btn:disabled{opacity:.5;cursor:default}
 .btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+#dlgOff{max-width:min(560px,calc(100vw - 24px));width:100%;border:0;border-radius:10px;padding:16px 16px 12px;box-shadow:0 8px 30px rgba(0,0,0,.35);color:var(--ink)}
+#dlgOff::backdrop{background:rgba(0,0,0,.35)}
+#dlgOff h3{margin:0 0 6px;font-size:17px}
+#dlgOff h4{margin:14px 0 4px;font-size:14px}
+#offProg{font-size:13px;margin-top:8px}
+#offProg .barra{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:4px 0}
+#offProg .barra i{display:block;height:100%;background:var(--acc);width:0}
+#offLista{list-style:none;margin:0;padding:0}
+#offLista li{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+#offLista li span{flex:1}
+#offLista li button{border:1px solid var(--line);background:#fff;border-radius:5px;height:30px;padding:0 9px;font-size:13px}
+#offLista li button.del{color:#b00400;border-color:#efb3ae}
 .chk{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:14px}
 .chk input{width:20px;height:20px}
 .hint{font-size:12.5px;color:var(--mut);margin:6px 0}
@@ -385,6 +397,8 @@ table.rel tr.bad td{color:#b00400}
         <button data-m="spConectar">Conectar con Power Apps…</button>
         <button data-m="spInstalada" id="btnInstalada" hidden></button>
         <hr>
+        <button data-m="offline">Mapa sin cobertura…</button>
+        <hr>
         <button data-m="etqPP" id="btEtqPP"></button>
         <div class="marg"><span>Margen del encuadre (pantalla y plano)</span><span class="seg" id="segMargen"><button data-m="margen" data-v="poco">Poco</button><button data-m="margen" data-v="normal">Normal</button><button data-m="margen" data-v="mucho">Mucho</button></span></div>
       </div>
@@ -514,6 +528,16 @@ table.rel tr.bad td{color:#b00400}
     <button class="btn" id="pvPrint" disabled>Imprimir</button><button class="btn" id="pvClose">Cerrar</button></div>
   <div class="pvhold" id="pvHold"><div class="pvsc" id="pvSc"></div></div>
 </div>
+<dialog id="dlgOff" aria-labelledby="offTit">
+  <h3 id="offTit">Mapa sin cobertura</h3>
+  <p class="hint">Guarda en este aparato el mapa de una zona, del zoom 13 al 18: ortofoto PNOA, mapa topográfico y cartografía del IGN, y recintos SIGPAC. Así se ve sin conexión. Descárguelo con cobertura y abra el visor antes de perderla. Las parcelas de la base ya se guardan solas.</p>
+  <p class="hint">El parcelario de Catastro no se guarda: sus condiciones de uso prohíben descargarlo con peticiones sucesivas.</p>
+  <div class="btns"><button class="btn pri" id="offVista">Descargar la vista actual</button><button class="btn" id="offParc">Descargar las parcelas de la base</button></div>
+  <div id="offProg"></div>
+  <h4>Zonas guardadas en este aparato</h4>
+  <ul id="offLista"></ul>
+  <div class="btns" style="justify-content:flex-end"><button class="btn" id="offCerrar">Cerrar</button></div>
+</dialog>
 <div id="toasts" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"
@@ -642,7 +666,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (21)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (22)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1235,6 +1259,37 @@ function pintarTotales() {
 
 /* ───────────── Mapa ───────────── */
 const HAY_MAPA = typeof window.L !== 'undefined';
+/* Mapa sin cobertura (JJ, 10/12/2026): teselas del IGN y de los recintos SIGPAC de una zona, guardadas en IndexedDB («bts-offline»:
+   «teselas», clave = dirección de la tesela; «zonas», con sus direcciones). Si hay alguna zona, cada tesela se busca antes en el aparato.
+   Catastro no: sus condiciones prohíben descargar cartografía con peticiones sucesivas. */
+const OFF = { db: null, n: 0 };
+try { OFF.n = +localStorage.getItem('bts.off.v1') || 0; } catch (e) { }
+function dbOff() {
+  if (!OFF.db) OFF.db = new Promise((ok, ko) => { const q = indexedDB.open('bts-offline', 1);
+    q.onupgradeneeded = () => { q.result.createObjectStore('teselas'); q.result.createObjectStore('zonas', { keyPath: 'id' }); };
+    q.onsuccess = () => ok(q.result); q.onerror = () => ko(q.error); });
+  return OFF.db;
+}
+const idb = (st, modo, fn) => dbOff().then(db => new Promise((ok, ko) => {
+  const tx = db.transaction(st, modo); let r; const q = fn(tx.objectStore(st)); if (q) q.onsuccess = () => { r = q.result; };
+  tx.oncomplete = () => ok(r); tx.onerror = tx.onabort = () => ko(tx.error || new Error('No se ha podido usar el almacenamiento del aparato.'));
+}));
+if (HAY_MAPA) {
+  const crearTesela = L.TileLayer.prototype.createTile;
+  L.TileLayer.include({ createTile(coords, done) {
+    if (!OFF.n || this.options.sinOffline) return crearTesela.call(this, coords, done);
+    const tile = document.createElement('img');
+    L.DomEvent.on(tile, 'load', L.Util.bind(this._tileOnLoad, this, done, tile));
+    L.DomEvent.on(tile, 'error', L.Util.bind(this._tileOnError, this, done, tile));
+    tile.alt = ''; tile.setAttribute('role', 'presentation');
+    const url = this.getTileUrl(coords);
+    idb('teselas', 'readonly', s => s.get(url)).then(bl => {
+      if (!bl) { tile.src = url; return; }
+      const u = URL.createObjectURL(bl); tile.dataset.off = '1'; tile.addEventListener('load', () => URL.revokeObjectURL(u), { once: true }); tile.src = u;
+    }, () => { tile.src = url; });
+    return tile;
+  } });
+}
 if (!HAY_MAPA) fatal('No se ha podido cargar la librería del mapa (Leaflet) desde Internet (cdnjs.cloudflare.com). La lista y los totales funcionan, pero no el mapa ni la impresión. Compruebe la conexión y recargue (F5).');
 const capaPNOA = o => L.tileLayer('https://www.ign.es/wmts/pnoa-ma?service=WMTS&request=GetTile&version=1.0.0&format=image/jpeg&layer=OI.OrthoimageCoverage&style=default&tilematrixset=GoogleMapsCompatible&tilematrix={z}&tilerow={y}&tilecol={x}',
   Object.assign({ maxZoom: 20, maxNativeZoom: 20, attribution: 'Ortofoto PNOA © IGN' }, o));
@@ -1253,7 +1308,7 @@ const FONDOS = {
 };
 const capaFondo = k => { const c = FONDOS[k].capas(); return c.length === 1 ? c[0] : L.layerGroup(c); };
 const capaCat = () => L.tileLayer.wms('https://ovc.catastro.meh.es/Cartografia/WMS/ServidorWMS.aspx',
-  { layers: 'Catastro', format: 'image/png', transparent: true, version: '1.1.1', maxZoom: 20, attribution: 'Parcelario © D. G. del Catastro', opacity: 0.9 });
+  { layers: 'Catastro', format: 'image/png', transparent: true, version: '1.1.1', maxZoom: 20, sinOffline: true, attribution: 'Parcelario © D. G. del Catastro', opacity: 0.9 });
 // Recintos del SIGPAC (WMS público del FEGA, con CORS). Por debajo del zoom 13 serían demasiadas líneas.
 const capaSig = () => L.tileLayer.wms('https://sigpac-hubcloud.es/wms',
   { layers: 'AU.Sigpac:recinto', format: 'image/png', transparent: true, version: '1.3.0', minZoom: 13, maxZoom: 20, attribution: 'Recintos © SIGPAC (FEGA)', opacity: 0.9 });
@@ -1599,6 +1654,86 @@ function aplicarCapa() {
   if (!map) return;
   for (const [l, k] of [[sigpacR, 'sigpac'], [catastro, 'cat']]) { if (k === c) { if (!map.hasLayer(l)) l.addTo(map); } else if (map.hasLayer(l)) map.removeLayer(l); }
 }
+// Direcciones de las teselas de una zona, del zoom 13 al 18, de todas las capas que se pueden guardar (las mismas que pide el mapa)
+const Z_OFF = [13, 18];
+function urlsZona(bb) {
+  const urls = new Set();
+  for (const c of [capaPNOA(), capaMTN(), capaIGN(), capaSig()]) {
+    c._map = map;
+    if (c instanceof L.TileLayer.WMS) { c._crs = c.options.crs || map.options.crs; c._wmsVersion = parseFloat(c.wmsParams.version); c.wmsParams[c._wmsVersion >= 1.3 ? 'crs' : 'srs'] = c._crs.code; }
+    const ts = c.getTileSize();
+    for (let z = Z_OFF[0]; z <= Z_OFF[1]; z++) {
+      if (z < (c.options.minZoom || 0) || z > c.options.maxZoom) continue;
+      const a = map.project(bb.getNorthWest(), z).unscaleBy(ts).floor(), d = map.project(bb.getSouthEast(), z).unscaleBy(ts).floor();
+      c._tileZoom = z; c._globalTileRange = c._pxBoundsToTileRange(map.getPixelWorldBounds(z));
+      for (let x = a.x; x <= d.x; x++) for (let yy = a.y; yy <= d.y; yy++) { const co = L.point(x, yy); co.z = z; urls.add(c.getTileUrl(co)); }
+    }
+  }
+  return [...urls];
+}
+const mb = n => num(n / 1048576, 1) + ' MB';
+let descargando = null;
+async function descargarZona(bb, nombre) {
+  if (!map || descargando) return;
+  if (!bb || !bb.isValid()) { toast('No hay ninguna zona que guardar: la base no tiene parcelas con datos.', 'warn'); return; }
+  const urls = urlsZona(bb);
+  if (urls.length > 8000) { toast(`La zona es demasiado grande para guardarla (${urls.length.toLocaleString('es-ES')} imágenes). Acérquese más o elija una zona menor.`, 'warn', 10000); return; }
+  if (!confirm(`Se van a guardar en este aparato ${urls.length.toLocaleString('es-ES')} imágenes del mapa (unos ${Math.max(1, Math.round(urls.length * 0.03))} MB), del zoom ${Z_OFF[0]} al ${Z_OFF[1]}. Conviene hacerlo con wifi. ¿Seguir?`)) return;
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
+  const prog = $('#offProg'), z = { id: uid(), nombre, fecha: Date.now(), b: [bb.getSouth(), bb.getWest(), bb.getNorth(), bb.getEast()], urls, bytes: 0, fallos: 0 };
+  descargando = { parar: false }; let hechas = 0;
+  prog.innerHTML = '<div class="txt"></div><div class="barra"><i></i></div><button class="btn" id="offParar" type="button">Parar</button>';
+  $('#offParar').onclick = () => { descargando.parar = true; };
+  const act = () => { prog.querySelector('.txt').textContent = `Guardando «${nombre}»: ${hechas} de ${urls.length} imágenes (${mb(z.bytes)})${z.fallos ? `, ${z.fallos} sin poder descargar` : ''}…`; prog.querySelector('.barra i').style.width = (hechas / urls.length * 100).toFixed(1) + '%'; };
+  act(); $('#offVista').disabled = $('#offParc').disabled = true;
+  const lim = limitador(4);
+  try {
+    await Promise.all(urls.map(u => lim(async () => {
+      if (descargando.parar) return;
+      try {
+        let bl = await idb('teselas', 'readonly', s => s.get(u));
+        if (!bl) { const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status); bl = await r.blob(); await idb('teselas', 'readwrite', s => s.put(bl, u)); }
+        z.bytes += bl.size;
+      } catch (e) { z.fallos++; }
+      hechas++; act();
+    })));
+    if (descargando.parar) z.urls = urls.slice(0, hechas);
+    await idb('zonas', 'readwrite', s => s.put(z));
+    OFF.n = (await idb('zonas', 'readonly', s => s.count())) || 0; try { localStorage.setItem('bts.off.v1', OFF.n); } catch (e) { }
+    prog.textContent = `${descargando.parar ? 'Parado. ' : ''}Guardada «${nombre}»: ${hechas - z.fallos} imágenes, ${mb(z.bytes)}.${z.fallos ? ` ${z.fallos} no se han podido descargar; puede repetirlo más tarde (lo ya guardado no se vuelve a bajar).` : ''}`;
+  } catch (e) { prog.textContent = 'No se ha podido guardar la zona: ' + (e && e.message || e) + '. Puede que el aparato no tenga espacio.'; }
+  finally { descargando = null; $('#offVista').disabled = $('#offParc').disabled = false; pintarZonas(); }
+}
+async function pintarZonas() {
+  const ul = $('#offLista');
+  try {
+    const zs = ((await idb('zonas', 'readonly', s => s.getAll())) || []).sort((a, c) => c.fecha - a.fecha);
+    ul.innerHTML = zs.length ? zs.map(z => `<li data-id="${z.id}"><span><b>${esc(z.nombre)}</b><br>${fechaHora(z.fecha)} · ${(z.urls.length - z.fallos).toLocaleString('es-ES')} imágenes · ${mb(z.bytes)}</span><button data-a="ver" type="button">Ver</button><button data-a="del" class="del" type="button">Borrar</button></li>`).join('')
+      : '<li><span class="hint">Ninguna.</span></li>';
+  } catch (e) { ul.innerHTML = '<li><span class="hint">El almacenamiento del aparato no está disponible en este navegador.</span></li>'; }
+}
+async function borrarZona(id) {
+  const zs = (await idb('zonas', 'readonly', s => s.getAll())) || [], z = zs.find(q => q.id === id); if (!z) return;
+  const otras = new Set(zs.filter(q => q.id !== id).flatMap(q => q.urls));
+  await idb('teselas', 'readwrite', s => { for (const u of z.urls) if (!otras.has(u)) s.delete(u); });
+  await idb('zonas', 'readwrite', s => s.delete(id));
+  OFF.n = zs.length - 1; try { localStorage.setItem('bts.off.v1', OFF.n); } catch (e) { }
+}
+function abrirOffline() {
+  if (!HAY_MAPA) { toast('Sin la librería del mapa no se puede guardar el mapa. Compruebe la conexión y recargue la página.', 'err'); return; }
+  pintarZonas(); if (!descargando) $('#offProg').textContent = '';
+  const d = $('#dlgOff'); if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+}
+$('#offCerrar').onclick = () => { const d = $('#dlgOff'); if (d.close) d.close(); else d.removeAttribute('open'); };
+$('#offVista').onclick = () => descargarZona(map.getBounds(), 'Vista del mapa');
+$('#offParc').onclick = () => { const bb = limites(true); descargarZona(bb.isValid() ? margenBB(bb) : null, `Parcelas de «${base().nombre}»`); };
+$('#offLista').addEventListener('click', async e => {
+  const bt = e.target.closest('button[data-a]'); if (!bt) return;
+  const id = bt.closest('li').dataset.id, z = ((await idb('zonas', 'readonly', s => s.getAll())) || []).find(q => q.id === id); if (!z) return;
+  if (bt.dataset.a === 'ver') { $('#offCerrar').click(); map.fitBounds([[z.b[0], z.b[1]], [z.b[2], z.b[3]]]); return; }
+  if (!confirm(`¿Borrar del aparato la zona «${z.nombre}» (${mb(z.bytes)})? Se podrá volver a descargar.`)) return;
+  await borrarZona(id); pintarZonas(); toast('Zona borrada del aparato.');
+});
 function limites(incluirPuntos) {
   const bb = L.latLngBounds([]);
   for (const it of base().items) { const d = datos(it); if (d && d.st === 'ok') for (const r of d.rec) bb.extend(L.geoJSON(r.g).getBounds()); }
@@ -1850,6 +1985,7 @@ $('#menuBase').addEventListener('click', e => {
   }
   if (m === 'spConectar') conectarApp();
   if (m === 'margen') { S.ajustes.margen = bt.dataset.v; guardar(); rotuloMargen(); encuadrar(); toast(`Margen del encuadre: ${bt.textContent.toLowerCase()}. Vale para «Encuadrar todo» y para el plano impreso.`); }
+  if (m === 'offline') abrirOffline();
   if (m === 'etqPP') { S.ajustes.etqPP = S.ajustes.etqPP === false; guardar(); rotuloEtqPP(); pintarMapa(); toast(S.ajustes.etqPP ? 'Bajo cada número se ve polígono:parcela (y :recinto), también en el plano impreso.' : 'Ya no se ve polígono:parcela bajo los números.'); }
 });
 document.addEventListener('click', e => { const mb = $('#menuBase'); if (mb.open && !mb.contains(e.target)) mb.open = false; });
@@ -2268,7 +2404,7 @@ base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 window.__bts = { get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
-  empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, alternarQuitada, listaPoligonos, listaParcelas };
+  empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, alternarQuitada, listaPoligonos, listaParcelas, idb, OFF, urlsZona };
 rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas
 })();

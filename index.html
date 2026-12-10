@@ -295,6 +295,10 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .pp .b{display:flex;flex-direction:column;gap:5px}
 .pp .b.g2{display:grid;grid-template-columns:1fr 1fr;margin-top:5px}
 .pp .b.g2 button{text-align:center;padding:7px 4px}
+/* Panel de capas con X para cerrar (JJ, 10/12/2026) */
+.capas-cab{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.capas-x{border:0;background:none;width:38px;height:38px;margin:-8px -8px -6px 0;padding:0;font:400 28px/1 Tahoma,Verdana,sans-serif;color:var(--mut);border-radius:6px;cursor:pointer}
+.capas-x:hover{background:#eef1f3;color:var(--ink)}
 .capas-tit{font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.03em;margin:2px 0 3px}
 .pp .b button{border:1px solid #b9c1c8;background:#fff;border-radius:6px;padding:8px 10px;text-align:left;font-weight:600;font-size:13.5px}
 .pp .b button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -724,7 +728,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (47)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (48)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1610,6 +1614,13 @@ const idb = (st, modo, fn) => dbOff().then(db => new Promise((ok, ko) => {
   const tx = db.transaction(st, modo); let r; const q = fn(tx.objectStore(st)); if (q) q.onsuccess = () => { r = q.result; };
   tx.oncomplete = () => ok(r); tx.onerror = tx.onabort = () => ko(tx.error || new Error('No se ha podido usar el almacenamiento del aparato.'));
 }));
+/* Sin juntas entre teselas (JJ, 10/12/2026: «las cuadrículas… no son necesarias»): con el zoom libre (mapa) y de 0,1 en 0,1 (plano)
+   las teselas se escalan y entre dos vecinas quedaba una raya de menos de un píxel por la que se veía el fondo gris. Cada tesela
+   mide 1 píxel más y tapa esa raya (comprobado: 0 píxeles del fondo a la vista con zoom 16,37). */
+if (HAY_MAPA) {
+  const iniTesela = L.GridLayer.prototype._initTile;
+  L.GridLayer.include({ _initTile(tile) { iniTesela.call(this, tile); const s = this.getTileSize(); tile.style.width = s.x + 1 + 'px'; tile.style.height = s.y + 1 + 'px'; } });
+}
 if (HAY_MAPA) {
   const crearTesela = L.TileLayer.prototype.createTile;
   L.TileLayer.include({ createTile(coords, done) {
@@ -2049,7 +2060,10 @@ if (HAY_MAPA) {
   map.on('popupopen', () => { ctlCapas.collapse(); map.getContainer().classList.add('con-tarjeta'); });
   map.on('popupclose', () => setTimeout(() => { if (!map._popup || !map.hasLayer(map._popup)) map.getContainer().classList.remove('con-tarjeta'); }, 0));
   { const sep = ctlCapas.getContainer().querySelector('.leaflet-control-layers-separator'); if (sep) sep.insertAdjacentHTML('afterend', '<div class="capas-tit">Parcelario (uno a la vez)</div>'); }
-  { const f = ctlCapas.getContainer().querySelector('.leaflet-control-layers-base'); if (f) f.insertAdjacentHTML('beforebegin', '<div class="capas-tit">Fondo</div>'); }
+  { const f = ctlCapas.getContainer().querySelector('.leaflet-control-layers-base'); if (f) f.insertAdjacentHTML('beforebegin', '<div class="capas-cab"><div class="capas-tit">Fondo</div><button type="button" class="capas-x" title="Cerrar" aria-label="Cerrar las capas">×</button></div>'); }
+  // El panel de capas se cierra con su X y en cuanto se mueve o se acerca el mapa (JJ, 10/12/2026)
+  { const x = ctlCapas.getContainer().querySelector('.capas-x'); if (x) x.addEventListener('click', e => { L.DomEvent.stop(e); ctlCapas.collapse(); }); }
+  map.on('dragstart zoomstart', () => ctlCapas.collapse());
   // Al marcar un parcelario se desmarca el otro antes de que Leaflet lea las casillas (si no, volvería a poner el otro)
   ctlCapas.getContainer().addEventListener('click', e => {
     const t = e.target; if (!t.matches || !t.matches('.leaflet-control-layers-overlays input') || !t.checked) return;

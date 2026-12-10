@@ -187,7 +187,28 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .afinar .bb button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .lblr span{position:absolute;transform:translate(-50%,15px);font:700 11.5px/1 "Segoe UI",Arial,sans-serif;color:#fff;white-space:nowrap;
   text-shadow:0 0 3px #000,0 0 2px #000,0 0 1px #000;pointer-events:none}
-.pmk .sym{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;font-size:12px}
+/* Puntos como bocadillo de cómic (JJ, 10/12/2026): el pico señala el punto exacto; encima, o a un lado (d-e, d-w, d-s) si tapa algo */
+.bub.puerta,.bubl.puerta{--c:var(--puerta)}
+.bub.manejo,.bubl.manejo{--c:var(--manejo)}
+.bub.otro,.bubl.otro{--c:var(--otro)}
+.pmk{width:0;height:0}
+.pmk .bub{position:absolute;padding:2px 7px;border-radius:8px;background:var(--c);color:#fff;font:700 12.5px/16px "Segoe UI",Arial,sans-serif;white-space:nowrap;
+  border:2px solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.45),0 2px 5px rgba(0,0,0,.3);cursor:pointer;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pmk .bub::before,.pmk .bub::after{content:"";position:absolute;width:0;height:0;border:0 solid transparent}
+.pmk .bub.d-n{left:0;bottom:9px;transform:translateX(-50%)}
+.pmk .bub.d-n::before{top:100%;left:50%;margin-left:-8px;border-width:11px 8px 0;border-top-color:#fff}
+.pmk .bub.d-n::after{top:100%;left:50%;margin-left:-6px;border-width:8px 6px 0;border-top-color:var(--c)}
+.pmk .bub.d-s{left:0;top:9px;transform:translateX(-50%)}
+.pmk .bub.d-s::before{bottom:100%;left:50%;margin-left:-8px;border-width:0 8px 11px;border-bottom-color:#fff}
+.pmk .bub.d-s::after{bottom:100%;left:50%;margin-left:-6px;border-width:0 6px 8px;border-bottom-color:var(--c)}
+.pmk .bub.d-e{left:9px;top:0;transform:translateY(-50%)}
+.pmk .bub.d-e::before{right:100%;top:50%;margin-top:-8px;border-width:8px 11px 8px 0;border-right-color:#fff}
+.pmk .bub.d-e::after{right:100%;top:50%;margin-top:-6px;border-width:6px 8px 6px 0;border-right-color:var(--c)}
+.pmk .bub.d-w{right:9px;top:0;transform:translateY(-50%)}
+.pmk .bub.d-w::before{left:100%;top:50%;margin-top:-8px;border-width:8px 0 8px 11px;border-left-color:#fff}
+.pmk .bub.d-w::after{left:100%;top:50%;margin-top:-6px;border-width:6px 0 6px 8px;border-left-color:var(--c)}
+.leg .bubl{display:inline-block;padding:0 1.6mm;border-radius:1.6mm;background:var(--c);color:#fff;font-weight:700;font-size:7.5pt;line-height:1.5;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
 .leaflet-container{font:13px/1.4 "Segoe UI",system-ui,Arial,sans-serif}
 .ctl{background:#fff;border-radius:6px;box-shadow:0 1px 5px rgba(0,0,0,.35)}
 .ctl button{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;background:#fff;border-radius:6px;padding:0}
@@ -590,7 +611,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '10/12/2026 (18)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '10/12/2026 (19)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1155,7 +1176,7 @@ if (HAY_MAPA) {
   map.on('zoomend', () => { if (S.ajustes.capa === 'sigpac' && map.getZoom() < 13 && !avisoZoomSig) { avisoZoomSig = true; toast('Los recintos SIGPAC se dibujan al acercarse (zoom 13 o más).', 'warn', 6000); } });
   L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
   grpParc = L.featureGroup().addTo(map); grpPts = L.featureGroup().addTo(map); grpRec = L.featureGroup();
-  map.on('zoomend', verEtiquetasRec); map.on('zoomend', tamEtiquetas); tamEtiquetas();
+  map.on('zoomend', verEtiquetasRec); map.on('zoomend', tamEtiquetas); map.on('zoomend', () => colocarBocadillos(map)); tamEtiquetas();
   map.on('baselayerchange', e => { S.ajustes.fondo = Object.keys(FONDOS).find(k => fondos[k] === e.layer) || 'pnoa'; $('#selFondo').value = S.ajustes.fondo; guardar(); });
   map.on('click', clicMapa);
   // Control de ubicación
@@ -1386,7 +1407,35 @@ function puntoEtiqueta(rec) {
 const etqPP = it => `${it.pol}:${it.par}${it.rec ? ':' + it.rec : ''}`;
 const iconoNum = it => L.divIcon({ className: 'lbl' + (it.rec ? ' mor' : ''), html: `<span>${it.ord}</span>${S.ajustes.etqPP !== false ? `<i>${etqPP(it)}</i>` : ''}`, iconSize: [0, 0] });
 function tamEtiquetas() { if (!map) return; const z = map.getZoom(), c = map.getContainer(); c.classList.toggle('etq-m', z >= 14 && z < 16); c.classList.toggle('etq-s', z < 14); }
-const iconoPunto = (tipo, ref) => L.divIcon({ className: 'pmk', html: `<span class="sym ${tipo}">${esc(ref)}</span>`, iconSize: [0, 0] });
+const iconoPunto = (tipo, ref) => L.divIcon({ className: 'pmk', html: `<span class="bub ${tipo} d-n">${esc(ref)}</span>`, iconSize: [0, 0] });
+/* Coloca cada bocadillo encima de su punto o, si así tapa un número de parcela, otro bocadillo u otro punto, al lado (derecha, izquierda, abajo) */
+const DIRS_BUB = ['n', 'e', 'w', 's'];
+function cajaBub(p, d, w, h) {
+  const g = 9;
+  return d === 'n' ? [p.x - w / 2, p.y - g - h, p.x + w / 2, p.y - g] : d === 's' ? [p.x - w / 2, p.y + g, p.x + w / 2, p.y + g + h]
+    : d === 'e' ? [p.x + g, p.y - h / 2, p.x + g + w, p.y + h / 2] : [p.x - g - w, p.y - h / 2, p.x - g, p.y + h / 2];
+}
+const solape = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+function colocarBocadillos(m) {
+  if (!m) return;
+  const cont = m.getContainer(); if (!cont.offsetWidth) return;
+  const rc = cont.getBoundingClientRect(), k = rc.width / cont.offsetWidth || 1;
+  const obst = [], pts = [];
+  m.eachLayer(l => {
+    if (!(l instanceof L.Marker) || !l.getElement()) return;
+    const cn = (l.options.icon && l.options.icon.options.className) || '', el = l.getElement();
+    if (/\bpmk\b/.test(cn)) { const p = m.latLngToContainerPoint(l.getLatLng()); pts.push([el.querySelector('.bub'), p]); obst.push([p.x - 5, p.y - 5, p.x + 5, p.y + 5]); }
+    else if (/\blbl\b/.test(cn)) for (const c of el.querySelectorAll('span,i')) { const r = c.getBoundingClientRect(); if (r.width) obst.push([(r.left - rc.left) / k, (r.top - rc.top) / k, (r.right - rc.left) / k, (r.bottom - rc.top) / k]); }
+  });
+  for (const [b, p] of pts) {
+    if (!b) continue;
+    const w = b.offsetWidth, h = b.offsetHeight;
+    let mejor = null;
+    DIRS_BUB.forEach((d, i) => { const c = cajaBub(p, d, w, h), s = obst.reduce((t, o) => t + solape(c, o), 0) * 100 + i; if (!mejor || s < mejor.s) mejor = { d, c, s }; });
+    for (const d of DIRS_BUB) b.classList.toggle('d-' + d, d === mejor.d);
+    obst.push(mejor.c);
+  }
+}
 function textoRecinto(it, r) {
   return `<div class="tt"><b>Nº ${it.ord}</b> · Pol. ${it.pol} Parc. ${it.par} · <b>Rec. ${r.r}</b><br>${esc(r.uso)} · <b>${ha(r.sup)} ha</b>${r.calc ? ' *' : ''}</div>`;
 }
@@ -1421,6 +1470,7 @@ function pintarMapa() {
     m.on('click', ev => { L.DomEvent.stop(ev); if (trasPulsacionLarga()) return; abrirPopup(L.latLng(p.lat, p.lon), { punto: p, ref }); });
     grpPts.addLayer(m);
   }
+  colocarBocadillos(map);
 }
 // Números de recinto: solo en modo «recintos» y con zoom suficiente para que no se amontonen
 function verEtiquetasRec() {
@@ -1955,7 +2005,7 @@ function htmlPaginas(b, t, puntos) {
     <table class="rel"><thead><tr><th>Ref.</th><th>Tipo</th><th>Descripción</th><th class="n">UTM X</th><th class="n">UTM Y</th><th class="n">Huso</th><th class="n">Latitud</th><th class="n">Longitud</th></tr></thead><tbody>
     ${puntos.map(([p, ref]) => { const u = utmDe(p.lat, p.lon); return `<tr><td>${esc(ref)}</td><td>${esc(TIPOS[p.tipo])}</td><td>${esc(p.desc)}</td><td class="n">${Math.round(u.x)}</td><td class="n">${Math.round(u.y)}</td><td class="n">${u.h}</td><td class="n">${num(p.lat, 6)}</td><td class="n">${num(p.lon, 6)}</td></tr>`; }).join('')}
     </tbody></table><p class="nota">Coordenadas UTM en el sistema ETRS89. ${puntos.some(([p]) => p.prec) ? 'Puntos tomados con GPS con la precisión indicada al guardarlos.' : ''}</p>` : '';
-  const leyPts = puntos.length ? [...new Set(puntos.map(([p]) => p.tipo))].map(tp => `<span><span class="sym ${tp}">${LETRA[tp]}</span>${esc(TIPOS[tp])}</span>`).join('') : '';
+  const leyPts = puntos.map(([p, ref]) => `<span><span class="bubl ${p.tipo}">${esc(ref)}</span>${esc(p.desc || TIPOS[p.tipo])}</span>`).join('');
   const titulo = esc(b.titulo || b.nombre), dat = datosTxt(b) ? `<p class="dat">${esc(datosTxt(b))}</p>` : '';
   return `<section class="pg pg-map${orientPlano(b, puntos) === 'v' ? ' vert' : ''}">
     <div class="ph"><div><h1>${titulo}</h1>${dat}<p>Base territorial · Plano de parcelas SIGPAC · ${esc(munis.join(', ') || '—')}</p></div><div class="dt">Fecha: ${hoy()}<br>Hoja 1</div></div>
@@ -2014,6 +2064,7 @@ async function imprimir() {
   if (bb.isValid()) pmap.fitBounds(margenBB(bb), { padding: [24, 24], maxZoom: 19 }); else pmap.setView([39.2, -6.15], 8);
   if (bb.isValid() && bb.getNorthEast().equals(bb.getSouthWest())) pmap.setView(bb.getCenter(), 17);
   L.control.scale({ imperial: false, position: 'bottomleft', maxWidth: 220 }).addTo(pmap);
+  colocarBocadillos(pmap);
   $('#pEscala').textContent = `Escala aproximada 1:${escalaAprox(pmap).toLocaleString('es-ES')} (impreso al 100 %)`;
   const capas = FONDOS[S.ajustes.fondo].capas();
   if (S.ajustes.capa === 'cat') capas.push(capaCat());
@@ -2096,7 +2147,7 @@ base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 window.__bts = { get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
-  empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano };
+  empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos };
 rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas
 })();

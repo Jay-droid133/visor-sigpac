@@ -343,6 +343,19 @@ body.candado #lista .fila input{background:transparent;border-color:transparent;
 .tt b{color:var(--red)}
 
 /* Avisos */
+/* Aviso propio: la base no coincide con la de SharePoint (JJ, 11/12/2026) */
+.dlg-fondo{position:fixed;inset:0;z-index:5100;background:rgba(20,26,31,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.dlg{background:#fff;border-radius:12px;max-width:460px;width:100%;padding:18px;box-shadow:0 8px 30px rgba(0,0,0,.35);max-height:calc(100% - 32px);overflow:auto;color:var(--ink)}
+.dlg h3{margin:0 0 4px;font-size:18px;line-height:1.3}
+.dlg-nom{margin:0 0 12px;color:var(--mut);font-size:13px}
+.dlg-op{display:block;width:100%;text-align:left;border:2px solid var(--line);border-radius:10px;background:#fff;padding:12px 14px;margin:0 0 10px;cursor:pointer;font:inherit;color:var(--ink);position:relative}
+.dlg-op b{display:block;font-size:15px;margin:0 90px 3px 0;color:var(--acc)}
+.dlg-op span{display:block;font-size:13px;line-height:1.4}
+.dlg-op .dlg-av{color:var(--warn);font-weight:600}
+.dlg-op:hover,.dlg-op:focus-visible{border-color:var(--acc);outline:none}
+.dlg-op.rec{border-color:var(--acc);background:#eef6f9}
+.dlg-op .dlg-rec{position:absolute;top:11px;right:12px;background:var(--acc);color:#fff;border-radius:10px;padding:1px 8px;font-size:11px;font-weight:700}
+.dlg-pie{margin:4px 0 0;font-size:12px;color:var(--mut)}
 #toasts{position:fixed;right:64px;bottom:14px;z-index:5000;display:flex;flex-direction:column;gap:8px;max-width:min(420px,calc(100vw - 78px))}
 .toast{background:var(--ink);color:#fff;padding:10px 14px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.3);font-size:14px;display:flex;gap:10px;align-items:flex-start}
 .toast.err{background:#9b0400}
@@ -799,7 +812,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '11/12/2026 (61)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '11/12/2026 (62)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -2412,6 +2425,7 @@ if (HAY_MAPA) {
   prepararGiro();
   ordenBotones();
   prepararDeslizarBotones();
+  for (const ev of ['pointerdown', 'wheel', 'keydown']) map.getContainer().addEventListener(ev, () => { TOQUE_MAPA = Date.now(); }, true);
   map.getContainer().insertAdjacentHTML('beforeend', '<div id="resumenMapa" aria-live="polite"></div>'); map.on('resize', colocarResumen);
 }
 // Botones del mapa (JJ, 10/12/2026): + y − abajo a la derecha; arriba a la izquierda, pantalla completa, encuadrar, mi ubicación, brújula y elegir / quitar parcelas
@@ -2843,6 +2857,20 @@ function limites(incluirPuntos) {
   return bb;
 }
 function encuadrar() { if (!map) return; const bb = limites(true); if (bb.isValid()) map.fitBounds(margenBB(bb), { padding: [20, 20], maxZoom: 18 }); }
+/* Base que este navegador no conocía (de SharePoint o de un archivo .json): se encuadra en cuanto llegan sus parcelas
+   (JJ, 11/12/2026). Mientras, a los 0,3 s, se encuadra en lo que ya haya (los puntos). Si entretanto se toca el mapa o se
+   cambia de base, no se mueve. Como mucho espera 2 minutos. */
+let TOQUE_MAPA = 0; // cuándo se tocó el mapa por última vez (dedo, ratón, rueda o teclado); lo apunta el mapa al crearse
+function encuadrarAlLlegar(id) {
+  const t0 = Date.now(); let primero = true;
+  const mirar = () => {
+    const b = S.bases[id];
+    if (TOQUE_MAPA >= t0 || S.cur !== id || !b || Date.now() - t0 > 120000) return;
+    if (!map || b.items.some(it => { const d = datos(it); return !d || d.st === 'cargando'; })) { if (map && primero) encuadrar(); primero = false; setTimeout(mirar, 300); return; }
+    encuadrar();
+  };
+  setTimeout(mirar, 300);
+}
 function verParcela(it) {
   const d = datos(it);
   if (!map || !d || d.st !== 'ok') { toast('Esta parcela no tiene geometría que mostrar.', 'warn'); return; }
@@ -3177,11 +3205,12 @@ function pintarBases() {
 }
 $('#btSinGrabar').onclick = () => guardarEnSP(base());
 $('#selBase').onchange = e => { S.cur = e.target.value; guardar(); cambiarBase(); };
-function cambiarBase() {
+function cambiarBase(nueva) {
   if (map) map.closePopup();
   histDe(base());
   pintarBases(); pintarTitulo(); pintarDatos(); pintar();
-  base().items.forEach(it => cargarParcela(it)); setTimeout(encuadrar, 300);
+  base().items.forEach(it => cargarParcela(it));
+  if (nueva) encuadrarAlLlegar(S.cur); else setTimeout(encuadrar, 300); // nueva para este navegador: espera a sus parcelas
 }
 $('#menuBase').addEventListener('click', e => {
   const bt = e.target.closest('button[data-m]'); if (!bt) return; $('#menuBase').open = false;
@@ -3227,7 +3256,7 @@ $('#fileImp').onchange = async e => {
     nb.puntos = (Array.isArray(src.puntos) ? src.puntos : []).filter(p => p && isFinite(p.lat) && isFinite(p.lon))
       .map(p => ({ id: uid(), tipo: TIPOS[p.tipo] ? p.tipo : 'otro', desc: String(p.desc || ''), lat: +p.lat, lon: +p.lon, prec: p.prec == null ? null : +p.prec, origen: ['gps', 'mapa', 'utm'].includes(p.origen) ? p.origen : 'mapa', fecha: +p.fecha || Date.now() }));
     if (+src.fij) nb.fij = +src.fij; else if (nb.items.some(x => x.est)) nb.fij = Date.now();
-    S.bases[nb.id] = nb; S.cur = nb.id; guardar(); cambiarBase();
+    S.bases[nb.id] = nb; S.cur = nb.id; guardar(); cambiarBase(true);
     toast(`Abierta «${nb.nombre}»: ${nb.items.length} parcelas y ${nb.puntos.length} puntos.`);
   } catch (err) { toast('No se ha podido abrir el archivo: ' + err.message + '.', 'err'); }
 };
@@ -3338,19 +3367,52 @@ async function guardarEnSP(b) {
     toast(`Abriendo Power Apps para guardar «${b.nombre}»…` + (copiada ? ' Si la app no dice «Guardada», pulse en ella «Pegar del visor», pegue y «Guardar».' : ''), '', 15000);
   } catch (e) { toast('No se ha podido preparar el envío: ' + e.message, 'err'); }
 }
-// Base que llega de SharePoint: si ya está, gana la más reciente (preguntando si la de aquí es más nueva)
-function recibirBase(nb) {
-  const fh = t => new Date(t).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' });
+/* Base que llega de SharePoint. Nueva para este navegador: se abre y se encuadra. Si ya está:
+   · misma fecha: al día;
+   · la de SharePoint es más nueva y aquí no hay cambios sin grabar: se actualiza sin preguntar;
+   · la de aquí es más nueva, o aquí hay cambios sin grabar (sp ≠ modificada): se pregunta con el aviso propio (JJ, 11/12/2026).
+     Antes, con cambios sin grabar y una versión más nueva de otro aparato, se cargaba sin preguntar y se perdían. */
+async function recibirBase(nb) {
   const ya = S.bases[nb.id];
   if (ya && (ya.modificada || 0) === nb.modificada) { ya.sp = ya.modificada; S.cur = ya.id; guardar(); cambiarBase(); toast(`«${ya.nombre}» ya estaba al día.`); return 'igual'; }
-  if (ya && (ya.modificada || 0) > nb.modificada &&
-      !confirm(`La base «${ya.nombre}» de este aparato es más reciente (${fh(ya.modificada)}) que la de SharePoint (${fh(nb.modificada)}).\n\n¿Sustituirla por la de SharePoint? Se perderán los cambios hechos aquí.`)) {
-    S.cur = ya.id; guardar(); cambiarBase(); toast(`Se conserva la versión de este aparato. Para subirla, use «Guardar en SharePoint».`, 'warn', 9000); return 'conservada';
+  if (ya && ((ya.modificada || 0) > nb.modificada || ya.sp !== ya.modificada) && await preguntarSP(ya, nb) !== 'cargar') {
+    S.cur = ya.id; guardar(); cambiarBase(); toast(`Se mantiene la base de este aparato; SharePoint no cambia. Para subirla, use «Guardar en SharePoint».`, 'warn', 9000); return 'conservada';
   }
   nb.sp = nb.modificada; S.bases[nb.id] = nb; HUELLAS[nb.id] = huella(nb); // con su fecha de SharePoint, no la de ahora
-  S.cur = nb.id; guardarYa(); cambiarBase();
-  toast(`${ya ? 'Actualizada' : 'Abierta'} «${nb.nombre}» desde SharePoint: ${nb.items.length} parcelas y ${nb.puntos.length} puntos.`);
+  S.cur = nb.id; guardarYa(); cambiarBase(!ya);
+  toast(`${ya ? 'Cargada' : 'Abierta'} «${nb.nombre}» desde SharePoint: ${nb.items.length} parcelas y ${nb.puntos.length} puntos.`);
   return ya ? 'actualizada' : 'nueva';
+}
+/* Aviso propio (no el confirm del navegador): mantener la de este aparato o cargar la de SharePoint.
+   Se marca la más reciente. Esc o «atrás» = mantener la de este aparato. Devuelve 'mantener' o 'cargar'. */
+function preguntarSP(ya, nb) {
+  return new Promise(res => {
+    const fh = t => t ? new Date(t).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : 'sin fecha';
+    const aquiNueva = (ya.modificada || 0) > nb.modificada, sg = ya.sp !== ya.modificada;
+    const d = document.createElement('div'); d.id = 'dlgSP'; d.className = 'dlg-fondo';
+    d.innerHTML = `<div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlgSPt">
+      <h3 id="dlgSPt">Esta base no coincide con la de SharePoint</h3>
+      <p class="dlg-nom">«${esc(ya.nombre)}»${ya.nombre !== nb.nombre ? ` · en SharePoint: «${esc(nb.nombre)}»` : ''}</p>
+      <button type="button" class="dlg-op${aquiNueva ? ' rec' : ''}" data-r="mantener">${aquiNueva ? '<span class="dlg-rec">Más reciente</span>' : ''}<b>Mantener la de este aparato</b>
+        <span>Modificada el ${fh(ya.modificada)} · ${ya.items.length} parcelas y ${ya.puntos.length} puntos${sg ? ' · con cambios sin grabar en SharePoint' : ''}.</span><span>SharePoint no cambia.</span></button>
+      <button type="button" class="dlg-op${aquiNueva ? '' : ' rec'}" data-r="cargar">${aquiNueva ? '' : '<span class="dlg-rec">Más reciente</span>'}<b>Cargar la de SharePoint</b>
+        <span>Modificada el ${fh(nb.modificada)} · ${nb.items.length} parcelas y ${nb.puntos.length} puntos.</span><span class="dlg-av">Se pierden los cambios hechos en este aparato que no estén en SharePoint.</span></button>
+      <p class="dlg-pie">Esc o «atrás»: se mantiene la de este aparato.</p></div>`;
+    document.body.appendChild(d);
+    let hecho = false;
+    const fin = (r, porAtras) => {
+      if (hecho) return; hecho = true;
+      document.removeEventListener('keydown', tecla, true); window.removeEventListener('popstate', atras); d.remove();
+      if (!porAtras) history.back(); // quita la entrada que se puso para que «atrás» cierre el aviso
+      res(r);
+    };
+    const tecla = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fin('mantener'); } };
+    const atras = () => fin('mantener', true);
+    history.pushState({ dlgSP: 1 }, ''); window.addEventListener('popstate', atras);
+    document.addEventListener('keydown', tecla, true);
+    d.querySelectorAll('[data-r]').forEach(b => b.onclick = () => fin(b.dataset.r));
+    d.querySelector('[data-r="mantener"]').focus();
+  });
 }
 async function leerHash() {
   const h = location.hash.slice(1); if (!h) return null;
@@ -3362,7 +3424,7 @@ async function leerHash() {
     else toast('El enlace para conectar con Power Apps no es válido.', 'err');
   }
   if (q.get('d')) {
-    try { r = recibirBase(await desempaquetar(q.get('d'))); }
+    try { r = await recibirBase(await desempaquetar(q.get('d'))); }
     catch (e) { toast('No se ha podido abrir la base que llega de SharePoint: ' + e.message + '.', 'err', 12000); r = 'error'; }
   }
   return r;

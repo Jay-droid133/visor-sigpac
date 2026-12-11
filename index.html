@@ -745,7 +745,21 @@ function urlMaps(lat, lon, ruta, etiqueta) {
   if (ANDROID) { const e = String(etiqueta || '').replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim(); return `geo:0,0?q=${c}` + (e ? `(${encodeURIComponent(e)})` : ''); }
   return `https://www.google.com/maps/search/?api=1&query=${c}`;
 }
+/* Al abrir un sitio en Google Maps (no con «Cómo llegar») se copia «TITULAR 037BA0001» (JJ, 11/12/2026): el titular en mayúsculas
+   y sin tildes (la Ñ se queda), un espacio y el REGA en el formato local = municipio (cifras 5–7) + «BA» + los 4 últimos dígitos.
+   Sin REGA, solo el titular. */
+const regaLocal = r => regaOk(r) ? r.slice(4, 7) + 'BA' + r.slice(-4) : '';
+const mayusSinTildes = s => String(s || '').normalize('NFD').replace(/(?<![Nn])̃|[̀-̂̄-ͯ]/g, '').normalize('NFC').toUpperCase().replace(/\s+/g, ' ').trim();
+const textoMaps = b => b ? [mayusSinTildes(b.tit), regaLocal(String(b.rega || '').trim())].filter(Boolean).join(' ') : '';
+function copiarParaMaps() {
+  const t = textoMaps(base()); if (!t) return;
+  // Sin esperar: la ventana de Maps tiene que abrirse en el mismo toque (si no, el navegador la bloquea)
+  const aMano = () => { try { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch (e) { return false; } };
+  try { navigator.clipboard.writeText(t).catch(aMano); } catch (e) { aMano(); }
+  toast('Copiado para Maps: ' + t, '', 6000);
+}
 function abrirMaps(lat, lon, ruta, etiqueta) {
+  if (!ruta) copiarParaMaps();
   const url = urlMaps(lat, lon, ruta, etiqueta);
   if (url.startsWith('geo:')) { EXT.abrir(url); return; }
   const w = window.open(url, '_blank'); // sin «noopener»: con él window.open siempre devuelve null
@@ -812,7 +826,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '11/12/2026 (64)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '11/12/2026 (65)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -2006,7 +2020,10 @@ const capaMTN = o => vigilarFondo(L.tileLayer('https://www.ign.es/wmts/mapa-rast
 const ZOOM_ORTO = 15;
 const FONDOS = {
   pnoa: { n: 'Ortofoto PNOA', capas: () => [capaPNOA()], src: 'Ortofoto PNOA' },
-  sigpac: { n: 'Como el SIGPAC: mapa de lejos, ortofoto de cerca', capas: () => [capaMTN({ maxZoom: ZOOM_ORTO - 1 }), capaPNOA({ minZoom: ZOOM_ORTO })], src: 'Ortofoto PNOA y mapa topográfico' },
+  // El corte va en ZOOM_ORTO − 0,5 y no en números enteros (JJ, 11/12/2026: con el zoom libre, entre 14 y 15 no se veía fondo):
+  // Leaflet pide las imágenes del zoom redondeado, pero quita las de la capa si el zoom real pasa de su máximo o no llega a su mínimo.
+  // Con 14 y 15, en 14,3 el mapa pedía el 14 y lo quitaba (14,3 > 14), y la ortofoto no pedía nada (redondeado, 14 < 15).
+  sigpac: { n: 'Como el SIGPAC: mapa de lejos, ortofoto de cerca', capas: () => [capaMTN({ maxZoom: ZOOM_ORTO - 0.5 }), capaPNOA({ minZoom: ZOOM_ORTO - 0.5 })], src: 'Ortofoto PNOA y mapa topográfico' },
   mtn: { n: 'Mapa topográfico IGN', capas: () => [capaMTN()], src: 'Mapa topográfico ráster' },
   ign: { n: 'Cartografía IGN', capas: () => [capaIGN()], src: 'Cartografía IGN Base' }
 };
@@ -3752,7 +3769,7 @@ if (esMovil()) abrirPanel(!base().items.length);
 // Abrir sin cobertura (JJ, 10/12/2026): en https (GitHub Pages), sw.js guarda la página y Leaflet en el aparato.
 // Abierta como archivo (file://) no se puede ni hace falta; si falta sw.js, la página sigue igual.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS };
 rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas

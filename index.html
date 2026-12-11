@@ -378,19 +378,25 @@ body.candado #lista .fila input{background:transparent;border-color:transparent;
 .pvhold{margin:16px auto;transform-origin:top left}
 .pvsc{transform-origin:top left;width:max-content}
 .pg{background:#fff;color:#000;margin:0 0 16px;box-shadow:0 3px 14px rgba(0,0,0,.35);overflow:hidden;font-family:"Segoe UI",Arial,sans-serif}
-.pg-map{width:297mm;height:210mm;padding:9mm 10mm}
+.pg-map{width:297mm;height:210mm;padding:9mm 10mm;display:flex;flex-direction:column}
+/* el mapa ocupa lo que dejan la línea de arriba (que puede partirse en dos) y el pie: así el pie siempre cabe */
+.pg-map .pmapbox{flex:1 1 auto;height:auto;min-height:0}
+.pg-map .ph,.pg-map .pf{flex:none}
 .pg-map.vert{width:210mm;height:297mm}
-.pg-map.vert .pmapbox{width:190mm;height:220mm}
+.pg-map.vert .pmapbox{width:190mm;height:234mm}
 .pg-map.vert .pf{grid-template-columns:1fr auto}
-.pg-map.vert .pf #pEscala{grid-column:1/3;grid-row:2}
 .pg-rel{width:210mm;min-height:297mm;padding:12mm}
 .ph{display:flex;justify-content:space-between;align-items:flex-end;gap:12mm;border-bottom:2px solid #000;padding-bottom:2mm;margin-bottom:2.5mm}
 .ph h1{font-size:19pt;margin:0;line-height:1.1}
 .ph p{margin:1mm 0 0;font-size:9.5pt;color:#333}
 .ph .dt{text-align:right;font-size:9.5pt;white-space:nowrap}
 .ph p.dat{color:#000;font-weight:700}
+/* Plano: una sola línea arriba, titular · REGA · «finca» · municipio (JJ, 11/12/2026) */
+.ph.ph1{align-items:baseline;gap:8mm;padding-bottom:1.5mm}
+.ph.ph1 h1{font-size:12.5pt;line-height:1.2}
+.ph.ph1 .dt{font-size:9pt}
 #inRega{text-transform:uppercase}
-.pmapbox{position:relative;width:277mm;height:148mm;border:1px solid #000}
+.pmapbox{position:relative;width:277mm;height:160mm;border:1px solid #000}
 #pmap{position:absolute;inset:0;background:#fff}
 .north{position:absolute;top:4mm;right:4mm;z-index:800;width:15mm;height:20mm;background:rgba(255,255,255,.88);border:1px solid #000;border-radius:2px;
   -webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -849,7 +855,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '11/12/2026 (67)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '11/12/2026 (68)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -3614,7 +3620,7 @@ function escalaAprox(m) {
   return Math.round(den / p) * p;
 }
 /* Hoja del plano (JJ, 10/12/2026): apaisada o vertical. En «Automática» se elige la que deja las parcelas más grandes
-   (la que da más escala a la zona, con su margen, en el hueco del mapa de cada hoja: 277 × 148 mm o 190 × 220 mm). */
+   (la que da más escala a la zona, con su margen, en el hueco del mapa de cada hoja: 277 × 160 mm o 190 × 234 mm). */
 function orientPlano(b, puntos) {
   const o = S.ajustes.orient; if (o === 'h' || o === 'v') return o;
   const bb = L.latLngBounds([]);
@@ -3623,7 +3629,7 @@ function orientPlano(b, puntos) {
   if (!bb.isValid()) return 'h';
   const z = margenBB(bb), a = L.CRS.EPSG3857.project(z.getSouthWest()), c = L.CRS.EPSG3857.project(z.getNorthEast());
   const w = Math.max(Math.abs(c.x - a.x), 1), h = Math.max(Math.abs(c.y - a.y), 1);
-  return Math.min(190 / w, 220 / h) > Math.min(277 / w, 148 / h) * 1.02 ? 'v' : 'h';
+  return Math.min(190 / w, 234 / h) > Math.min(277 / w, 160 / h) * 1.02 ? 'v' : 'h';
 }
 function codIne(it) {
   const l = INE_MUN[+it.p], k = it.mn ? normMun(it.mn) : '';
@@ -3658,18 +3664,19 @@ function htmlPaginas(b, t, puntos, aparte = S.ajustes.relacion === 'aparte') {
   const rmin = aparte || !b.items.length ? '' : `<div class="rmin" id="rmin"><b class="rt">Parcelas <small>(municipio INE:polígono:parcela${b.items.some(it => it.rec) ? ':recinto' : ''})</small></b><div class="rl">${b.items.map(it => { const d = datos(it), sd = !d || d.st !== 'ok';
     return `<span${it.est === 'quitada' ? ' class="qui"' : ''}><b>${it.ord}</b>${varias ? String(it.p).padStart(2, '0') : ''}${codIne(it)}:${it.pol}:${it.par}${it.rec ? ':' + it.rec : ''}${it.est === 'nueva' ? ' (nueva)' : ''}${sd ? ' (sin datos)' : ''}</span>`; }).join('')}</div></div>`;
   const titulo = esc(b.titulo || b.nombre), dat = datosTxt(b) ? `<p class="dat">${esc(datosTxt(b))}</p>` : '';
+  // Línea del plano: el título escrito a mano o, si no hay, titular · REGA · «finca» · municipios de las parcelas
+  const lineaPlano = esc(b.titulo || [String(b.tit || '').trim(), String(b.rega || '').trim(), finQ(b.fin), munis.join(', ')].filter(Boolean).join(' · ') || b.nombre);
   const bn = !!S.ajustes.bn;
   // Rayas de 45°: rotate(45) gira la raya vertical a «/» (hacia el noreste); rotate(-45), a «\»
   const rayas = (id, a) => `<pattern id="${id}" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(${a})"><line x1="4" y1="0" x2="4" y2="8" stroke="#000" stroke-width="1.3"/></pattern>`;
   return `<section class="pg pg-map${orientPlano(b, puntos) === 'v' ? ' vert' : ''}${bn ? ' bn' : ''}${tamImp() !== 'n' ? ' tam-' + tamImp() : ''}">
     ${bn ? `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${rayas('bnPar', 45)}${rayas('bnRec', -45)}</defs></svg>` : ''}
-    <div class="ph"><div><h1>${titulo}</h1>${dat}<p>Base territorial · Plano de parcelas SIGPAC · ${esc(munis.join(', ') || '—')}</p></div><div class="dt">Fecha: ${hoy()}<br>Hoja 1</div></div>
+    <div class="ph ph1"><h1>${lineaPlano}</h1><div class="dt">Fecha: ${hoy()} · Hoja 1</div></div>
     <div class="pmapbox"><div id="pmap"></div>${rmin}
       <svg class="north" viewBox="0 0 40 54" aria-label="Norte"><polygon points="20,5 30,38 20,31 10,38" fill="#000"/><polygon points="20,5 20,31 10,38" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="20" y="51" text-anchor="middle" font-family="Arial" font-weight="700" font-size="13">N</text></svg>
     </div>
     <div class="pf">
-      <div class="leg">${b.items.some(it => !it.rec && !it.est) ? `<span><i></i>Parcela SIGPAC${t.campo ? ' declarada' : ''} (nº de orden)</span>` : ''}${b.items.some(it => it.rec && !it.est) ? '<span><i class="mor"></i>Recinto suelto (nº de orden)</span>' : ''}${b.items.some(it => it.est === 'nueva') ? '<span><i class="azu"></i>Parcela nueva</span>' : ''}${b.items.some(it => it.est === 'quitada') ? '<span><i class="ama"></i>Parcela quitada</span>' : ''}${leyPts}</div>
-      <div id="pEscala"></div>
+      <div class="leg">${t.campo && b.items.some(it => !it.rec && !it.est) ? '<span><i></i>Parcela SIGPAC declarada (nº de orden)</span>' : ''}${b.items.some(it => it.rec && !it.est) ? '<span><i class="mor"></i>Recinto suelto (nº de orden)</span>' : ''}${b.items.some(it => it.est === 'nueva') ? '<span><i class="azu"></i>Parcela nueva</span>' : ''}${b.items.some(it => it.est === 'quitada') ? '<span><i class="ama"></i>Parcela quitada</span>' : ''}${leyPts}</div>
       <div class="tot2">Superficie ${t.campo ? 'resultante' : 'total'}: ${ha(t.sup)} ha · ${nomCuenta(t.ok, b.items)}${t.campo ? `<br><small style="font-weight:400;font-size:8.5pt">declarada ${ha(t.dec)} − quitadas ${ha(t.qui)} + nuevas ${ha(t.nue)} ha</small>` : ''}</div>
       <div class="src">Recintos y superficies: SIGPAC (FEGA), consulta del ${hoy()}. Fondo: ${FONDOS[S.ajustes.fondo].src} © Instituto Geográfico Nacional${S.ajustes.capa === 'cat' ? ' · Parcelario © Dirección General del Catastro' : S.ajustes.capa === 'sigpac' ? ' · Recintos: SIGPAC (FEGA)' : S.ajustes.capa === 'parc' ? ' · Parcelas: SIGPAC (FEGA)' : ''}. ETRS89.</div>
     </div>
@@ -3738,7 +3745,6 @@ async function imprimir(sinDialogo) {
   if (bb.isValid() && bb.getNorthEast().equals(bb.getSouthWest())) pmap.setView(bb.getCenter(), 17);
   L.control.scale({ imperial: false, position: 'bottomleft', maxWidth: 220 }).addTo(pmap);
   colocarBocadillos(pmap);
-  $('#pEscala').textContent = `Escala aproximada 1:${escalaAprox(pmap).toLocaleString('es-ES')} (impreso al 100 %)`;
   const capas = FONDOS[S.ajustes.fondo].capas();
   if (S.ajustes.capa === 'cat') capas.push(capaCat());
   if (S.ajustes.capa === 'sigpac') capas.push(capaSig());

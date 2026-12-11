@@ -494,6 +494,15 @@ html{color-scheme:only light}
   #chipCampo span{flex:1 1 100%}
   .pvhold{margin:8px}
 }
+/* Móvil apaisado (JJ, 11/12/2026): el panel de Parcelas, Puntos e Imprimir se esconde deslizándolo a la izquierda; la pestaña «›» lo trae */
+#asaPanel{display:none}
+@media (orientation:landscape) and (max-height:540px) and (pointer:coarse){
+  #side{transition:margin-left .2s}
+  #side,#side *{touch-action:pan-y} /* también en lo que tiene barra de desplazamiento dentro: si no, el navegador se queda el deslizamiento */
+  body.sin-panel #side{margin-left:-410px;visibility:hidden}
+  body.sin-panel #asaPanel{display:block;position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:1001;width:30px;height:64px;border:0;border-radius:0 12px 12px 0;
+    background:rgba(255,255,255,.95);box-shadow:0 1px 5px rgba(0,0,0,.4);color:var(--ink);font:700 26px/1 Tahoma,Verdana,sans-serif;padding:0 4px 4px 0;cursor:pointer;touch-action:none}
+}
 @media (prefers-reduced-motion:reduce){#side{transition:none}}
 
 /* Impresión */
@@ -670,6 +679,7 @@ html{color-scheme:only light}
     <div id="map" aria-label="Mapa"></div>
     <div class="banner" id="banner"><span id="bannerTxt"></span><button id="bannerNo">Cancelar</button></div>
     <button class="gps" id="gpsBox" title="Ver la parcela donde estoy"></button>
+    <button id="asaPanel" type="button" title="Mostrar el panel" aria-label="Mostrar el panel de parcelas, puntos e imprimir">›</button>
   </div>
 </main>
 
@@ -839,7 +849,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '11/12/2026 (66)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '11/12/2026 (67)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -2500,6 +2510,40 @@ function prepararDeslizarBotones() {
   asa.addEventListener('click', () => ponerBotonesOcultos(false));
   if (S.ajustes.sinBotones) ponerBotonesOcultos(true, true);
 }
+/* Panel escondido en el móvil apaisado (JJ, 11/12/2026): deslizar más de 60 px a la izquierda empezando en el panel (no en una casilla
+   de escribir) lo esconde; la pestaña «›» lo trae al tocarla o deslizarla a la derecha. Se recuerda (S.ajustes.sinPanel).
+   En vertical y en el ordenador no hace nada: la clase solo cuenta con la regla CSS del móvil apaisado. */
+const apaisadoMovil = () => !!(window.matchMedia && matchMedia('(orientation:landscape) and (max-height:540px) and (pointer:coarse)').matches);
+function ponerPanelOculto(si, sinGuardar) {
+  document.body.classList.toggle('sin-panel', !!si);
+  if (!sinGuardar) { S.ajustes.sinPanel = !!si; guardar(); }
+  if (map) setTimeout(() => map.invalidateSize(), 250);
+}
+function prepararDeslizarPanel() {
+  const side = $('#side'), asa = $('#asaPanel');
+  let ini = null, tragar = false;
+  const mover = e => {
+    if (!ini || e.pointerId !== ini.id) return;
+    const dx = e.clientX - ini.x, dy = e.clientY - ini.y;
+    if (Math.abs(dx) > (ini.hacia < 0 ? 60 : 30) && Math.abs(dy) < Math.abs(dx) * 0.6 && Math.sign(dx) === ini.hacia) { tragar = true; ponerPanelOculto(ini.hacia < 0); fin(); }
+  };
+  const fin = () => { ini = null; window.removeEventListener('pointermove', mover, true); window.removeEventListener('pointerup', fin, true); window.removeEventListener('pointercancel', fin, true); };
+  const deslizar = (el, hacia) => {
+    el.addEventListener('pointerdown', e => {
+      fin(); tragar = false;
+      if (!apaisadoMovil() || (hacia < 0 && e.target.closest('input, textarea, select, [contenteditable]'))) return;
+      ini = { x: e.clientX, y: e.clientY, id: e.pointerId, hacia };
+      window.addEventListener('pointermove', mover, true); window.addEventListener('pointerup', fin, true); window.addEventListener('pointercancel', fin, true);
+    }, true);
+    el.addEventListener('click', e => { if (tragar) { tragar = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  };
+  deslizar(side, -1); deslizar(asa, 1);
+  // al levantar el dedo, no con el clic: tras deslizar o seleccionar texto, Chrome a veces no da el clic del toque siguiente
+  asa.addEventListener('pointerup', () => { if (!tragar) ponerPanelOculto(false); });
+  asa.addEventListener('click', () => ponerPanelOculto(false)); // teclado
+  if (S.ajustes.sinPanel) ponerPanelOculto(true, true);
+}
+prepararDeslizarPanel();
 function ordenBotones() {
   map.zoomControl.setPosition('bottomright');
   const esq = map._controlCorners.topleft;
@@ -3783,7 +3827,7 @@ if (esMovil()) abrirPanel(!base().items.length);
 // Abrir sin cobertura (JJ, 10/12/2026): en https (GitHub Pages), sw.js guarda la página y Leaflet en el aparato.
 // Abierta como archivo (file://) no se puede ni hace falta; si falta sw.js, la página sigue igual.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS };
 rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas

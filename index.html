@@ -812,7 +812,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '11/12/2026 (63)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '11/12/2026 (64)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -849,7 +849,12 @@ function nombreAuto(b) {
   return `Base sin datos (creada el ${d.getDate()}/${d.getMonth() + 1} a las ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')})`;
 }
 // Etiqueta que sale de un nombre antiguo escrito a mano: se queda, salvo los genéricos o si ya es el nombre formado
-const etqDeNombre = (n, b) => { n = String(n || '').trim(); return !n || NOMBRE_VIEJO.test(n) || n === nombreAuto(Object.assign({}, b, { etq: '' })) ? '' : n; };
+// ¿Es n el nombre formado de b (sin etiqueta), con o sin las comillas de la finca? Antes de la versión 63 la finca iba sin
+// comillas y ese nombre viejo se tomaba por una etiqueta escrita a mano: salía todo dos veces (JJ, 11/12/2026)
+const sinComillas = s => String(s || '').replace(/[«»]/g, '').replace(/\s+/g, ' ').trim();
+const esNombreFormado = (n, b) => sinComillas(n) === sinComillas(nombreAuto(Object.assign({}, b, { etq: '' })));
+const etqDeNombre = (n, b) => { n = String(n || '').trim(); return !n || NOMBRE_VIEJO.test(n) || esNombreFormado(n, b) ? '' : n; };
+const limpiarEtq = b => { if (b.etq && esNombreFormado(b.etq, b)) b.etq = ''; return b; };
 // Datos de cada base: SOL (nº de solicitud), TIT (titular) y REGA. Las bases antiguas no los tienen: se leen como ''.
 const CAMPOS = [['sol', 'SOL'], ['tit', 'TIT'], ['rega', 'REGA'], ['fin', 'Finca']];
 const MAYUS = ['tit', 'fin']; // titular y finca, siempre en mayúsculas al escribirlos (JJ, 10/12/2026); lo ya guardado cambia al editarlo
@@ -884,7 +889,7 @@ for (const b of Object.values(S.bases)) if (b.etq === undefined) { // bases de a
   b.etq = etqDeNombre(b.nombre, b);
   if (!b.titulo || b.titulo === b.nombre || NOMBRE_VIEJO.test(b.titulo)) b.titulo = '';
 }
-for (const b of Object.values(S.bases)) b.nombre = nombreAuto(b);
+for (const b of Object.values(S.bases)) { limpiarEtq(b); b.nombre = nombreAuto(b); } // también arregla las que ya salían repetidas
 if (!S.bases[S.cur]) S.cur = Object.keys(S.bases)[0];
 for (const b of Object.values(S.bases)) { b.items = Array.isArray(b.items) ? b.items : []; b.puntos = Array.isArray(b.puntos) ? b.puntos : []; }
 // Bases de antes de «Fijar lo declarado» con nuevas o quitadas: lo declarado ya estaba fijado
@@ -3251,7 +3256,7 @@ $('#fileImp').onchange = async e => {
     if (!j || j.formato !== 'base-territorial-sigpac' || !j.base) throw new Error('el archivo no es una base territorial guardada con este visor');
     const src = j.base, nb = nuevaBase();
     CAMPOS.forEach(([k]) => { nb[k] = String(src[k] || '').trim(); });
-    nb.etq = src.etq !== undefined ? String(src.etq || '').trim() : etqDeNombre(src.nombre, nb);
+    nb.etq = src.etq !== undefined ? String(src.etq || '').trim() : etqDeNombre(src.nombre, nb); limpiarEtq(nb);
     nb.titulo = src.titulo && src.titulo !== src.nombre && !NOMBRE_VIEJO.test(src.titulo) ? String(src.titulo) : ''; nb.nombre = nombreAuto(nb);
     const ent = v => Math.max(0, parseInt(v, 10) || 0);
     nb.items = (Array.isArray(src.items) ? src.items : []).filter(x => x && x.p && x.m && x.pol && x.par)
@@ -3292,7 +3297,7 @@ async function desempaquetar(t) {
     items: o.it.filter(x => Array.isArray(x) && x[1] && x[2] && x[5] && x[6]).map(x => Object.assign({ id: uid(), ord: ent(x[0]), p: ent(x[1]), m: ent(x[2]), mn: String(x[7] || ''), a: ent(x[3]), z: ent(x[4]), pol: ent(x[5]), par: ent(x[6]) }, ent(x[8]) ? { rec: ent(x[8]) } : {}, x[9] === 'n' ? { est: 'nueva' } : x[9] === 'q' ? { est: 'quitada' } : {})),
     puntos: o.pt.filter(p => Array.isArray(p) && isFinite(p[2]) && isFinite(p[3])).map(p => ({ id: uid(), tipo: TIPOS[p[0]] ? p[0] : 'otro', desc: String(p[1] || ''), lat: +p[2], lon: +p[3], prec: p[4] == null ? null : +p[4], origen: ['gps', 'mapa', 'utm'].includes(p[5]) ? p[5] : 'mapa', fecha: +p[6] || Date.now() })) };
   // paquetes de antes del nombre automático (sin «e»): la etiqueta sale del nombre si se escribió a mano
-  r.etq = o.e !== undefined ? String(o.e || '') : etqDeNombre(o.n, r);
+  r.etq = o.e !== undefined ? String(o.e || '') : etqDeNombre(o.n, r); limpiarEtq(r);
   if (+o.fj) r.fij = +o.fj; else if (r.items.some(x => x.est)) r.fij = r.modificada || Date.now(); // lo declarado fijado
   if (NOMBRE_VIEJO.test(r.titulo)) r.titulo = '';
   r.nombre = nombreAuto(r); return r;
@@ -3747,7 +3752,7 @@ if (esMovil()) abrirPanel(!base().items.length);
 // Abrir sin cobertura (JJ, 10/12/2026): en https (GitHub Pages), sw.js guarda la página y Leaflet en el aparato.
 // Abierta como archivo (file://) no se puede ni hace falta; si falta sw.js, la página sigue igual.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS };
 rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas

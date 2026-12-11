@@ -812,7 +812,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '11/12/2026 (62)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '11/12/2026 (63)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -840,8 +840,10 @@ function nuevaBase() { const b = { id: uid(), nombre: '', titulo: '', sol: '', t
    archivos, SharePoint). b.titulo solo lleva el título del plano si se ha escrito uno; si no, vale el nombre. */
 const NOMBRE_VIEJO = /^(Base territorial \d+|Base sin datos.*|Base importada|Base de SharePoint)( \((\d+|copia)\))*$/;
 const tieneDatos = b => ['sol', 'rega', 'tit', 'fin', 'etq'].some(k => String(b[k] || '').trim());
+// La finca, entre comillas en todos los sitios (JJ, 11/12/2026)
+const finQ = v => (v = String(v || '').trim()) ? '«' + v + '»' : '';
 function nombreAuto(b) {
-  const p = ['sol', 'rega', 'tit', 'fin', 'etq'].map(k => String(b[k] || '').trim()).filter(Boolean);
+  const p = ['sol', 'rega', 'tit', 'fin', 'etq'].map(k => k === 'fin' ? finQ(b.fin) : String(b[k] || '').trim()).filter(Boolean);
   if (p.length) return p.join(' · ');
   const d = new Date(b.creada || Date.now());
   return `Base sin datos (creada el ${d.getDate()}/${d.getMonth() + 1} a las ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')})`;
@@ -867,7 +869,7 @@ function munRega(r) {
   return { p, mi, ni, n: ni.replace(/^(.*), (El|La|Los|Las)$/, '$2 $1'), prov: PROV[p] || '' }; // ni: como en el INE («Cumbre, La»)
 }
 const textoMunRega = x => !x ? '' : x.n ? `${x.n} (${x.prov})` : x.prov ? `provincia de ${x.prov}, municipio ${x.mi} del INE` : '';
-const datosTxt = b => CAMPOS.filter(([k]) => String(b[k] || '').trim()).map(([k, et]) => { const v = String(b[k]).trim(), m = k === 'rega' && munRega(v); return et + ' ' + v + (m && m.n ? ` (${m.n})` : ''); }).join(' · ');
+const datosTxt = b => CAMPOS.filter(([k]) => String(b[k] || '').trim()).map(([k, et]) => { const v = String(b[k]).trim(), m = k === 'rega' && munRega(v); return et + ' ' + (k === 'fin' ? finQ(v) : v) + (m && m.n ? ` (${m.n})` : ''); }).join(' · ');
 let S = lsGet(LS.estado);
 if (!S || typeof S !== 'object' || !S.bases) S = { bases: {}, cur: null, ajustes: {} };
 S.ajustes = Object.assign({ huso: 'auto', fondo: 'pnoa', ptsImp: true, prov: 6, mun: {}, modo: 'parcela' }, S.ajustes || {});
@@ -1439,9 +1441,10 @@ function proponerDatos(d) {
   for (const [k, et] of [['tit', 'Titular'], ['rega', 'REGA'], ['fin', 'Finca']]) {
     const v = d[k]; if (!v) continue;
     const ya = String(b[k] || '').trim();
-    if (ya === v) filas.push(esc(et + ': ' + v) + ' (ya está puesto)');
-    else if (ya) filas.push(esc(et + ': ' + v) + ' — <i>ya pone «' + esc(ya) + '»: no se cambia</i>');
-    else { cambios[k] = v; filas.push(esc(et) + ': <b>' + esc(v) + '</b>'); }
+    const vq = k === 'fin' ? finQ(v) : v, yq = k === 'fin' ? finQ(ya) : '«' + ya + '»';
+    if (ya === v) filas.push(esc(et + ': ' + vq) + ' (ya está puesto)');
+    else if (ya) filas.push(esc(et + ': ' + vq) + ' — <i>ya pone ' + esc(yq) + ': no se cambia</i>');
+    else { cambios[k] = v; filas.push(esc(et) + ': <b>' + esc(vq) + '</b>'); }
   }
   if (d.mun) {
     const op = selMun.selectedOptions && selMun.selectedOptions[0], ahora = selMun.value && op ? op.textContent : '';
@@ -3296,7 +3299,8 @@ async function desempaquetar(t) {
 }
 // Texto corto para buscar en la app: municipios, nº de parcelas y nombres de los puntos
 function resumenSP(b) {
-  const munis = [...new Set(b.items.map(it => it.mn || 'Mun. ' + it.m))];
+  const mr = b.rega && munRega(String(b.rega).trim()), yaMun = mr && mr.n ? normMun(mr.n) : ''; // el del REGA ya sale entre paréntesis: no se repite (JJ, 11/12/2026)
+  const munis = [...new Set(b.items.map(it => it.mn || 'Mun. ' + it.m))].filter(n => !yaMun || normMun(n) !== yaMun);
   const pts = refsPuntos(b.puntos).map(([p, ref]) => ref + (p.desc ? ' ' + p.desc : ''));
   return [datosTxt(b), munis.join(', '), b.items.length + ' parcela' + (b.items.length === 1 ? '' : 's'), pts.join('; ')].filter(Boolean).join(' · ').slice(0, 250);
 }

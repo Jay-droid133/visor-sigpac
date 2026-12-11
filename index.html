@@ -98,6 +98,12 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .chk{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:14px}
 .chk input{width:20px;height:20px}
 .hint{font-size:12.5px;color:var(--mut);margin:6px 0}
+/* Ayuda detrás de un globito «?» (JJ, 11/12/2026: como norma, los textos de ayuda van ocultos) */
+.q{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin:0 0 0 6px;padding:0;border:1.5px solid var(--acc);border-radius:50%;background:#fff;color:var(--acc);font:700 13px/1 system-ui,sans-serif;cursor:pointer;vertical-align:middle;flex:none;position:relative}
+.q::before{content:'';position:absolute;inset:-9px}
+.q[aria-expanded=true]{background:var(--acc);color:#fff}
+.hint.ay{background:#f1f6f8;border-left:3px solid var(--acc);padding:6px 9px;border-radius:0 6px 6px 0}
+.gmh-q{text-align:right;margin-top:4px}.gmh-q .gmh{text-align:left}
 .regainfo{font-size:12.5px;color:var(--mut);min-height:0}
 .regainfo.ok{color:var(--acc-dk);font-weight:600}
 .regainfo.err{color:#9b0400;font-weight:600}
@@ -578,8 +584,9 @@ html{color-scheme:only light}
           <label class="fld"><span>Zona</span><input type="number" id="inZona" value="0" min="0" inputmode="numeric"></label>
         </div>
       </details>
-      <details class="adv" id="dTexto" open><summary>Escribir o pegar texto («polígono 5 parcelas 228, 230 y 232»)</summary>
-        <label class="fld" style="margin-top:6px"><span>Uno por línea o separados por comas (6 47 · 6/47 · 6-47), o el texto tal cual. Un solo recinto: 6 47 3. Al pegar, pasa solo a la lista. Una <b>foto o un PDF</b> pegados aquí (o soltados encima) se leen como con «Leer una solicitud».</span>
+      <details class="adv" id="dTexto" open><summary>Escribir o pegar texto («polígono 5 parcelas 228, 230 y 232»)<button type="button" class="q" data-ayuda="ayTexto" aria-label="Ayuda" aria-expanded="false">?</button></summary>
+        <p class="hint ay" id="ayTexto" hidden>Uno por línea o separados por comas (6 47 · 6/47 · 6-47), o el texto tal cual. Un solo recinto: 6 47 3. Al pegar, pasa solo a la lista. Una <b>foto o un PDF</b> pegados aquí (o soltados encima) se leen como con «Leer una solicitud».</p>
+        <label class="fld" style="margin-top:6px"><span>Parcelas</span>
           <textarea id="inPares" placeholder="6 47&#10;6/48&#10;polígono 5 parcelas 228, 230 y 232" spellcheck="false" autocapitalize="off"></textarea></label>
         <div class="btns"><button class="btn pri" id="btAdd">Pasar a la lista</button><button class="btn" id="btLeerSol" title="Saca del documento el texto con «polígono … parcelas …» para revisarlo aquí. El documento no sale de este aparato.">Leer una solicitud (PDF o foto)</button><input type="file" id="fSol" accept="application/pdf,.pdf,image/*" hidden></div>
       </details>
@@ -587,8 +594,8 @@ html{color-scheme:only light}
       <div id="parseMsg"></div>
       </div>
 
-      <h2 id="hLista">Parcelas</h2>
-      <p class="hint" style="margin:2px 0 0">Última fila: municipio (código), polígono, parcela y, si es un recinto suelto, recinto. Intro o <b>+</b> la mete en la lista. El <b>+</b> bajo cada casilla empieza otra fila con lo de su izquierda igual: otro recinto, otra parcela, otro polígono u otro municipio. Las casillas de las filas puestas también se pueden cambiar.</p>
+      <h2 id="hLista"><span id="hListaTxt">Parcelas</span><button type="button" class="q" data-ayuda="ayLista" aria-label="Ayuda" aria-expanded="false">?</button></h2>
+      <p class="hint ay" id="ayLista" hidden style="margin:2px 0 0">Última fila: municipio (código), polígono, parcela y, si es un recinto suelto, recinto. Intro o <b>+</b> la mete en la lista. El <b>+</b> bajo cada casilla empieza otra fila con lo de su izquierda igual: otro recinto, otra parcela, otro polígono u otro municipio. Las casillas de las filas puestas también se pueden cambiar.</p>
       <div class="campo-bar"><button class="btn" id="btFijar" type="button">Fijar lo declarado</button><button class="btn" id="btDeshacer" type="button" title="Deshacer el último cambio de la lista" disabled>↶ Deshacer</button><button class="btn" id="btRehacer" type="button" title="Rehacer lo deshecho" disabled>↷ Rehacer</button></div>
       <p class="hint" id="hintCampo" hidden></p>
       <ul class="lista" id="lista"></ul>
@@ -602,7 +609,7 @@ html{color-scheme:only light}
     </section>
 
     <section class="pane" id="p-pts">
-      <h2>Guardar un punto</h2>
+      <h2>Guardar un punto<button type="button" class="q" data-ayuda="ayPunto" aria-label="Ayuda" aria-expanded="false">?</button></h2>
       <div class="row">
         <label class="fld" style="flex:0 0 46%"><span>Tipo</span>
           <select id="ptTipo"><option value="puerta">Puerta de entrada</option><option value="manejo">Instalaciones de manejo</option><option value="otro">Otro punto</option></select></label>
@@ -619,16 +626,16 @@ html{color-scheme:only light}
           <label class="fld"><span>Y (m)</span><input type="number" id="utmY" inputmode="decimal" placeholder="4345678"></label>
           <label class="fld" style="flex:0 0 72px"><span>Huso</span><select id="utmH"><option>29</option><option>30</option><option>31</option></select></label>
         </div>
-        <div class="btns"><button class="btn pri" id="utmOk">Guardar punto</button><button class="btn" id="utmNo">Cancelar</button></div>
-        <p class="hint">Coordenadas UTM en ETRS89 (las del SIGPAC y el Catastro).</p>
+        <div class="btns" style="align-items:center"><button class="btn pri" id="utmOk">Guardar punto</button><button class="btn" id="utmNo">Cancelar</button><button type="button" class="q" data-ayuda="ayUtm" aria-label="Ayuda" aria-expanded="false">?</button></div>
+        <p class="hint ay" id="ayUtm" hidden>Coordenadas UTM en ETRS89 (las del SIGPAC y el Catastro).</p>
       </div>
-      <p class="hint">También puede mantener pulsado el mapa (en el ordenador, botón derecho): se clava una chincheta, que puede arrastrar para afinar, y en su menú «Guardar ubicación» pregunta el tipo.</p>
+      <p class="hint ay" id="ayPunto" hidden>También puede mantener pulsado el mapa (en el ordenador, botón derecho): se clava una chincheta, que puede arrastrar para afinar, y en su menú «Guardar ubicación» pregunta el tipo.</p>
       <h2>Puntos de esta base territorial</h2>
       <ul class="pts" id="pts"></ul>
-      <h2>Ajustes de coordenadas</h2>
+      <h2>Ajustes de coordenadas<button type="button" class="q" data-ayuda="ayHuso" aria-label="Ayuda" aria-expanded="false">?</button></h2>
       <label class="fld"><span>Huso UTM para mostrar coordenadas</span>
         <select id="selHuso"><option value="auto">Automático según la longitud</option><option value="29">Forzar huso 29</option><option value="30">Forzar huso 30</option></select></label>
-      <p class="hint">Extremadura queda entre los husos 29 y 30 (el límite es el meridiano 6° O, cerca de Mérida y Trujillo). Si sus documentos usan siempre el mismo huso, fíjelo aquí.</p>
+      <p class="hint ay" id="ayHuso" hidden>Extremadura queda entre los husos 29 y 30 (el límite es el meridiano 6° O, cerca de Mérida y Trujillo). Si sus documentos usan siempre el mismo huso, fíjelo aquí.</p>
     </section>
 
     <section class="pane" id="p-imp">
@@ -648,15 +655,15 @@ html{color-scheme:only light}
       <label class="fld" style="margin-top:8px"><span>Tamaño de los números (globitos, polígono:parcela y parcelario SIGPAC)</span>
         <select id="selTam"><option value="g">Grande (como antes)</option><option value="n">Normal</option><option value="p">Pequeño</option><option value="mp">Muy pequeño</option></select></label>
       <label class="chk"><input type="checkbox" id="chkPtsImp" checked> Incluir puerta e instalaciones de manejo</label>
-      <div class="btns"><button class="btn pri" id="btPrint">Imprimir…</button></div>
-      <p class="hint">Con la relación «En el plano», todo cabe en una hoja: la lista de parcelas (nº, municipio INE:polígono:parcela) va en un lado del plano, sin tapar ninguna. «En hoja aparte»: la relación con superficies y usos va en la hoja 2 y siguientes. Para obtener un PDF, elija «Guardar como PDF» en el diálogo de impresión.</p>
+      <div class="btns" style="align-items:center"><button class="btn pri" id="btPrint">Imprimir…</button><button type="button" class="q" data-ayuda="ayImp" aria-label="Ayuda" aria-expanded="false">?</button></div>
+      <p class="hint ay" id="ayImp" hidden>Con la relación «En el plano», todo cabe en una hoja: la lista de parcelas (nº, municipio INE:polígono:parcela) va en un lado del plano, sin tapar ninguna. «En hoja aparte»: la relación con superficies y usos va en la hoja 2 y siguientes. Para obtener un PDF, elija «Guardar como PDF» en el diálogo de impresión.</p>
       <h2>Exportar</h2>
       <div class="btns"><button class="btn" id="btCsv">CSV para Excel</button><button class="btn" id="btKml">KML para Google Earth</button></div>
-      <h2>Sobre los datos</h2>
-      <p class="hint">«Leer una solicitud» lee el documento en este aparato, sin subirlo a ningún sitio: pdf.js (Mozilla) para los PDF y Tesseract.js para escaneados y fotos (licencia Apache 2.0). La primera vez descarga el lector (unos 6 MB).</p>
+      <h2>Sobre los datos<button type="button" class="q" data-ayuda="ayDatos" aria-label="Ayuda" aria-expanded="false">?</button></h2>
+      <div class="hint ay" id="ayDatos" hidden><p class="hint">«Leer una solicitud» lee el documento en este aparato, sin subirlo a ningún sitio: pdf.js (Mozilla) para los PDF y Tesseract.js para escaneados y fotos (licencia Apache 2.0). La primera vez descarga el lector (unos 6 MB).</p>
       <p class="hint">Recintos y superficies oficiales: servicios públicos del SIGPAC (sigpac-hubcloud.es). Fondos: IGN (PNOA y cartografía base). Parcelario superpuesto: recintos del SIGPAC (FEGA) o Dirección General del Catastro. Las superficies marcadas con * se han calculado a partir de la geometría porque el SIGPAC no devolvió la cifra oficial; la que vale es la oficial.</p>
+      <p class="hint">Todo se guarda en este navegador. Para pasar una base del móvil al PC, use «Opciones → Guardar en archivo» y ábralo en el otro equipo.</p></div>
       <p class="hint">Versión del visor: <b id="verVisor"></b>.</p>
-      <p class="hint">Todo se guarda en este navegador. Para pasar una base del móvil al PC, use «Opciones → Guardar en archivo» y ábralo en el otro equipo.</p>
     </section>
   </aside>
   <div id="mapwrap">
@@ -673,9 +680,9 @@ html{color-scheme:only light}
   <div class="pvhold" id="pvHold"><div class="pvsc" id="pvSc"></div></div>
 </div>
 <dialog id="dlgOff" aria-labelledby="offTit">
-  <h3 id="offTit">Mapa sin cobertura</h3>
-  <p class="hint">Guarda en este aparato el mapa de una zona, del zoom 13 al 18: ortofoto PNOA, mapa topográfico y cartografía del IGN, y recintos y parcelas SIGPAC (lindes y números). Así se ve sin conexión. Descárguelo con cobertura y abra el visor antes de perderla. Las parcelas de la base ya se guardan solas.</p>
-  <p class="hint">El parcelario de Catastro no se guarda: sus condiciones de uso prohíben descargarlo con peticiones sucesivas.</p>
+  <h3 id="offTit">Mapa sin cobertura<button type="button" class="q" data-ayuda="ayOff" aria-label="Ayuda" aria-expanded="false">?</button></h3>
+  <div class="hint ay" id="ayOff" hidden><p class="hint">Guarda en este aparato el mapa de una zona, del zoom 13 al 18: ortofoto PNOA, mapa topográfico y cartografía del IGN, y recintos y parcelas SIGPAC (lindes y números). Así se ve sin conexión. Descárguelo con cobertura y abra el visor antes de perderla. Las parcelas de la base ya se guardan solas.</p>
+  <p class="hint">El parcelario de Catastro no se guarda: sus condiciones de uso prohíben descargarlo con peticiones sucesivas.</p></div>
   <div class="btns"><button class="btn pri" id="offVista">Descargar la vista actual</button><button class="btn" id="offParc">Descargar las parcelas de la base</button></div>
   <div id="offProg"></div>
   <h4>Zonas guardadas en este aparato</h4>
@@ -748,6 +755,12 @@ function urlMaps(lat, lon, ruta, etiqueta) {
 /* Al abrir un sitio en Google Maps (no con «Cómo llegar») se copia «TITULAR 037BA0001» (JJ, 11/12/2026): el titular en mayúsculas
    y sin tildes (la Ñ se queda), un espacio y el REGA en el formato local = municipio (cifras 5–7) + «BA» + los 4 últimos dígitos.
    Sin REGA, solo el titular. */
+document.addEventListener('click', e => {
+  const q = e.target.closest && e.target.closest('button.q'); if (!q) return;
+  e.preventDefault(); e.stopPropagation(); // dentro de un <summary> no abre ni cierra el desplegable
+  const el = q.dataset.ayuda ? document.getElementById(q.dataset.ayuda) : q.parentElement.querySelector('.ay'); if (!el) return;
+  el.hidden = !el.hidden; q.setAttribute('aria-expanded', String(!el.hidden));
+}, true);
 const regaLocal = r => regaOk(r) ? r.slice(4, 7) + 'BA' + r.slice(-4) : '';
 const mayusSinTildes = s => String(s || '').normalize('NFD').replace(/(?<![Nn])̃|[̀-̂̄-ͯ]/g, '').normalize('NFC').toUpperCase().replace(/\s+/g, ' ').trim();
 const textoMaps = b => b ? [mayusSinTildes(b.tit), regaLocal(String(b.rega || '').trim())].filter(Boolean).join(' ') : '';
@@ -826,7 +839,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '11/12/2026 (65)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '11/12/2026 (66)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -855,6 +868,7 @@ function nuevaBase() { const b = { id: uid(), nombre: '', titulo: '', sol: '', t
 const NOMBRE_VIEJO = /^(Base territorial \d+|Base sin datos.*|Base importada|Base de SharePoint)( \((\d+|copia)\))*$/;
 const tieneDatos = b => ['sol', 'rega', 'tit', 'fin', 'etq'].some(k => String(b[k] || '').trim());
 // La finca, entre comillas en todos los sitios (JJ, 11/12/2026)
+const cq = s => /[«»]/.test(String(s)) ? String(s) : '«' + s + '»'; // «nombre», salvo si ya lleva comillas (las de la finca)
 const finQ = v => (v = String(v || '').trim()) ? '«' + v + '»' : '';
 function nombreAuto(b) {
   const p = ['sol', 'rega', 'tit', 'fin', 'etq'].map(k => k === 'fin' ? finQ(b.fin) : String(b[k] || '').trim()).filter(Boolean);
@@ -1586,7 +1600,7 @@ const ICO = {
 function nombreDeMun(p, m) { const o = +selProv.value === p ? selMun.querySelector(`option[value="${m}"]`) : null; return o ? o.textContent.replace(/\s*\(\d+\)$/, '') : ''; }
 function pintarLista() {
   const b = base(), ul = $('#lista');
-  $('#hLista').textContent = `Parcelas de «${b.nombre}» (${b.items.length})`;
+  $('#hListaTxt').textContent = `Parcelas de ${cq(b.nombre)} (${b.items.length})`;
   const ae = document.activeElement, foco = ae && ul.contains(ae) && ae.dataset.f ? { id: ae.closest('[data-id]').dataset.id, f: ae.dataset.f, s: ae.selectionStart, e: ae.selectionEnd } : null;
   const NOM = { mun: 'Código del municipio', pol: 'Polígono', par: 'Parcela', rec: 'Recinto (opcional)' };
   const inp = (id, f, v, ph, tit) => { const e = EDIC[id + '|' + f]; return `<input type="text" data-f="${f}" value="${esc(e !== undefined ? e : v)}" inputmode="numeric" enterkeyhint="${f === 'par' || f === 'rec' ? 'done' : 'next'}" autocomplete="off" aria-autocomplete="list"${S.ajustes.candado ? ' readonly' : ''} aria-label="${NOM[f]}" title="${esc(tit || NOM[f])}"${ph ? ` placeholder="${ph}"` : ''}>`; };
@@ -1825,7 +1839,7 @@ $('#lista').addEventListener('click', e => {
   guardar(); pintar();
 });
 $('#btRenum').onclick = () => { if (conCandado()) return; base().items.forEach((it, i) => it.ord = i + 1); guardar(); pintar(); toast('Parcelas renumeradas de 1 a ' + base().items.length + '.'); };
-$('#btVaciar').onclick = () => { if (conCandado()) return; const b = base(); if (!b.items.length) return; if (!confirm(`¿Quitar las ${b.items.length} parcelas de «${b.nombre}»? Los puntos guardados se conservan.`)) return; b.items = []; delete b.fij; guardar(); pintar(); };
+$('#btVaciar').onclick = () => { if (conCandado()) return; const b = base(); if (!b.items.length) return; if (!confirm(`¿Quitar las ${b.items.length} parcelas de ${cq(b.nombre)}? Los puntos guardados se conservan.`)) return; b.items = []; delete b.fij; guardar(); pintar(); };
 $('#btRetry').onclick = () => { let n = 0; for (const it of base().items) { const d = datos(it); if (d && (d.st === 'error' || d.aviso || (d.st === 'ok' && resumen(d.rec).calc))) { cargarParcela(it, true); n++; } } toast(n ? `Reintentando ${n} parcela(s)…` : 'No hay parcelas fallidas.'); };
 
 /* Resumen en el mapa, abajo a la derecha, a la izquierda de + y − (JJ, 10/12/2026): «X parcelas, X recintos (solo si hay sueltos)
@@ -2825,7 +2839,7 @@ async function descargarZona(bb, nombre) {
   descargando = { parar: false }; let hechas = 0;
   prog.innerHTML = '<div class="txt"></div><div class="barra"><i></i></div><button class="btn" id="offParar" type="button">Parar</button>';
   $('#offParar').onclick = () => { descargando.parar = true; };
-  const act = () => { prog.querySelector('.txt').textContent = `Guardando «${nombre}»: ${hechas} de ${urls.length} imágenes (${mb(z.bytes)})${z.fallos ? `, ${z.fallos} sin poder descargar` : ''}…`; prog.querySelector('.barra i').style.width = (hechas / urls.length * 100).toFixed(1) + '%'; };
+  const act = () => { prog.querySelector('.txt').textContent = `Guardando ${cq(nombre)}: ${hechas} de ${urls.length} imágenes (${mb(z.bytes)})${z.fallos ? `, ${z.fallos} sin poder descargar` : ''}…`; prog.querySelector('.barra i').style.width = (hechas / urls.length * 100).toFixed(1) + '%'; };
   act(); $('#offVista').disabled = $('#offParc').disabled = true;
   const lim = limitador(4);
   try {
@@ -2841,7 +2855,7 @@ async function descargarZona(bb, nombre) {
     if (descargando.parar) z.urls = urls.slice(0, hechas);
     await idb('zonas', 'readwrite', s => s.put(z));
     OFF.n = (await idb('zonas', 'readonly', s => s.count())) || 0; try { localStorage.setItem('bts.off.v1', OFF.n); } catch (e) { }
-    prog.textContent = `${descargando.parar ? 'Parado. ' : ''}Guardada «${nombre}»: ${hechas - z.fallos} imágenes, ${mb(z.bytes)}.${z.fallos ? ` ${z.fallos} no se han podido descargar; puede repetirlo más tarde (lo ya guardado no se vuelve a bajar).` : ''}`;
+    prog.textContent = `${descargando.parar ? 'Parado. ' : ''}Guardada ${cq(nombre)}: ${hechas - z.fallos} imágenes, ${mb(z.bytes)}.${z.fallos ? ` ${z.fallos} no se han podido descargar; puede repetirlo más tarde (lo ya guardado no se vuelve a bajar).` : ''}`;
   } catch (e) { prog.textContent = 'No se ha podido guardar la zona: ' + (e && e.message || e) + '. Puede que el aparato no tenga espacio.'; }
   finally { descargando = null; $('#offVista').disabled = $('#offParc').disabled = false; pintarZonas(); }
 }
@@ -2867,12 +2881,12 @@ function abrirOffline() {
 }
 $('#offCerrar').onclick = () => { const d = $('#dlgOff'); if (d.close) d.close(); else d.removeAttribute('open'); };
 $('#offVista').onclick = () => descargarZona(vistaVisible(), 'Vista del mapa');
-$('#offParc').onclick = () => { const bb = limites(true); descargarZona(bb.isValid() ? margenBB(bb) : null, `Parcelas de «${base().nombre}»`); };
+$('#offParc').onclick = () => { const bb = limites(true); descargarZona(bb.isValid() ? margenBB(bb) : null, `Parcelas de ${cq(base().nombre)}`); };
 $('#offLista').addEventListener('click', async e => {
   const bt = e.target.closest('button[data-a]'); if (!bt) return;
   const id = bt.closest('li').dataset.id, z = ((await idb('zonas', 'readonly', s => s.getAll())) || []).find(q => q.id === id); if (!z) return;
   if (bt.dataset.a === 'ver') { $('#offCerrar').click(); map.fitBounds([[z.b[0], z.b[1]], [z.b[2], z.b[3]]]); return; }
-  if (!confirm(`¿Borrar del aparato la zona «${z.nombre}» (${mb(z.bytes)})? Se podrá volver a descargar.`)) return;
+  if (!confirm(`¿Borrar del aparato la zona ${cq(z.nombre)} (${mb(z.bytes)})? Se podrá volver a descargar.`)) return;
   await borrarZona(id); pintarZonas(); toast('Zona borrada del aparato.');
 });
 function limites(incluirPuntos) {
@@ -2967,7 +2981,7 @@ async function abrirPopup(ll, op) {
     <div class="geo">Lat ${num(lat, 6)}° · Lon ${num(lon, 6)}°</div>
     <div class="sig">Consultando el SIGPAC…</div>
     <div class="b"></div>
-    <div class="gmh">${HOVER ? 'Botón derecho' : 'Pulsación larga'} en el mapa: chincheta para guardar la ubicación, Google Maps y cómo llegar</div>`;
+    <div class="gmh-q"><button type="button" class="q" aria-label="Ayuda" aria-expanded="false">?</button><div class="gmh ay" hidden>${HOVER ? 'Botón derecho' : 'Pulsación larga'} en el mapa: chincheta para guardar la ubicación, Google Maps y cómo llegar</div></div>`;
   const b = $('.b', box), sig = $('.sig', box);
   const boton = (txt, fn, pri) => { const x = document.createElement('button'); x.textContent = txt; if (pri) x.className = 'pri'; x.onclick = fn; b.appendChild(x); return x; };
   boton('Copiar coordenadas UTM', () => copiar(fUTMcopia(u)));
@@ -3244,7 +3258,7 @@ $('#menuBase').addEventListener('click', e => {
   if (m === 'renombrar') { const n = prompt('Etiqueta opcional que se añade al nombre (SOL · REGA · titular), por ejemplo el nombre de la finca. Vacía, se quita:', b.etq || ''); if (n === null) return; b.etq = n.trim(); guardar(); cambiarBase(); }
   if (m === 'duplicar') { const nb = JSON.parse(JSON.stringify(b)); nb.id = uid(); nb.etq = ((b.etq || '') + ' (copia)').trim(); nb.creada = Date.now(); S.bases[nb.id] = nb; S.cur = nb.id; guardar(); cambiarBase(); }
   if (m === 'borrar') {
-    if (!confirm(`¿Borrar la base territorial «${b.nombre}» con sus ${b.items.length} parcelas y ${b.puntos.length} puntos? No se puede deshacer.`)) return;
+    if (!confirm(`¿Borrar la base territorial ${cq(b.nombre)} con sus ${b.items.length} parcelas y ${b.puntos.length} puntos? No se puede deshacer.`)) return;
     delete S.bases[b.id]; if (!Object.keys(S.bases).length) { const nb = nuevaBase(); S.bases[nb.id] = nb; }
     S.cur = Object.keys(S.bases)[0]; guardar(); cambiarBase();
   }
@@ -3282,7 +3296,7 @@ $('#fileImp').onchange = async e => {
       .map(p => ({ id: uid(), tipo: TIPOS[p.tipo] ? p.tipo : 'otro', desc: String(p.desc || ''), lat: +p.lat, lon: +p.lon, prec: p.prec == null ? null : +p.prec, origen: ['gps', 'mapa', 'utm'].includes(p.origen) ? p.origen : 'mapa', fecha: +p.fecha || Date.now() }));
     if (+src.fij) nb.fij = +src.fij; else if (nb.items.some(x => x.est)) nb.fij = Date.now();
     S.bases[nb.id] = nb; S.cur = nb.id; guardar(); cambiarBase(true);
-    toast(`Abierta «${nb.nombre}»: ${nb.items.length} parcelas y ${nb.puntos.length} puntos.`);
+    toast(`Abierta ${cq(nb.nombre)}: ${nb.items.length} parcelas y ${nb.puntos.length} puntos.`);
   } catch (err) { toast('No se ha podido abrir el archivo: ' + err.message + '.', 'err'); }
 };
 
@@ -3382,15 +3396,15 @@ async function guardarEnSP(b) {
     let copiada = false;
     try { await navigator.clipboard.writeText(texto); copiada = true; } catch (e) { /* sin portapapeles: solo el enlace */ }
     if (url.length > MAX_URL) {
-      if (!copiada) { toast(`La base «${b.nombre}» es demasiado grande para mandarla por enlace y no se ha podido copiar. Use «Guardar en archivo».`, 'err', 15000); return; }
-      toast(`«${b.nombre}» es grande para el enlace: está copiada. En la app, pulse «Pegar del visor», pegue y «Guardar». La app se abre en unos segundos…`, 'warn', 20000);
+      if (!copiada) { toast(`La base ${cq(b.nombre)} es demasiado grande para mandarla por enlace y no se ha podido copiar. Use «Guardar en archivo».`, 'err', 15000); return; }
+      toast(`${cq(b.nombre)} es grande para el enlace: está copiada. En la app, pulse «Pegar del visor», pegue y «Guardar». La app se abre en unos segundos…`, 'warn', 20000);
       b.sp = b.modificada; guardarYa();
       setTimeout(() => abrirApp(urlApp()), 4000); // para que dé tiempo a leer el aviso: la app se abre en esta pestaña
       return;
     }
     b.sp = b.modificada; guardarYa();
     abrirApp(url);
-    toast(`Abriendo Power Apps para guardar «${b.nombre}»…` + (copiada ? ' Si la app no dice «Guardada», pulse en ella «Pegar del visor», pegue y «Guardar».' : ''), '', 15000);
+    toast(`Abriendo Power Apps para guardar ${cq(b.nombre)}…` + (copiada ? ' Si la app no dice «Guardada», pulse en ella «Pegar del visor», pegue y «Guardar».' : ''), '', 15000);
   } catch (e) { toast('No se ha podido preparar el envío: ' + e.message, 'err'); }
 }
 /* Base que llega de SharePoint. Nueva para este navegador: se abre y se encuadra. Si ya está:
@@ -3400,13 +3414,13 @@ async function guardarEnSP(b) {
      Antes, con cambios sin grabar y una versión más nueva de otro aparato, se cargaba sin preguntar y se perdían. */
 async function recibirBase(nb) {
   const ya = S.bases[nb.id];
-  if (ya && (ya.modificada || 0) === nb.modificada) { ya.sp = ya.modificada; S.cur = ya.id; guardar(); cambiarBase(); toast(`«${ya.nombre}» ya estaba al día.`); return 'igual'; }
+  if (ya && (ya.modificada || 0) === nb.modificada) { ya.sp = ya.modificada; S.cur = ya.id; guardar(); cambiarBase(); toast(`${cq(ya.nombre)} ya estaba al día.`); return 'igual'; }
   if (ya && ((ya.modificada || 0) > nb.modificada || ya.sp !== ya.modificada) && await preguntarSP(ya, nb) !== 'cargar') {
     S.cur = ya.id; guardar(); cambiarBase(); toast(`Se mantiene la base de este aparato; SharePoint no cambia. Para subirla, use «Guardar en SharePoint».`, 'warn', 9000); return 'conservada';
   }
   nb.sp = nb.modificada; S.bases[nb.id] = nb; HUELLAS[nb.id] = huella(nb); // con su fecha de SharePoint, no la de ahora
   S.cur = nb.id; guardarYa(); cambiarBase(!ya);
-  toast(`${ya ? 'Cargada' : 'Abierta'} «${nb.nombre}» desde SharePoint: ${nb.items.length} parcelas y ${nb.puntos.length} puntos.`);
+  toast(`${ya ? 'Cargada' : 'Abierta'} ${cq(nb.nombre)} desde SharePoint: ${nb.items.length} parcelas y ${nb.puntos.length} puntos.`);
   return ya ? 'actualizada' : 'nueva';
 }
 /* Aviso propio (no el confirm del navegador): mantener la de este aparato o cargar la de SharePoint.
@@ -3479,7 +3493,7 @@ function pintarTitulo() { const i = $('#inTitulo'); i.value = base().titulo || '
 pintarTitulo();
 $('#inTitulo').oninput = e => { base().titulo = e.target.value.trim() ? e.target.value : ''; guardar(); };
 // Al cambiar SOL, REGA o titular cambia el nombre: lista de bases, encabezado de la lista y título por defecto
-function nombreCambiado() { guardar(); pintarBases(); pintarTitulo(); $('#hLista').textContent = `Parcelas de «${base().nombre}» (${base().items.length})`; }
+function nombreCambiado() { guardar(); pintarBases(); pintarTitulo(); $('#hListaTxt').textContent = `Parcelas de ${cq(base().nombre)} (${base().items.length})`; }
 function irADatos() { cambiarBase(); const t = $('.tabs button[data-t=parc]'); if (t) t.click(); if (esMovil()) abrirPanel(true); setTimeout(() => $('#inSol').focus(), 350); }
 function pintarDatos() { CAMPOS.forEach(([k]) => { $('#in' + k[0].toUpperCase() + k.slice(1)).value = base()[k] || ''; }); pintarRega(); }
 CAMPOS.forEach(([k]) => { if (k !== 'rega') $('#in' + k[0].toUpperCase() + k.slice(1)).oninput = e => {

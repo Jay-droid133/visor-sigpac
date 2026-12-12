@@ -576,6 +576,8 @@ html{color-scheme:only light}
         <p class="hint ay" id="ayResGiro" hidden>Cuánto hay que girar los dedos antes de que el mapa empiece a girar. «Al momento»: gira en cuanto giran los dedos, también al ampliar o alejar con dos dedos. «Poca resistencia»: a partir de 10°. «Más resistencia»: a partir de 20° (como antes de la versión 79). Si se suelta casi recto, el norte vuelve arriba.</p>
         <div class="marg"><span>Lados compartidos de la base <button type="button" class="q" data-ayuda="ayLadosC" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segLadosC"><button data-m="ladosC" data-v="fino">Finos</button><button data-m="ladosC" data-v="puntos">De puntos</button></span></div>
         <p class="hint ay" id="ayLadosC" hidden>Cómo se dibuja el lado que comparten dos parcelas de la base, para que destaque el contorno de fuera: más fino o de puntos, del color de la parcela (si una es nueva o quitada, de su color). En la pantalla y en el plano impreso.</p>
+        <div class="marg"><span>Borde de las lindes del SIGPAC <button type="button" class="q" data-ayuda="ayHalo" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segHalo"><button data-m="halo" data-v="si">Con borde</button><button data-m="halo" data-v="no">Sin borde</button></span></div>
+        <p class="hint ay" id="ayHalo" hidden>Las lindes de las capas «Parcelas SIGPAC» (blancas) y «Parcelas SIGPAC, lindes negras» llevan un borde del color contrario para que se vean sobre cualquier fondo. «Sin borde»: solo la línea blanca o negra, más limpia sobre la ortofoto. En la pantalla y en el plano impreso.</p>
       </div>
     </details>
     <input type="file" id="fileImp" accept=".json,application/json" hidden>
@@ -874,7 +876,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '12/12/2026 (82)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '12/12/2026 (83)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -2185,7 +2187,8 @@ function teselaMVT(z, x, y) {
 // sc: de unidades de la tesela a píxeles del lienzo; ox, oy: desplazamiento si el lienzo es solo un trozo (zoom de más de 15)
 /* giro: grados que está girado el mapa; los números se pintan girados al revés para que se lean derechos (JJ, 10/12/2026) */
 /* negro: lindes negras con un halo claro (JJ, 12/12/2026: «una opción en la que el parcelario se dividiese por líneas negras»; las
-   blancas siguen siendo la capa de siempre) */
+   blancas siguen siendo la capa de siempre). El halo (oscuro bajo las blancas, claro bajo las negras) se quita con «Borde de las lindes
+   del SIGPAC: Sin borde» en «Opciones» (S.ajustes.halo = 'no'; JJ, 12/12/2026: «una opción para desactivar dicho outline») */
 function pintarParcelas(cv, d, sc, ox, oy, z, dpr, letra = 1, giro = 0, sinNum = false, negro = false) {
   const g = cv.getContext('2d'), W = cv.width, H = cv.height, m = 4 * dpr;
   g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath();
@@ -2194,7 +2197,7 @@ function pintarParcelas(cv, d, sc, ox, oy, z, dpr, letra = 1, giro = 0, sinNum =
     if (Math.max(ax, bx) < -m || Math.min(ax, bx) > W + m || Math.max(ay, by) < -m || Math.min(ay, by) > H + m) continue;
     g.moveTo(ax, ay); g.lineTo(bx, by);
   }
-  g.strokeStyle = negro ? 'rgba(255,255,255,.45)' : 'rgba(0,0,0,.6)'; g.lineWidth = 3.4 * dpr; g.stroke();
+  if (S.ajustes.halo !== 'no') { g.strokeStyle = negro ? 'rgba(255,255,255,.45)' : 'rgba(0,0,0,.6)'; g.lineWidth = 3.4 * dpr; g.stroke(); }
   g.strokeStyle = negro ? '#000' : '#fff'; g.lineWidth = (negro ? 1.6 : 1.5) * dpr; g.stroke();
   if (z < 15 || sinNum) return; // de lejos, solo las lindes; en el plano impreso los números los pone rotularVecinas
   const fs = (z >= 17 ? 12 : 11) * dpr * letra; // letra: más pequeña en el plano impreso (JJ, 10/12/2026)
@@ -3815,6 +3818,7 @@ $('#menuBase').addEventListener('click', e => {
     toast(S.ajustes.paInstalada ? 'Power Apps se abrirá en la app instalada. Si no guarda, desmarque esta opción y volverá a abrirse en el navegador.' : 'Power Apps se abrirá en el navegador.', '', 10000);
   }
   if (m === 'spConectar') conectarApp();
+  if (m === 'halo') { S.ajustes.halo = bt.dataset.v; guardar(); rotuloHalo(); for (const c of [sigpacP, sigpacPN]) if (c && c._map) c.redraw(); toast(bt.dataset.v === 'no' ? 'Lindes del SIGPAC sin borde.' : 'Lindes del SIGPAC con borde.', ''); }
   if (m === 'ladosC') { S.ajustes.ladosC = bt.dataset.v; guardar(); rotuloLadosC(); pintarMapa(); toast(bt.dataset.v === 'puntos' ? 'Lados compartidos de la base: de puntos.' : 'Lados compartidos de la base: finos.', ''); }
   if (m === 'resGiro') { S.ajustes.resGiro = bt.dataset.v; guardar(); rotuloResGiro(); toast({ no: 'Girar con dos dedos: al momento. El mapa gira en cuanto giran los dedos.', poca: 'Girar con dos dedos: el mapa empieza a girar cuando los dedos han girado 10°.', normal: 'Girar con dos dedos: el mapa empieza a girar cuando los dedos han girado 20°, como antes.' }[bt.dataset.v], ''); }
   if (m === 'margen') { S.ajustes.margen = bt.dataset.v; guardar(); rotuloMargen(); encuadrar(); toast(`Margen del encuadre: ${bt.textContent.toLowerCase()}. Vale para el botón de encuadrar del mapa y para el plano impreso.`); }
@@ -3917,6 +3921,8 @@ function rotuloResGiro() { const v = RES_GIRO[S.ajustes.resGiro] != null ? S.aju
 rotuloResGiro();
 function rotuloLadosC() { const v = S.ajustes.ladosC === 'puntos' ? 'puntos' : 'fino'; for (const b of $$('#segLadosC button')) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); } }
 rotuloLadosC();
+function rotuloHalo() { const v = S.ajustes.halo === 'no' ? 'no' : 'si'; for (const b of $$('#segHalo button')) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); } }
+rotuloHalo();
 function rotuloEtqPP() { $('#btEtqPP').textContent = (S.ajustes.etqPP !== false ? '☑' : '☐') + ' Polígono:parcela bajo el número'; }
 rotuloEtqPP();
 function rotuloInstalada() {

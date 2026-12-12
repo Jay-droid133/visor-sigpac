@@ -866,7 +866,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '12/12/2026 (76)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '12/12/2026 (77)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -2261,7 +2261,7 @@ const capaParc = (op) => {
    M a W − M y de M a H − M. Una rejilla de puntos de dentro de la parcela y del marco (por filas, con los cortes de cada fila con los lados)
    se une en trozos (puntos vecinos de la rejilla). De cada trozo, sus puntos de más lejos a más cerca del borde (de la parcela o del marco);
    los trozos, del más grande al más pequeño. trozoDe(x, y): el trozo de un punto (o −1); dentro(x, y): si un punto está en la parcela. */
-function partesParcela(R, M, W, H) {
+function partesParcela(R, M, W, H, todos = false) {
   const dentro = (x, y) => { let d = false; for (const r of R) { const n = r.length / 2; for (let i = 0, j = n - 1; i < n; j = i++) { const xi = r[2 * i], yi = r[2 * i + 1], xj = r[2 * j], yj = r[2 * j + 1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) d = !d; } } return d; };
   const borde = (x, y) => { let m = Infinity; for (const r of R) { const n = r.length / 2; for (let i = 0, j = n - 1; i < n; j = i++) { const ax = r[2 * j], ay = r[2 * j + 1], dx = r[2 * i] - ax, dy = r[2 * i + 1] - ay, l2 = dx * dx + dy * dy;
     const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0, ex = ax + t * dx - x, ey = ay + t * dy - y; m = Math.min(m, ex * ex + ey * ey); } } return Math.sqrt(m); };
@@ -2289,7 +2289,7 @@ function partesParcela(R, M, W, H) {
     for (let h = 0; h < cel.length; h += salto) { const c = cel[h], i = c % nx, j = (c - i) / nx, x = vx0 + (i + 0.5) * paso, y = vy0 + (j + 0.5) * paso;
       cand.push({ x, y, d: Math.min(borde(x, y), x - M, W - M - x, y - M, H - M - y) }); }
     cand.sort((a, b) => b.d - a.d);
-    trozos.push({ id, area: cel.length * paso * paso, cand: cand.slice(0, 80) });
+    trozos.push({ id, area: cel.length * paso * paso, cand: todos ? cand : cand.slice(0, 80) });
   }
   trozos.sort((a, b) => b.area - a.area);
   // el trozo de un punto; si cae justo en el borde de la rejilla, el de una celda vecina
@@ -2450,8 +2450,9 @@ async function rotularCortadas() {
 }
 /* Globitos de las parcelas de la base que siguen a lo que se ve (JJ, 12/12/2026: «que los globos y etiquetas de las parcelas base
    territorial se muevan dinámicamente según el zoom y según lo que se vea»). Al parar el mapa: si la parcela se ve entera y su globito no
-   queda bajo un botón, el globito está en su sitio de siempre; si su sitio queda fuera de la pantalla o tapado, pasa a la parte de la parcela
-   que se ve (la más grande), sin pisar botones ni otros globitos; y cada otro trozo que se vea de la parcela lleva una copia, si cabe.
+   queda bajo un botón, el globito está en su sitio de siempre; si la parcela está cortada por el borde de la pantalla (o su sitio tapado), va
+   a la parte de la parcela que se ve (la más grande), lo más cerca posible del centro de la pantalla, sin pisar botones ni otros globitos; y
+   cada otro trozo que se vea de la parcela lleva una copia, si cabe.
    Son marcadores: se mueven con el mapa al arrastrar y al hacer zoom, y al parar se vuelven a colocar. El plano impreso no cambia. */
 const SOLO = { on: false }; // botón del ojo: solo el fondo (ponerSoloFondo)
 const GLB = { t: null, lista: [], copias: null, movidos: 0, n: 0 };
@@ -2494,17 +2495,28 @@ function recolocarGlobos() {
     if (x1 < 0 || y1 < 0 || x0 > SW || y0 > SH) { volver(); continue; } // no se ve
     const vale0 = enPant(q0) && tapa(q0) <= 0.25 && !choca(q0);
     if (vale0 && x0 >= M && y0 >= M && x1 <= SW - M && y1 <= SH - M) { volver(); puestos.push(q0); continue; } // entera y en su sitio
-    const pp = partesParcela(R, M, SW, SH);
+    const pp = partesParcela(R, M, SW, SH, true);
     if (!pp.trozos.length) { volver(); continue; }
-    // un sitio del trozo para el globito: dentro de la pantalla, sin tapar nada; si no hay, el punto más hondo del trozo, metido en la pantalla
-    const sitio = (tz, hondo, forzar) => {
-      for (const c of tz.cand) { if (c.d < hondo) break; const q = cajaEn(c.x, c.y); if (enPant(q) && tapa(q) === 0 && !choca(q)) return { x: c.x, y: c.y, q }; }
+    /* Con la parcela cortada, el globito va lo más centrado posible de lo que se ve (JJ, 12/12/2026, con una captura: «que tanto los globos
+       como las etiquetas de las parcelas se vieran en la parte más centrada posible de lo que se está viendo ahora mismo»): de los sitios del
+       trozo con holgura respecto a sus lindes y al marco (la mitad de lo más hondo del trozo, como mucho 80 px), el más cercano al centro de la
+       pantalla, dentro de ella y sin tapar nada; si no hay, el más hondo que quepa; y si tampoco, el más hondo, metido en la pantalla. */
+    const cx = SW / 2, cy = SH / 2;
+    const sitio = (tz, minimo, forzar) => {
+      const umbral = Math.max(minimo, Math.min(tz.cand[0].d * 0.5, 80)); let mejor = null;
+      for (const c of tz.cand) { if (c.d < umbral) continue; const q = cajaEn(c.x, c.y); if (!enPant(q) || tapa(q) > 0 || choca(q)) continue;
+        const dc = Math.hypot(c.x - cx, c.y - cy); if (!mejor || dc < mejor.dc) mejor = { x: c.x, y: c.y, q, dc }; }
+      if (mejor) return mejor;
+      for (const c of tz.cand) { if (c.d < minimo) break; const q = cajaEn(c.x, c.y); if (enPant(q) && tapa(q) === 0 && !choca(q)) return { x: c.x, y: c.y, q }; }
       if (!forzar) return null;
-      const c = tz.cand[0], x = Math.min(SW - M - off.r, Math.max(M - off.l, c.x)), y = Math.min(SH - M - off.b, Math.max(M - off.t, c.y)); return { x, y, q: cajaEn(x, y) };
+      // sin sitio libre: metido en la pantalla, donde menos tape (botones, el resumen, otros globitos), y entre esos el más hondo
+      let peor = null;
+      for (const c of tz.cand) { const x = Math.min(SW - M - off.r, Math.max(M - off.l, c.x)), y = Math.min(SH - M - off.b, Math.max(M - off.t, c.y)), q = cajaEn(x, y);
+        const t = tapa(q) + (choca(q) ? 1 : 0) + (x !== c.x || y !== c.y ? 0.05 : 0); if (!peor || t < peor.t - 1e-6) peor = { x, y, q, t }; }
+      return peor;
     };
-    const con0 = vale0 ? pp.trozoDe(p0.x, p0.y) : -1, tz0 = con0 >= 0 ? con0 : pp.trozos[0].id;
-    if (con0 >= 0) { volver(); puestos.push(q0); }
-    else { const s = sitio(pp.trozos[0], 0, true); mk.setLatLng(aMapa(s.x, s.y)); puestos.push(s.q); movidos++; }
+    const tz0 = pp.trozos[0].id, s0 = sitio(pp.trozos[0], 0, true);
+    mk.setLatLng(aMapa(s0.x, s0.y)); puestos.push(s0.q); movidos++;
     for (const tz of pp.trozos) { if (tz.id === tz0) continue;
       const s = sitio(tz, 10, false); if (!s) continue;
       GLB.copias.addLayer(L.marker(aMapa(s.x, s.y), { icon: iconoNum(G.it), interactive: false, keyboard: false })); puestos.push(s.q); copias++; }

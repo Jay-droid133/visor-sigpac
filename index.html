@@ -574,6 +574,8 @@ html{color-scheme:only light}
         <div class="marg"><span>Margen del encuadre (pantalla y plano)</span><span class="seg" id="segMargen"><button data-m="margen" data-v="poco">Poco</button><button data-m="margen" data-v="normal">Normal</button><button data-m="margen" data-v="mucho">Mucho</button></span></div>
         <div class="marg"><span>Girar con dos dedos <button type="button" class="q" data-ayuda="ayResGiro" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segResGiro"><button data-m="resGiro" data-v="no">Al momento</button><button data-m="resGiro" data-v="poca">Poca resistencia</button><button data-m="resGiro" data-v="normal">Más resistencia</button></span></div>
         <p class="hint ay" id="ayResGiro" hidden>Cuánto hay que girar los dedos antes de que el mapa empiece a girar. «Al momento»: gira en cuanto giran los dedos, también al ampliar o alejar con dos dedos. «Poca resistencia»: a partir de 10°. «Más resistencia»: a partir de 20° (como antes de la versión 79). Si se suelta casi recto, el norte vuelve arriba.</p>
+        <div class="marg"><span>Lados compartidos de la base <button type="button" class="q" data-ayuda="ayLadosC" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segLadosC"><button data-m="ladosC" data-v="fino">Finos</button><button data-m="ladosC" data-v="puntos">De puntos</button></span></div>
+        <p class="hint ay" id="ayLadosC" hidden>Cómo se dibuja el lado que comparten dos parcelas de la base, para que destaque el contorno de fuera: más fino o de puntos, del color de la parcela (si una es nueva o quitada, de su color). En la pantalla y en el plano impreso.</p>
       </div>
     </details>
     <input type="file" id="fileImp" accept=".json,application/json" hidden>
@@ -872,7 +874,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '12/12/2026 (81)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '12/12/2026 (82)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -3286,7 +3288,8 @@ function capaParcela(it, d, interactivo, bn, lados) {
   const segs = contorno(d.rec), raya = { color: COL, opacity: 1, interactive: false, lineCap: 'round', dashArray: it.est === 'quitada' ? '9 6' : bn && it.est === 'nueva' ? '0.1 6' : null };
   const fuera = lados ? segs.filter(sg => { const k = claveLado(sg); return !lados.fino.has(k) && !lados.no.has(k); }) : segs, finos = lados ? segs.filter(sg => lados.fino.has(claveLado(sg))) : [];
   if (fuera.length) g.addLayer(L.polyline(fuera, Object.assign({ weight: bn ? 2.5 : 3 }, raya)));
-  if (finos.length) g.addLayer(L.polyline(finos, Object.assign({ weight: bn ? 1.25 : 1.5 }, raya)));
+  // de puntos (JJ, 12/12/2026: «y si las lindes entre parcelas de la base fueran de líneas de puntos? Puedes poner otra opción»), con el grosor de fuera
+  if (finos.length) g.addLayer(L.polyline(finos, S.ajustes.ladosC === 'puntos' ? Object.assign({}, raya, { weight: bn ? 2.5 : 3, dashArray: it.est === 'quitada' ? '9 6' : '0.1 7' }) : Object.assign({ weight: bn ? 1.25 : 1.5 }, raya)));
   const pe = puntoEtiqueta(d.rec);
   if (pe) { const mk = L.marker(pe, { icon: iconoNum(it), interactive: false, keyboard: false }); g.addLayer(mk); g.globo = { mk, pe: L.latLng(pe) }; }
   if (interactivo && HOVER && !verRec) fill.bindTooltip(textoParcela(it, d), { sticky: true });
@@ -3812,6 +3815,7 @@ $('#menuBase').addEventListener('click', e => {
     toast(S.ajustes.paInstalada ? 'Power Apps se abrirá en la app instalada. Si no guarda, desmarque esta opción y volverá a abrirse en el navegador.' : 'Power Apps se abrirá en el navegador.', '', 10000);
   }
   if (m === 'spConectar') conectarApp();
+  if (m === 'ladosC') { S.ajustes.ladosC = bt.dataset.v; guardar(); rotuloLadosC(); pintarMapa(); toast(bt.dataset.v === 'puntos' ? 'Lados compartidos de la base: de puntos.' : 'Lados compartidos de la base: finos.', ''); }
   if (m === 'resGiro') { S.ajustes.resGiro = bt.dataset.v; guardar(); rotuloResGiro(); toast({ no: 'Girar con dos dedos: al momento. El mapa gira en cuanto giran los dedos.', poca: 'Girar con dos dedos: el mapa empieza a girar cuando los dedos han girado 10°.', normal: 'Girar con dos dedos: el mapa empieza a girar cuando los dedos han girado 20°, como antes.' }[bt.dataset.v], ''); }
   if (m === 'margen') { S.ajustes.margen = bt.dataset.v; guardar(); rotuloMargen(); encuadrar(); toast(`Margen del encuadre: ${bt.textContent.toLowerCase()}. Vale para el botón de encuadrar del mapa y para el plano impreso.`); }
   if (m === 'offline') abrirOffline();
@@ -3911,6 +3915,8 @@ function rotuloMargen() { const v = MARGEN[S.ajustes.margen] != null ? S.ajustes
 rotuloMargen();
 function rotuloResGiro() { const v = RES_GIRO[S.ajustes.resGiro] != null ? S.ajustes.resGiro : 'no'; for (const b of $$('#segResGiro button')) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); } }
 rotuloResGiro();
+function rotuloLadosC() { const v = S.ajustes.ladosC === 'puntos' ? 'puntos' : 'fino'; for (const b of $$('#segLadosC button')) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); } }
+rotuloLadosC();
 function rotuloEtqPP() { $('#btEtqPP').textContent = (S.ajustes.etqPP !== false ? '☑' : '☐') + ' Polígono:parcela bajo el número'; }
 rotuloEtqPP();
 function rotuloInstalada() {
@@ -4330,7 +4336,7 @@ if (esMovil()) abrirPanel(!base().items.length);
 // Abrir sin cobertura (JJ, 10/12/2026): en https (GitHub Pages), sw.js guarda la página y Leaflet en el aparato.
 // Abierta como archivo (file://) no se puede ni hace falta; si falta sw.js, la página sigue igual.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { capaParcela, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS };
 rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas

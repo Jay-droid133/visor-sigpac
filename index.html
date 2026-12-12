@@ -879,7 +879,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '12/12/2026 (84)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '12/12/2026 (85)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1151,6 +1151,10 @@ async function cargarParcela(it, forzar) {
   } catch (e) {
     DATA.set(k, c ? { st: 'ok', rec: c.rec, cacheT: c.t, aviso: e.message } : { st: 'error', err: e.message });
   }
+  /* Globitos que bailaban al abrir una base grande (JJ, 12/12/2026): cada parcela se pinta primero con lo guardado y luego se pide otra vez
+     al SIGPAC; casi siempre llega igual, y entonces el mapa no se repinta (la lista y los totales sí, por el aviso de datos guardados) */
+  const dn = DATA.get(k);
+  if (c && dn && dn.st === 'ok' && JSON.stringify(dn.rec) === JSON.stringify(c.rec)) { pintarLista(); pintarTotales(); estadoCampo(); return; }
   pintar();
 }
 function resumen(rec) {
@@ -3303,11 +3307,19 @@ function capaParcela(it, d, interactivo, bn, lados) {
 }
 function pintarMapa() {
   if (!map) return;
+  /* Al repintar, cada globito nace donde estaba el de antes (no en su sitio de la parcela entera) y las copias de los trozos se conservan:
+     recolocarGlobos los deja quietos si siguen a gusto. Antes, cada repintado los ponía en su sitio y luego se deslizaban otra vez a la
+     parte que se ve: al abrir una base grande bailaban hasta que terminaba de cargar (JJ, 12/12/2026: «Su comportamiento durante la
+     navegación me parece perfecto. Únicamente me gustaría evitar ese efecto inicial»). */
+  const antes = new Map(GLB.lista.map(G => [G.it.id, G.mk.getLatLng()]));
   grpParc.clearLayers(); grpPts.clearLayers(); grpRec.clearLayers();
-  ponerElegidas(); GLB.lista = []; if (GLB.copias) GLB.copias.clearLayers(); GLB.cop = null;
+  ponerElegidas(); GLB.lista = [];
   const pares = base().items.map(it => ({ it, d: datos(it) })).filter(x => x.d && x.d.st === 'ok' && x.d.rec.length), lados = ladosCompartidos(pares);
+  if (GLB.cop) { const vivos = new Map(pares.map(x => [x.it.id, x.it]));
+    for (const [id, ms] of [...GLB.cop]) { const it = vivos.get(id); if (it) for (const m of ms) m.setIcon(iconoNum(it)); else { for (const m of ms) GLB.copias.removeLayer(m); GLB.cop.delete(id); } } }
   for (const { it, d } of pares) {
     const cp = capaParcela(it, d, true, false, lados.get(it.id)); grpParc.addLayer(cp);
+    if (cp.globo && antes.has(it.id)) cp.globo.mk.setLatLng(antes.get(it.id));
     if (cp.globo) GLB.lista.push({ it, mk: cp.globo.mk, pe: cp.globo.pe, rings: anillosParcela(d.rec) });
     if (S.ajustes.modo === 'recinto') for (const r of d.rec) { const pe = puntoEtiqueta([r]); if (pe) grpRec.addLayer(L.marker(pe, { icon: L.divIcon({ className: 'lblr', html: `<span>r${r.r}</span>`, iconSize: [0, 0] }), interactive: false, keyboard: false })); }
   }

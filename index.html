@@ -296,6 +296,9 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .ctl button#btQuitarP.on{background:#3b4650;color:#fff}
 .ctl button#btQuitarP.on.fij{background:var(--ama);color:#3d3000}
 /* Candado: solo lectura (JJ, 11/12/2026). Los dos dibujos van siempre dentro del botón: se cambia cuál se ve */
+.ctl button#btOjo .tachado{display:none}
+.ctl button#btOjo.on{background:#3b4650;color:#fff}
+.ctl button#btOjo.on .tachado{display:inline}
 .ctl button#btCandado .ce{display:none}
 .ctl button#btCandado.on{background:#3b4650;color:#fff}
 .ctl button#btCandado.on .ce{display:inline}
@@ -861,7 +864,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '12/12/2026 (74)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '12/12/2026 (75)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1260,6 +1263,7 @@ function anadir(lista) { // lista de {p,m,mn,a,z,pol,par}; devuelve nº añadida
 function ponerModoCampo(m) {
   if (m && modoCampo !== m && conCandado()) return;
   modoCampo = modoCampo === m ? null : m;
+  if (modoCampo && SOLO.on) ponerSoloFondo(false);
   if (modoCampo && map && map.closePopup) map.closePopup();
   if (modoCampo && esMovil()) abrirPanel(false);
   estadoCampo();
@@ -2418,6 +2422,7 @@ async function rotularCortadas() {
    queda bajo un botón, el globito está en su sitio de siempre; si su sitio queda fuera de la pantalla o tapado, pasa a la parte de la parcela
    que se ve (la más grande), sin pisar botones ni otros globitos; y cada otro trozo que se vea de la parcela lleva una copia, si cabe.
    Son marcadores: se mueven con el mapa al arrastrar y al hacer zoom, y al parar se vuelven a colocar. El plano impreso no cambia. */
+const SOLO = { on: false }; // botón del ojo: solo el fondo (ponerSoloFondo)
 const GLB = { t: null, lista: [], copias: null, movidos: 0, n: 0 };
 function programarGlobos(ms = 200) { clearTimeout(GLB.t); GLB.t = setTimeout(() => { try { recolocarGlobos(); } catch (e) { console.warn('recolocarGlobos', e); } }, ms); }
 // anillos de la parcela en coordenadas del mapa (para pasarlos a la pantalla en cada parada)
@@ -2428,7 +2433,7 @@ function anillosParcela(rec) {
 }
 function recolocarGlobos() {
   if (!map) return 0;
-  if (!GLB.copias) GLB.copias = L.layerGroup().addTo(map);
+  if (!GLB.copias) { GLB.copias = L.layerGroup(); if (!SOLO.on) GLB.copias.addTo(map); }
   GLB.copias.clearLayers();
   const size = map.getSize(), g = GIRO.b, hh = size.x / 2, SW = g ? GIRO.w : size.x, SH = g ? GIRO.h : size.y, M = 4;
   const aPlaca = (x, y) => g ? rotPt(x - GIRO.ox - hh, y - GIRO.oy - hh, g).add([hh, hh]) : L.point(x, y);
@@ -2694,7 +2699,7 @@ if (HAY_MAPA) {
   // Un solo parcelario a la vez; lo elegido en el mapa vale también para imprimir
   const claveCapa = l => l === sigpacR ? 'sigpac' : l === sigpacP ? 'parc' : 'cat';
   map.on('overlayadd', e => { const k = claveCapa(e.layer); if (S.ajustes.capa !== k) cambiarCapa(k); }); // Leaflet también lo avisa al añadirla desde el código
-  map.on('overlayremove', e => { if (S.ajustes.capa === claveCapa(e.layer)) cambiarCapa('no'); });
+  map.on('overlayremove', e => { if (!SOLO.on && S.ajustes.capa === claveCapa(e.layer)) cambiarCapa('no'); }); // con el ojo cerrado no es que se haya quitado la capa
   // El parcelario se elige en el botón de capas (JJ, 10/12/2026: el desplegable «Sin parcelario» del mapa estorbaba).
   // Uno solo a la vez: marcar uno quita el otro; ninguno marcado = sin parcelario.
   // con un popup o menú abierto se esconde el desplegable del parcelario, que quedaría encima
@@ -2740,6 +2745,14 @@ if (HAY_MAPA) {
     L.DomEvent.disableClickPropagation(d); return d; } });
   map.addControl(new Cand());
   $('#btCandado').onclick = () => ponerCandado(!S.ajustes.candado);
+  // Ojo (JJ, 12/12/2026): ver solo el fondo
+  const Ojo = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
+    const d = L.DomUtil.create('div', 'ctl leaflet-bar');
+    d.innerHTML = '<button id="btOjo" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="tachado" d="M4 4l16 16"/></svg></button>';
+    L.DomEvent.disableClickPropagation(d); return d; } });
+  map.addControl(new Ojo());
+  $('#btOjo').onclick = () => ponerSoloFondo(!SOLO.on);
+  ponerSoloFondo(false);
   $('#btQuitarCandado').onclick = () => ponerCandado(false);
   ponerCandado(S.ajustes.candado, true);
   // Encuadrar (JJ, 10/12/2026): las parcelas y los puntos de la base. Sustituye a «Encuadrar todo», que estaba bajo la lista
@@ -2832,7 +2845,7 @@ prepararDeslizarPanel();
 function ordenBotones() {
   map.zoomControl.setPosition('bottomright');
   const esq = map._controlCorners.topleft;
-  for (const s of ['#btFull', '#btEncuadre', '#btLoc', '#btBrujula', '#btElegir', '#btCandado']) {
+  for (const s of ['#btFull', '#btEncuadre', '#btLoc', '#btBrujula', '#btElegir', '#btCandado', '#btOjo']) {
     const b = esq.querySelector(s); if (b) esq.appendChild(b.closest('.leaflet-control'));
   }
 }
@@ -3121,7 +3134,7 @@ function pintarMapa() {
 }
 // Números de recinto: solo en modo «recintos» y con zoom suficiente para que no se amontonen
 function verEtiquetasRec() {
-  const on = S.ajustes.modo === 'recinto' && map.getZoom() >= 16;
+  const on = S.ajustes.modo === 'recinto' && map.getZoom() >= 16 && !SOLO.on;
   if (on && !map.hasLayer(grpRec)) grpRec.addTo(map); else if (!on && map.hasLayer(grpRec)) map.removeLayer(grpRec);
 }
 let avisoZoomSig = false;
@@ -3133,7 +3146,22 @@ function cambiarCapa(c) {
 function aplicarCapa() {
   const c = S.ajustes.capa; $('#selCapa').value = c;
   if (!map) return;
-  for (const [l, k] of [[sigpacR, 'sigpac'], [sigpacP, 'parc'], [catastro, 'cat']]) { if (k === c) { if (!map.hasLayer(l)) l.addTo(map); } else if (map.hasLayer(l)) map.removeLayer(l); }
+  for (const [l, k] of [[sigpacR, 'sigpac'], [sigpacP, 'parc'], [catastro, 'cat']]) { if (k === c && !SOLO.on) { if (!map.hasLayer(l)) l.addTo(map); } else if (map.hasLayer(l)) map.removeLayer(l); }
+}
+/* Botón del ojo (JJ, 12/12/2026: «un botón para quitar cualquier capa que no sea el fondo»): esconde las parcelas de la base con sus
+   globitos, los puntos, los números de recinto, los recintos o parcelas SIGPAC, el Catastro y los números añadidos; otro toque los vuelve
+   a poner. Solo en esta sesión (al abrir la página se ve todo). La ubicación del GPS y la chincheta se quedan. */
+function ponerSoloFondo(si) {
+  SOLO.on = !!si;
+  const bt = $('#btOjo');
+  if (bt) { bt.classList.toggle('on', SOLO.on); bt.setAttribute('aria-pressed', SOLO.on);
+    bt.title = SOLO.on ? 'Solo el fondo: pulse para volver a ver las parcelas y las demás capas' : 'Ver solo el fondo (esconde las parcelas y las demás capas)';
+    bt.setAttribute('aria-label', SOLO.on ? 'Volver a ver las capas' : 'Ver solo el fondo'); }
+  if (!map) return;
+  for (const l of [grpParc, grpPts, GLB.copias]) if (l) { if (SOLO.on) map.removeLayer(l); else if (!map.hasLayer(l)) l.addTo(map); }
+  if (SOLO.on && map.hasLayer(grpRec)) map.removeLayer(grpRec);
+  if (!SOLO.on) { verEtiquetasRec(); programarGlobos(); }
+  aplicarCapa();
 }
 // Direcciones de las teselas de una zona, del zoom 13 al 18, de todas las capas que se pueden guardar (las mismas que pide el mapa)
 const Z_OFF = [13, 18];
@@ -4119,7 +4147,7 @@ if (esMovil()) abrirPanel(!base().items.length);
 // Abrir sin cobertura (JJ, 10/12/2026): en https (GitHub Pages), sw.js guarda la página y Leaflet en el aparato.
 // Abierta como archivo (file://) no se puede ni hace falta; si falta sw.js, la página sigue igual.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { partesParcela, rotularCortadas, CORT, recolocarGlobos, GLB, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { partesParcela, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS };
 rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas

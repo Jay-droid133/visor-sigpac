@@ -402,7 +402,9 @@ body.candado #lista .fila input{background:transparent;border-color:transparent;
 #pmap{position:absolute;inset:0;background:#fff}
 #pmap svg.vecinas{position:absolute;left:0;top:0;z-index:450;pointer-events:none}
 /* números de las parcelas cortadas (pantalla): crecen y menguan con el zoom como los de las teselas; en la animación del zoom, a su ritmo */
-.etq-cortada{background:none;border:0}
+.etq-cortada,.etq-num{background:none;border:0}
+.etq-num svg{display:block;overflow:visible;transform:scale(calc(var(--e,1) * var(--k,1)))}
+.leaflet-zoom-anim .etq-num svg{transition:transform .25s cubic-bezier(0,0,.25,1)}
 .etq-cortada svg{display:block;overflow:visible;transform:scale(var(--esc,1))}
 .leaflet-zoom-anim .etq-cortada svg{transition:transform .25s cubic-bezier(0,0,.25,1)}
 .north{position:absolute;top:4mm;right:4mm;z-index:800;width:15mm;height:20mm;background:rgba(255,255,255,.88);border:1px solid #000;border-radius:2px;
@@ -864,7 +866,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '12/12/2026 (75)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '12/12/2026 (76)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -2198,6 +2200,20 @@ function pintarParcelas(cv, d, sc, ox, oy, z, dpr, letra = 1, giro = 0, sinNum =
     g.save(); g.translate(x, yy); g.rotate(rad); g.strokeText(e.txt, 0, 0); g.fillText(e.txt, 0, 0); g.restore();
   }
 }
+/* Números del parcelario como objetos (JJ, 12/12/2026: «que las etiquetas de las parcelas del parcelario fuesen objetos … que se mantuviesen
+   siempre horizontales mientras giro»). En el mapa de la pantalla, cada número es un marcador (panel «numParc», clase etq-num): se gira al
+   revés como los globitos, así que va derecho durante todo el giro; se crea al pintar su tesela y se quita al soltarla. Cada número va en la
+   tesela donde cae su punto (antes, uno cerca de la junta salía en dos lienzos). Crece o mengua con el zoom como su tesela:
+   escala 2^(zoom − zoom de la tesela) = --e (del panel, 2^(zoom − 15)) × --k (del número, 2^(15 − zoom de la tesela)). El plano impreso
+   no cambia (va sin números: los pone rotularVecinas). */
+const NUMP = { capa: null, med: null };
+function escalaNumP(z) { const pane = map && map.getPane('numParc'); if (pane) pane.style.setProperty('--e', String(2 ** (z - 15))); }
+function svgNumero(txt, fs) {
+  if (!NUMP.med) NUMP.med = document.createElement('canvas').getContext('2d');
+  NUMP.med.font = '700 ' + fs + 'px "Segoe UI",Arial,sans-serif';
+  const trazo = 3, w = Math.ceil(NUMP.med.measureText(txt).width + 4 + trazo * 2), h = Math.ceil(fs * 1.15 + trazo * 2);
+  return { w, h, html: `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><text x="${w / 2}" y="${h / 2}" font-family="Segoe UI,Arial,sans-serif" font-weight="700" font-size="${fs}" text-anchor="middle" dominant-baseline="central" fill="#fff" stroke="rgba(0,0,0,.8)" stroke-width="${trazo}" stroke-linejoin="round" paint-order="stroke">${esc(txt)}</text></svg>` };
+}
 let CapaParcelas = null;
 const capaParc = (op) => {
   if (!CapaParcelas) CapaParcelas = L.GridLayer.extend({
@@ -2208,22 +2224,37 @@ const capaParc = (op) => {
       this._pintar(t, c).then(() => done(null, t), e => done(e, t));
       return t;
     },
-    // el plano impreso no gira; en el mapa, los números van derechos aunque el mapa esté girado
-    _giro() { return this._map && this._map === map && map.getBearing ? map.getBearing() : 0; },
-    _pintar(t, c, borrar) {
-      const s = this.getTileSize(), dpr = t.width / s.x, giro = this._giro();
+    // en el mapa de la pantalla, los números son marcadores (NUMP); en el plano impreso, ninguno (sinNum)
+    _objetos() { return this._map === map && !this.options.sinNum; },
+    _pintar(t, c) {
+      const s = this.getTileSize(), dpr = t.width / s.x, obj = this._objetos();
       const zd = Math.min(15, c.z), k = 2 ** (c.z - zd), X = Math.floor(c.x / k), Y = Math.floor(c.y / k);
-      t._giro = giro;
       return teselaMVT(zd, X, Y).then(d => {
-        if (t._giro !== giro) return; // entretanto se ha pedido otro giro
-        if (borrar) t.getContext('2d').clearRect(0, 0, t.width, t.height);
-        if (d) pintarParcelas(t, d, s.x * k / d.E * dpr, (c.x - X * k) * s.x * dpr, (c.y - Y * k) * s.y * dpr, c.z, dpr, this.options.letra || 1, giro, !!this.options.sinNum);
+        if (d) pintarParcelas(t, d, s.x * k / d.E * dpr, (c.x - X * k) * s.x * dpr, (c.y - Y * k) * s.y * dpr, c.z, dpr, this.options.letra || 1, 0, !!this.options.sinNum || obj);
+        if (obj && t.parentNode !== null) this._numeros(t, c, d, k, X, Y);
       });
     },
-    // al cambiar el giro: vuelve a pintar las teselas que ya están, en su sitio (sin dejar el mapa en blanco)
-    repintar() { const g = this._giro(); for (const tl of Object.values(this._tiles || {})) if (tl.el._giro !== g) this._pintar(tl.el, tl.coords, true).catch(() => { }); }
+    _numeros(t, c, d, k, X, Y) {
+      this._quitarNumeros(t);
+      if (!d || c.z < 15 || !this._map) return;
+      if (!NUMP.capa) { const pane = map.getPane('numParc') || map.createPane('numParc'); pane.style.zIndex = 390; pane.style.pointerEvents = 'none'; escalaNumP(map.getZoom()); NUMP.capa = L.layerGroup().addTo(map); }
+      const T = 256, x0 = c.x * T, y0 = c.y * T, fs = c.z >= 17 ? 12 : 11, kk = 2 ** (15 - c.z), lista = [];
+      for (const e of d.etqs) {
+        if (c.z === 15 && e.ha < 2) continue; // en el zoom 15, solo las grandes: si no, no se leen
+        if (ELEGIDAS.has(e.k)) continue; // ya tiene su globito
+        const gx = (X * T + e.x * T / d.E) * k, gy = (Y * T + e.y * T / d.E) * k; // en píxeles del mundo al zoom de la tesela
+        if (gx < x0 || gx >= x0 + T || gy < y0 || gy >= y0 + T) continue; // cada número, solo en la tesela donde cae
+        const n = svgNumero(e.txt, fs);
+        lista.push(L.marker(map.unproject([gx, gy], c.z), { pane: 'numParc', interactive: false, keyboard: false,
+          icon: L.divIcon({ className: 'etq-num', html: n.html.replace('<svg ', `<svg style="--k:${kk}" `), iconSize: [n.w, n.h], iconAnchor: [n.w / 2, n.h / 2] }) }).addTo(NUMP.capa));
+      }
+      t._nums = lista;
+    },
+    _quitarNumeros(t) { if (t && t._nums) { for (const m of t._nums) if (NUMP.capa) NUMP.capa.removeLayer(m); t._nums = null; } }
   });
-  return new CapaParcelas(op);
+  const capa = new CapaParcelas(op);
+  capa.on('tileunload', e => capa._quitarNumeros(e.tile));
+  return capa;
 };
 /* Trozos separados que se ven de una parcela (JJ, 12/12/2026: «si en el visor o en el plano una parcela está cortada pero se ven 2 partes
    de ella, que se vea el número en cada parte»; vale también para una parcela de recintos separados). R: anillos en píxeles; el marco va de
@@ -2368,7 +2399,7 @@ async function rotularCortadas() {
   const fuera = q => q.x < M || q.y < M || q.x > SW - M || q.y > SH - M;
   // Lo que no se debe tapar: botones, avisos, globitos, bocadillos y tarjetas
   const C = map.getContainer(), cr = C.getBoundingClientRect();
-  const ocup = [...C.querySelectorAll('.leaflet-control, .leaflet-marker-icon:not(.etq-cortada), .leaflet-marker-icon:not(.etq-cortada) *, .leaflet-popup, .leaflet-tooltip, #resumenMapa, #gpsBox, #chipCampo, #asaBotones, #asaPanel')]
+  const ocup = [...C.querySelectorAll('.leaflet-control, .leaflet-marker-icon:not(.etq-cortada):not(.etq-num), .leaflet-marker-icon:not(.etq-cortada):not(.etq-num) *, .leaflet-popup, .leaflet-tooltip, #resumenMapa, #gpsBox, #chipCampo, #asaBotones, #asaPanel')]
     .filter(el => el.getClientRects().length).map(el => { const r = el.getBoundingClientRect(); return { l: r.left - cr.left, t: r.top - cr.top, r: r.right - cr.left, b: r.bottom - cr.top }; }).filter(o => o.r > o.l && o.b > o.t);
   const libre = q => !ocup.some(o => q.l < o.r + 2 && q.r > o.l - 2 && q.t < o.b + 2 && q.b > o.t - 2);
   // del mismo tamaño que los números de las teselas, que con el zoom libre se ven a escala 2^(zoom − zoom de la tesela)
@@ -2593,16 +2624,6 @@ function prepararGiro() {
   gestoGiro();
 }
 // sinFlecha: lo llama la propia flecha en «el mapa gira conmigo» (si no, se llamarían una a otra sin parar)
-/* Números del parcelario SIGPAC derechos al girar: se repintan cuando el giro se para un momento (¼ s) y, si no para
-   (el mapa gira conmigo), como mucho cada 1,2 s */
-let tRepParc = null, tRepParc0 = 0;
-function repintarParcGiro() {
-  if (!sigpacP || !map || !map.hasLayer(sigpacP)) return;
-  const ya = () => { clearTimeout(tRepParc); tRepParc = null; tRepParc0 = 0; sigpacP.repintar(); };
-  if (!tRepParc0) tRepParc0 = Date.now();
-  clearTimeout(tRepParc);
-  if (Date.now() - tRepParc0 > 1200) ya(); else tRepParc = setTimeout(ya, 250);
-}
 function ponerGiro(b, sinFlecha) {
   if (!map || !GIRO.placa) return;
   b = normAng(+b || 0); if (Math.abs(b) < 0.01) b = 0;
@@ -2616,7 +2637,6 @@ function ponerGiro(b, sinFlecha) {
   } else GIRO.b = b;
   GIRO.placa.style.transform = b ? 'rotate(' + (-b) + 'deg)' : '';
   GIRO.placa.style.setProperty('--antigiro', b + 'deg');
-  repintarParcGiro();
   const s = document.querySelector('#btBrujula svg'); if (s) s.style.transform = b ? 'rotate(' + (-b) + 'deg)' : '';
   if (!sinFlecha) pintarRumbo();
   map.fire('rotate', { bearing: b });
@@ -2769,6 +2789,7 @@ if (HAY_MAPA) {
   map.on('moveend resize', () => programarCortadas()); map.on('rotate', () => programarCortadas(400)); map.on('zoomstart', () => clearTimeout(CORT.t));
   map.on('moveend resize', () => programarGlobos()); map.on('rotate', () => programarGlobos(400)); map.on('zoomstart', () => clearTimeout(GLB.t));
   map.on('zoom', () => escalaCortadas(map.getZoom())); map.on('zoomanim', e => escalaCortadas(e.zoom));
+  map.on('zoom', () => escalaNumP(map.getZoom())); map.on('zoomanim', e => escalaNumP(e.zoom));
   sigpacP.on('add', () => programarCortadas()); sigpacP.on('remove', () => { clearTimeout(CORT.t); quitarCortadas(); });
   ordenBotones();
   prepararDeslizarBotones();
@@ -4147,7 +4168,7 @@ if (esMovil()) abrirPanel(!base().items.length);
 // Abrir sin cobertura (JJ, 10/12/2026): en https (GitHub Pages), sw.js guarda la página y Leaflet en el aparato.
 // Abierta como archivo (file://) no se puede ni hace falta; si falta sw.js, la página sigue igual.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { partesParcela, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { NUMP, partesParcela, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS };
 rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas

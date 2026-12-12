@@ -378,13 +378,12 @@ body.candado #lista .fila input{background:transparent;border-color:transparent;
 .pvhold{margin:16px auto;transform-origin:top left}
 .pvsc{transform-origin:top left;width:max-content}
 .pg{background:#fff;color:#000;margin:0 0 16px;box-shadow:0 3px 14px rgba(0,0,0,.35);overflow:hidden;font-family:"Segoe UI",Arial,sans-serif}
-.pg-map{width:297mm;height:210mm;padding:9mm 10mm;display:flex;flex-direction:column}
-/* el mapa ocupa lo que dejan la línea de arriba (que puede partirse en dos) y el pie: así el pie siempre cabe */
-.pg-map .pmapbox{flex:1 1 auto;height:auto;min-height:0}
-.pg-map .ph,.pg-map .pf{flex:none}
+.pg-map{width:297mm;height:210mm;padding:6mm;display:flex;flex-direction:column}
+/* Plano lo más grande posible (JJ, 12/12/2026): sin pie; leyenda y superficie total van en el recuadro del mapa (#rmin) y las
+   fuentes en la atribución. El mapa ocupa lo que deja la línea de arriba (que puede partirse en dos) */
+.pg-map .pmapbox{flex:1 1 0;width:auto;height:auto;min-height:0}
+.pg-map .ph{flex:none}
 .pg-map.vert{width:210mm;height:297mm}
-.pg-map.vert .pmapbox{width:190mm;height:234mm}
-.pg-map.vert .pf{grid-template-columns:1fr auto}
 .pg-rel{width:210mm;min-height:297mm;padding:12mm}
 .ph{display:flex;justify-content:space-between;align-items:flex-end;gap:12mm;border-bottom:2px solid #000;padding-bottom:2mm;margin-bottom:2.5mm}
 .ph h1{font-size:19pt;margin:0;line-height:1.1}
@@ -392,15 +391,14 @@ body.candado #lista .fila input{background:transparent;border-color:transparent;
 .ph .dt{text-align:right;font-size:9.5pt;white-space:nowrap}
 .ph p.dat{color:#000;font-weight:700}
 /* Plano: una sola línea arriba, titular · REGA · «finca» · municipio (JJ, 11/12/2026) */
-.ph.ph1{align-items:baseline;gap:8mm;padding-bottom:1.5mm}
-.ph.ph1 h1{font-size:12.5pt;line-height:1.2}
-.ph.ph1 .dt{font-size:9pt}
+.ph.ph1{align-items:baseline;gap:6mm;padding-bottom:1mm;margin-bottom:1.5mm;border-bottom-width:1.5px}
+.ph.ph1 h1{font-size:10pt;line-height:1.2}
+.ph.ph1 .dt{font-size:8pt}
 #inRega{text-transform:uppercase}
 .pmapbox{position:relative;width:277mm;height:160mm;border:1px solid #000}
 #pmap{position:absolute;inset:0;background:#fff}
 .north{position:absolute;top:4mm;right:4mm;z-index:800;width:15mm;height:20mm;background:rgba(255,255,255,.88);border:1px solid #000;border-radius:2px;
   -webkit-print-color-adjust:exact;print-color-adjust:exact}
-.pf{display:grid;grid-template-columns:auto 1fr auto;gap:6mm;align-items:start;margin-top:2.5mm;font-size:9pt}
 .leg{display:flex;gap:5mm;flex-wrap:wrap;align-items:center}
 .leg span{display:inline-flex;align-items:center;gap:1.8mm}
 .leg i{display:inline-block;width:7mm;height:4mm;border:2px solid var(--red);background:rgba(225,6,0,.25);-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -410,8 +408,8 @@ body.candado #lista .fila input{background:transparent;border-color:transparent;
 /* Blanco y negro: el fondo en grises y más claro, rayado negro, números en negro sobre blanco */
 .pg.bn .leaflet-tile-pane{filter:grayscale(1) brightness(1.18) contrast(.78)}
 .pg.bn .pmk,.pg.bn .leg .bubl{filter:grayscale(1)}
-.pg.bn .leg i{border-color:#000;background:repeating-linear-gradient(135deg,#000 0 1px,#fff 1px 4px)}
-.pg.bn .leg i.mor{background:repeating-linear-gradient(45deg,#000 0 1px,#fff 1px 4px)}
+.pg.bn .leg i{border-color:#000;background:repeating-linear-gradient(135deg,#000 0 .7px,#fff .7px 5px)}
+.pg.bn .leg i.mor{background:repeating-linear-gradient(45deg,#000 0 .7px,#fff .7px 5px)}
 .pg.bn .leg i.azu{border-style:dotted;border-width:3px}
 .pg.bn .leg i.ama{background:#fff}
 .pg.bn .lbl span{border-color:#000;color:#000;background:#fff;box-shadow:none}
@@ -428,11 +426,14 @@ table.rel tr.tt2 td{font-weight:700}
 .rmin .rl span{white-space:nowrap}
 .rmin .rl b{display:inline-block;min-width:4.5mm;text-align:right;margin-right:1.2mm}
 .rmin .qui{text-decoration:line-through}
-.pf .tot2{text-align:right;font-weight:700;font-size:11pt;white-space:nowrap}
-.pf .src{grid-column:1/4;color:#444;font-size:7.5pt}
+.rmin .leg{display:flex;flex-direction:column;align-items:flex-start;gap:.7mm;max-width:80mm;margin-top:1mm;padding-top:1mm;border-top:1px solid #000}
+.rmin .leg i{width:5.5mm;height:3.2mm}
+.rmin .tot2{margin-top:1mm;padding-top:1mm;border-top:1px solid #000;font-weight:700;font-size:9.5pt;white-space:nowrap}
+.rmin .tot2 small{display:block;font-weight:400;font-size:7.5pt}
+.rmin>.leg:first-child,.rmin>.tot2:first-child{margin-top:0;padding-top:0;border-top:0}
 .pg .leaflet-control-scale-line{font-size:10px;border-color:#000;border-width:2px;background:rgba(255,255,255,.85);color:#000;
   -webkit-print-color-adjust:exact;print-color-adjust:exact}
-.pg .leaflet-control-attribution{font-size:8px}
+.pg .leaflet-control-attribution{font-size:6.5pt;line-height:1.3;background:rgba(255,255,255,.85);color:#222}
 /* Globitos del plano impreso algo más pequeños (JJ, 10/12/2026; antes 28 px y letra 15/12) */
 .pg .lbl span{font-size:13px;line-height:18px;min-width:24px;height:24px;padding:0 4px;border-width:2.5px}
 .pg .lbl i{top:13px;font-size:10.5px;line-height:13px;padding:0 3px}
@@ -855,7 +856,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '11/12/2026 (68)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '12/12/2026 (69)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -3620,7 +3621,7 @@ function escalaAprox(m) {
   return Math.round(den / p) * p;
 }
 /* Hoja del plano (JJ, 10/12/2026): apaisada o vertical. En «Automática» se elige la que deja las parcelas más grandes
-   (la que da más escala a la zona, con su margen, en el hueco del mapa de cada hoja: 277 × 160 mm o 190 × 234 mm). */
+   (la que da más escala a la zona, con su margen, en el hueco del mapa de cada hoja: 285 × 190 mm o 198 × 277 mm). */
 function orientPlano(b, puntos) {
   const o = S.ajustes.orient; if (o === 'h' || o === 'v') return o;
   const bb = L.latLngBounds([]);
@@ -3629,13 +3630,15 @@ function orientPlano(b, puntos) {
   if (!bb.isValid()) return 'h';
   const z = margenBB(bb), a = L.CRS.EPSG3857.project(z.getSouthWest()), c = L.CRS.EPSG3857.project(z.getNorthEast());
   const w = Math.max(Math.abs(c.x - a.x), 1), h = Math.max(Math.abs(c.y - a.y), 1);
-  return Math.min(190 / w, 234 / h) > Math.min(277 / w, 160 / h) * 1.02 ? 'v' : 'h';
+  return Math.min(198 / w, 277 / h) > Math.min(285 / w, 190 / h) * 1.02 ? 'v' : 'h';
 }
 function codIne(it) {
   const l = INE_MUN[+it.p], k = it.mn ? normMun(it.mn) : '';
   if (l && k) for (const x of l.split('|')) { const n = normMun(x.slice(3)); if ((MUN_ALIAS[n] || n) === k) return x.slice(0, 3); }
   return String(it.m).padStart(3, '0');
 }
+// Rayado del blanco y negro (JJ, 12/12/2026: «líneas más espaciadas y finas»; antes cada 8 px y de 1,3 px de grueso)
+const RAYA = { sep: 13, grueso: 0.7 };
 function htmlPaginas(b, t, puntos, aparte = S.ajustes.relacion === 'aparte') {
   const munis = [...new Set(b.items.map(it => it.mn || ('Mun. ' + it.m)))];
   const fila = it => {
@@ -3661,24 +3664,23 @@ function htmlPaginas(b, t, puntos, aparte = S.ajustes.relacion === 'aparte') {
   const leyPts = puntos.map(([p, ref]) => { const u = !aparte && utmDe(p.lat, p.lon); return `<span><span class="bubl ${p.tipo}">${esc(ref)}</span>${esc(p.desc || TIPOS[p.tipo])}${u ? ` <small>(UTM ${Math.round(u.x)}, ${Math.round(u.y)}, huso ${u.h})</small>` : ''}</span>`; }).join('');
   // Relación mínima en el plano: nº y municipio (INE):polígono:parcela(:recinto); colocarRelMin la pone donde no tape parcelas
   const varias = new Set(b.items.map(it => +it.p)).size > 1;
-  const rmin = aparte || !b.items.length ? '' : `<div class="rmin" id="rmin"><b class="rt">Parcelas <small>(municipio INE:polígono:parcela${b.items.some(it => it.rec) ? ':recinto' : ''})</small></b><div class="rl">${b.items.map(it => { const d = datos(it), sd = !d || d.st !== 'ok';
-    return `<span${it.est === 'quitada' ? ' class="qui"' : ''}><b>${it.ord}</b>${varias ? String(it.p).padStart(2, '0') : ''}${codIne(it)}:${it.pol}:${it.par}${it.rec ? ':' + it.rec : ''}${it.est === 'nueva' ? ' (nueva)' : ''}${sd ? ' (sin datos)' : ''}</span>`; }).join('')}</div></div>`;
+  const lista = aparte || !b.items.length ? '' : `<b class="rt">Parcelas <small>(municipio INE:polígono:parcela${b.items.some(it => it.rec) ? ':recinto' : ''})</small></b><div class="rl">${b.items.map(it => { const d = datos(it), sd = !d || d.st !== 'ok';
+    return `<span${it.est === 'quitada' ? ' class="qui"' : ''}><b>${it.ord}</b>${varias ? String(it.p).padStart(2, '0') : ''}${codIne(it)}:${it.pol}:${it.par}${it.rec ? ':' + it.rec : ''}${it.est === 'nueva' ? ' (nueva)' : ''}${sd ? ' (sin datos)' : ''}</span>`; }).join('')}</div>`;
+  // Leyenda y superficie total, dentro del mapa (JJ, 12/12/2026: «superficie total, dentro del plano. Maximiza el plano»)
+  const ley = (t.campo && b.items.some(it => !it.rec && !it.est) ? '<span><i></i>Parcela SIGPAC declarada (nº de orden)</span>' : '') + (b.items.some(it => it.rec && !it.est) ? '<span><i class="mor"></i>Recinto suelto (nº de orden)</span>' : '') + (b.items.some(it => it.est === 'nueva') ? '<span><i class="azu"></i>Parcela nueva</span>' : '') + (b.items.some(it => it.est === 'quitada') ? '<span><i class="ama"></i>Parcela quitada</span>' : '') + leyPts;
+  const tot = b.items.length ? `<div class="tot2">Superficie ${t.campo ? 'resultante' : 'total'}: ${ha(t.sup)} ha · ${nomCuenta(t.ok, b.items)}${t.campo ? `<small>declarada ${ha(t.dec)} − quitadas ${ha(t.qui)} + nuevas ${ha(t.nue)} ha</small>` : ''}</div>` : '';
+  const rmin = lista || ley || tot ? `<div class="rmin" id="rmin">${lista}${ley ? `<div class="leg">${ley}</div>` : ''}${tot}</div>` : '';
   const titulo = esc(b.titulo || b.nombre), dat = datosTxt(b) ? `<p class="dat">${esc(datosTxt(b))}</p>` : '';
   // Línea del plano: el título escrito a mano o, si no hay, titular · REGA · «finca» · municipios de las parcelas
   const lineaPlano = esc(b.titulo || [String(b.tit || '').trim(), String(b.rega || '').trim(), finQ(b.fin), munis.join(', ')].filter(Boolean).join(' · ') || b.nombre);
   const bn = !!S.ajustes.bn;
-  // Rayas de 45°: rotate(45) gira la raya vertical a «/» (hacia el noreste); rotate(-45), a «\»
-  const rayas = (id, a) => `<pattern id="${id}" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(${a})"><line x1="4" y1="0" x2="4" y2="8" stroke="#000" stroke-width="1.3"/></pattern>`;
+  // Rayas de 45° (finas y separadas: RAYA): rotate(45) gira la raya vertical a «/» (hacia el noreste); rotate(-45), a «\»
+  const rayas = (id, a) => `<pattern id="${id}" patternUnits="userSpaceOnUse" width="${RAYA.sep}" height="${RAYA.sep}" patternTransform="rotate(${a})"><line x1="${RAYA.sep / 2}" y1="0" x2="${RAYA.sep / 2}" y2="${RAYA.sep}" stroke="#000" stroke-width="${RAYA.grueso}"/></pattern>`;
   return `<section class="pg pg-map${orientPlano(b, puntos) === 'v' ? ' vert' : ''}${bn ? ' bn' : ''}${tamImp() !== 'n' ? ' tam-' + tamImp() : ''}">
     ${bn ? `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${rayas('bnPar', 45)}${rayas('bnRec', -45)}</defs></svg>` : ''}
     <div class="ph ph1"><h1>${lineaPlano}</h1><div class="dt">Fecha: ${hoy()} · Hoja 1</div></div>
     <div class="pmapbox"><div id="pmap"></div>${rmin}
       <svg class="north" viewBox="0 0 40 54" aria-label="Norte"><polygon points="20,5 30,38 20,31 10,38" fill="#000"/><polygon points="20,5 20,31 10,38" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="20" y="51" text-anchor="middle" font-family="Arial" font-weight="700" font-size="13">N</text></svg>
-    </div>
-    <div class="pf">
-      <div class="leg">${t.campo && b.items.some(it => !it.rec && !it.est) ? '<span><i></i>Parcela SIGPAC declarada (nº de orden)</span>' : ''}${b.items.some(it => it.rec && !it.est) ? '<span><i class="mor"></i>Recinto suelto (nº de orden)</span>' : ''}${b.items.some(it => it.est === 'nueva') ? '<span><i class="azu"></i>Parcela nueva</span>' : ''}${b.items.some(it => it.est === 'quitada') ? '<span><i class="ama"></i>Parcela quitada</span>' : ''}${leyPts}</div>
-      <div class="tot2">Superficie ${t.campo ? 'resultante' : 'total'}: ${ha(t.sup)} ha · ${nomCuenta(t.ok, b.items)}${t.campo ? `<br><small style="font-weight:400;font-size:8.5pt">declarada ${ha(t.dec)} − quitadas ${ha(t.qui)} + nuevas ${ha(t.nue)} ha</small>` : ''}</div>
-      <div class="src">Recintos y superficies: SIGPAC (FEGA), consulta del ${hoy()}. Fondo: ${FONDOS[S.ajustes.fondo].src} © Instituto Geográfico Nacional${S.ajustes.capa === 'cat' ? ' · Parcelario © Dirección General del Catastro' : S.ajustes.capa === 'sigpac' ? ' · Recintos: SIGPAC (FEGA)' : S.ajustes.capa === 'parc' ? ' · Parcelas: SIGPAC (FEGA)' : ''}. ETRS89.</div>
     </div>
   </section>
   ${aparte ? `<section class="pg pg-rel">
@@ -3706,8 +3708,8 @@ function esperarCapa(capa, ms) {
 }
 function colocarRelMin(pm, bb) {
   const el = $('#rmin'), P = 24; if (!el || !bb.isValid()) return [P, P];
-  const cont = pm.getContainer(), W = cont.clientWidth, H = cont.clientHeight, mm = W / (cont.closest('.vert') ? 190 : 277);
-  const rl = el.querySelector('.rl'), n = rl.children.length, filas = f => { rl.style.gridTemplateRows = 'repeat(' + f + ', auto)'; };
+  const cont = pm.getContainer(), W = cont.clientWidth, H = cont.clientHeight, mm = 96 / 25.4;
+  const rl = el.querySelector('.rl'), n = rl ? rl.children.length : 1, filas = f => { if (rl) rl.style.gridTemplateRows = 'repeat(' + f + ', auto)'; };
   // A la derecha: tantas columnas como hagan falta para caber entre la flecha del norte y la atribución
   el.style.cssText = 'right:' + 4 * mm + 'px;top:' + 27 * mm + 'px'; let A = null;
   for (let c = 1; c <= n; c++) { filas(Math.ceil(n / c)); if (el.offsetHeight <= H - 34 * mm || c === n) { A = { w: el.offsetWidth, h: el.offsetHeight, f: Math.ceil(n / c) }; break; } }
@@ -3736,6 +3738,7 @@ async function imprimir(sinDialogo) {
   pmap = L.map('pmap', { zoomControl: false, attributionControl: true, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false,
     keyboard: false, touchZoom: false, zoomSnap: 0.1, fadeAnimation: false, zoomAnimation: false, markerZoomAnimation: false, inertia: false, maxZoom: 20 });
   pmap.attributionControl.setPrefix(false);
+  pmap.attributionControl.addAttribution('Recintos y superficies: SIGPAC (FEGA), consulta del ' + hoy() + ' · ETRS89');
   const grp = L.featureGroup().addTo(pmap);
   for (const it of b.items) { const d = datos(it); if (d && d.st === 'ok') grp.addLayer(capaParcela(it, d, false, !!S.ajustes.bn)); }
   for (const [p, ref] of puntos) grp.addLayer(L.marker([p.lat, p.lon], { icon: iconoPunto(p.tipo, ref), interactive: false }));

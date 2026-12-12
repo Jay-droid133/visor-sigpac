@@ -866,7 +866,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '12/12/2026 (77)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '12/12/2026 (78)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -2286,10 +2286,12 @@ function partesParcela(R, M, W, H, todos = false) {
       if (j > 0 && dg[c - nx] && comp[c - nx] < 0) { comp[c - nx] = id; cel.push(c - nx); }
       if (j < ny - 1 && dg[c + nx] && comp[c + nx] < 0) { comp[c + nx] = id; cel.push(c + nx); } }
     const salto = Math.max(1, Math.floor(cel.length / 300)), cand = [];
+    let sx = 0, sy = 0; for (const c of cel) { const i = c % nx; sx += i; sy += (c - i) / nx; } // centro de la parte que se ve
+    const mx = vx0 + (sx / cel.length + 0.5) * paso, my = vy0 + (sy / cel.length + 0.5) * paso;
     for (let h = 0; h < cel.length; h += salto) { const c = cel[h], i = c % nx, j = (c - i) / nx, x = vx0 + (i + 0.5) * paso, y = vy0 + (j + 0.5) * paso;
       cand.push({ x, y, d: Math.min(borde(x, y), x - M, W - M - x, y - M, H - M - y) }); }
     cand.sort((a, b) => b.d - a.d);
-    trozos.push({ id, area: cel.length * paso * paso, cand: todos ? cand : cand.slice(0, 80) });
+    trozos.push({ id, area: cel.length * paso * paso, mx, my, cand: todos ? cand : cand.slice(0, 80) });
   }
   trozos.sort((a, b) => b.area - a.area);
   // el trozo de un punto; si cae justo en el borde de la rejilla, el de una celda vecina
@@ -2451,11 +2453,26 @@ async function rotularCortadas() {
 /* Globitos de las parcelas de la base que siguen a lo que se ve (JJ, 12/12/2026: «que los globos y etiquetas de las parcelas base
    territorial se muevan dinámicamente según el zoom y según lo que se vea»). Al parar el mapa: si la parcela se ve entera y su globito no
    queda bajo un botón, el globito está en su sitio de siempre; si la parcela está cortada por el borde de la pantalla (o su sitio tapado), va
-   a la parte de la parcela que se ve (la más grande), lo más cerca posible del centro de la pantalla, sin pisar botones ni otros globitos; y
+   a la parte de la parcela que se ve (la más grande), lo más cerca posible del centro de esa parte, sin pisar botones ni otros globitos; y
    cada otro trozo que se vea de la parcela lleva una copia, si cabe.
    Son marcadores: se mueven con el mapa al arrastrar y al hacer zoom, y al parar se vuelven a colocar. El plano impreso no cambia. */
 const SOLO = { on: false }; // botón del ojo: solo el fondo (ponerSoloFondo)
 const GLB = { t: null, lista: [], copias: null, movidos: 0, n: 0 };
+/* También durante el gesto (JJ, 12/12/2026: «que las burbujas y las etiquetas se muevan dinámicamente conforme hago el zoom o roto …
+   no solo cuando me detengo»): al arrastrar, pellizcar o girar se recolocan en el siguiente fotograma, como mucho cada max(50 ms, 5 veces
+   lo que tardó la última pasada) (en un móvil lento, una pasada con 10 parcelas cortadas tarda unos 20 ms: unas 10 veces por segundo).
+   Durante la animación del zoom de los botones + y − no (las posiciones van de paso); al acabar, sí. */
+GLB.ult = 0; GLB.dur = 0; GLB.raf = 0; GLB.pasadas = 0;
+function globosEnMarcha() {
+  if (GLB.raf || !map || map._animatingZoom || !GLB.lista.length) return;
+  GLB.raf = requestAnimationFrame(() => {
+    GLB.raf = 0; const t0 = performance.now();
+    if (map._animatingZoom || t0 - GLB.ult < Math.max(50, GLB.dur * 5)) return;
+    clearTimeout(GLB.t);
+    try { recolocarGlobos(); } catch (e) { console.warn('recolocarGlobos', e); }
+    GLB.ult = performance.now(); GLB.dur = GLB.ult - t0; GLB.pasadas++;
+  });
+}
 function programarGlobos(ms = 200) { clearTimeout(GLB.t); GLB.t = setTimeout(() => { try { recolocarGlobos(); } catch (e) { console.warn('recolocarGlobos', e); } }, ms); }
 // anillos de la parcela en coordenadas del mapa (para pasarlos a la pantalla en cada parada)
 function anillosParcela(rec) {
@@ -2497,15 +2514,15 @@ function recolocarGlobos() {
     if (vale0 && x0 >= M && y0 >= M && x1 <= SW - M && y1 <= SH - M) { volver(); puestos.push(q0); continue; } // entera y en su sitio
     const pp = partesParcela(R, M, SW, SH, true);
     if (!pp.trozos.length) { volver(); continue; }
-    /* Con la parcela cortada, el globito va lo más centrado posible de lo que se ve (JJ, 12/12/2026, con una captura: «que tanto los globos
-       como las etiquetas de las parcelas se vieran en la parte más centrada posible de lo que se está viendo ahora mismo»): de los sitios del
-       trozo con holgura respecto a sus lindes y al marco (la mitad de lo más hondo del trozo, como mucho 80 px), el más cercano al centro de la
-       pantalla, dentro de ella y sin tapar nada; si no hay, el más hondo que quepa; y si tampoco, el más hondo, metido en la pantalla. */
-    const cx = SW / 2, cy = SH / 2;
+    /* Con la parcela cortada, el globito va lo más centrado posible en la parte de la parcela que se ve (JJ, 12/12/2026, con una captura:
+       «en la parte más centrada posible de lo que se está viendo»; y luego: «lo más cercano al centro del área visible de la parcela en
+       cuestión»): de los sitios del trozo con holgura respecto a sus lindes y al marco (la mitad de lo más hondo del trozo, como mucho 80 px),
+       el más cercano al centro del trozo (mx, my), dentro de la pantalla y sin tapar nada; si no hay, el más hondo que quepa; y si tampoco,
+       donde menos tape. */
     const sitio = (tz, minimo, forzar) => {
       const umbral = Math.max(minimo, Math.min(tz.cand[0].d * 0.5, 80)); let mejor = null;
       for (const c of tz.cand) { if (c.d < umbral) continue; const q = cajaEn(c.x, c.y); if (!enPant(q) || tapa(q) > 0 || choca(q)) continue;
-        const dc = Math.hypot(c.x - cx, c.y - cy); if (!mejor || dc < mejor.dc) mejor = { x: c.x, y: c.y, q, dc }; }
+        const dc = Math.hypot(c.x - tz.mx, c.y - tz.my); if (!mejor || dc < mejor.dc) mejor = { x: c.x, y: c.y, q, dc }; }
       if (mejor) return mejor;
       for (const c of tz.cand) { if (c.d < minimo) break; const q = cajaEn(c.x, c.y); if (enPant(q) && tapa(q) === 0 && !choca(q)) return { x: c.x, y: c.y, q }; }
       if (!forzar) return null;
@@ -2516,7 +2533,7 @@ function recolocarGlobos() {
       return peor;
     };
     const tz0 = pp.trozos[0].id, s0 = sitio(pp.trozos[0], 0, true);
-    mk.setLatLng(aMapa(s0.x, s0.y)); puestos.push(s0.q); movidos++;
+    mk.setLatLng(aMapa(s0.x, s0.y)); puestos.push(s0.q); movidos++; G.centro = aMapa(pp.trozos[0].mx, pp.trozos[0].my); // para las pruebas
     for (const tz of pp.trozos) { if (tz.id === tz0) continue;
       const s = sitio(tz, 10, false); if (!s) continue;
       GLB.copias.addLayer(L.marker(aMapa(s.x, s.y), { icon: iconoNum(G.it), interactive: false, keyboard: false })); puestos.push(s.q); copias++; }
@@ -2799,7 +2816,8 @@ if (HAY_MAPA) {
   prepararGiro();
   // números de las parcelas cortadas por el borde: al parar el mapa (JJ, 12/12/2026)
   map.on('moveend resize', () => programarCortadas()); map.on('rotate', () => programarCortadas(400)); map.on('zoomstart', () => clearTimeout(CORT.t));
-  map.on('moveend resize', () => programarGlobos()); map.on('rotate', () => programarGlobos(400)); map.on('zoomstart', () => clearTimeout(GLB.t));
+  map.on('moveend resize', () => programarGlobos(30)); map.on('rotate', () => programarGlobos(400)); map.on('zoomstart', () => clearTimeout(GLB.t));
+  map.on('move zoom rotate', globosEnMarcha);
   map.on('zoom', () => escalaCortadas(map.getZoom())); map.on('zoomanim', e => escalaCortadas(e.zoom));
   map.on('zoom', () => escalaNumP(map.getZoom())); map.on('zoomanim', e => escalaNumP(e.zoom));
   sigpacP.on('add', () => programarCortadas()); sigpacP.on('remove', () => { clearTimeout(CORT.t); quitarCortadas(); });

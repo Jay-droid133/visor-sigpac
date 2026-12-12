@@ -872,7 +872,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '12/12/2026 (79)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '12/12/2026 (80)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -2266,17 +2266,27 @@ const capaParc = (op) => {
    de ella, que se vea el número en cada parte»; vale también para una parcela de recintos separados). R: anillos en píxeles; el marco va de
    M a W − M y de M a H − M. Una rejilla de puntos de dentro de la parcela y del marco (por filas, con los cortes de cada fila con los lados)
    se une en trozos (puntos vecinos de la rejilla). De cada trozo, sus puntos de más lejos a más cerca del borde (de la parcela o del marco);
-   los trozos, del más grande al más pequeño. trozoDe(x, y): el trozo de un punto (o −1); dentro(x, y): si un punto está en la parcela. */
+   los trozos, del más grande al más pequeño. trozoDe(x, y): el trozo de un punto (o −1); dentro(x, y): si un punto está en la parcela.
+   A nivel de parcela (JJ, 12/12/2026): los lados que comparten dos recintos de la misma parcela no son linde y no cuentan para la holgura.
+   medio de cada trozo (JJ, 12/12/2026: en una parcela alargada, «en el medio de la parte visible»): la mitad del recorrido más largo por
+   dentro del trozo; en una L, una U o una tira curva, el centroide (mx, my) puede caer fuera y el medio no. holgura(x, y): distancia de un
+   punto a la linde o al marco. */
+const HOLGURA = 0.6; // el globito o el número, con al menos esta parte de la holgura del sitio más hondo (antes, la mitad: quedaban pegados a los rincones)
 function partesParcela(R, M, W, H, todos = false) {
+  // lados de la parcela: los que no comparten dos recintos
+  const lados = (() => { const k = (x, y) => x.toFixed(2) + ',' + y.toFixed(2), cnt = new Map(), o = [];
+    for (const r of R) { const n = r.length / 2; for (let i = 0, j = n - 1; i < n; j = i++) { const a = k(r[2 * j], r[2 * j + 1]), b = k(r[2 * i], r[2 * i + 1]); if (a === b) continue; const kk = a < b ? a + '|' + b : b + '|' + a; cnt.set(kk, (cnt.get(kk) || 0) + 1); o.push(kk, r[2 * j], r[2 * j + 1], r[2 * i], r[2 * i + 1]); } }
+    const L = []; for (let t = 0; t < o.length; t += 5) if (cnt.get(o[t]) === 1) L.push(o[t + 1], o[t + 2], o[t + 3], o[t + 4]); return L; })();
   const dentro = (x, y) => { let d = false; for (const r of R) { const n = r.length / 2; for (let i = 0, j = n - 1; i < n; j = i++) { const xi = r[2 * i], yi = r[2 * i + 1], xj = r[2 * j], yj = r[2 * j + 1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) d = !d; } } return d; };
-  const borde = (x, y) => { let m = Infinity; for (const r of R) { const n = r.length / 2; for (let i = 0, j = n - 1; i < n; j = i++) { const ax = r[2 * j], ay = r[2 * j + 1], dx = r[2 * i] - ax, dy = r[2 * i + 1] - ay, l2 = dx * dx + dy * dy;
-    const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0, ex = ax + t * dx - x, ey = ay + t * dy - y; m = Math.min(m, ex * ex + ey * ey); } } return Math.sqrt(m); };
+  const borde = (x, y) => { let m = Infinity; for (let s = 0; s < lados.length; s += 4) { const ax = lados[s], ay = lados[s + 1], dx = lados[s + 2] - ax, dy = lados[s + 3] - ay, l2 = dx * dx + dy * dy;
+    const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0, ex = ax + t * dx - x, ey = ay + t * dy - y; m = Math.min(m, ex * ex + ey * ey); } return Math.sqrt(m); };
+  const holgura = (x, y) => Math.min(borde(x, y), x - M, W - M - x, y - M, H - M - y);
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const r of R) for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); }
   const vx0 = Math.max(x0, M), vx1 = Math.min(x1, W - M), vy0 = Math.max(y0, M), vy1 = Math.min(y1, H - M);
-  if (!(vx0 < vx1 && vy0 < vy1)) return { trozos: [], dentro, trozoDe: () => -1 };
+  if (!(vx0 < vx1 && vy0 < vy1)) return { trozos: [], dentro, holgura, trozoDe: () => -1 };
   const paso = Math.max(0.5, Math.min(6, Math.max(vx1 - vx0, vy1 - vy0) / 40)), nx = Math.max(1, Math.ceil((vx1 - vx0) / paso)), ny = Math.max(1, Math.ceil((vy1 - vy0) / paso));
-  const dg = new Uint8Array(nx * ny), comp = new Int32Array(nx * ny).fill(-1);
+  const dg = new Uint8Array(nx * ny), comp = new Int32Array(nx * ny).fill(-1), dist = new Int32Array(nx * ny).fill(-1), prev = new Int32Array(nx * ny);
   for (let j = 0; j < ny; j++) {
     const y = vy0 + (j + 0.5) * paso, xs = [];
     for (const r of R) { const n = r.length / 2; for (let i = 0, k = n - 1; i < n; k = i++) { const xi = r[2 * i], yi = r[2 * i + 1], xk = r[2 * k], yk = r[2 * k + 1]; if ((yi > y) !== (yk > y)) xs.push((xk - xi) * (y - yi) / (yk - yi) + xi); } }
@@ -2294,17 +2304,36 @@ function partesParcela(R, M, W, H, todos = false) {
     const salto = Math.max(1, Math.floor(cel.length / 300)), cand = [];
     let sx = 0, sy = 0; for (const c of cel) { const i = c % nx; sx += i; sy += (c - i) / nx; } // centro de la parte que se ve
     const mx = vx0 + (sx / cel.length + 0.5) * paso, my = vy0 + (sy / cel.length + 0.5) * paso;
+    // el medio: de una celda, la más lejana por dentro (A); de A, la más lejana (B); la mitad del camino de A a B
+    const lejos = c0 => { for (const c of cel) dist[c] = -1; dist[c0] = 0; prev[c0] = -1; const q = [c0]; let u = c0;
+      for (let h = 0; h < q.length; h++) { u = q[h]; const i = u % nx, j = (u - i) / nx;
+        for (const v of [i > 0 ? u - 1 : -1, i < nx - 1 ? u + 1 : -1, j > 0 ? u - nx : -1, j < ny - 1 ? u + nx : -1]) if (v >= 0 && comp[v] === id && dist[v] < 0) { dist[v] = dist[u] + 1; prev[v] = u; q.push(v); } }
+      return u; };
+    // (la mitad: las celdas a la misma distancia por dentro de los dos extremos; de ellas, la más cercana a su centro)
+    const e1 = lejos(cel[0]), e2 = lejos(e1), d1 = new Map(); for (const c of cel) d1.set(c, dist[c]); lejos(e2);
+    let bx = 0, by = 0, nb = 0; const banda = [];
+    for (const c of cel) if (Math.abs(d1.get(c) - dist[c]) <= 1) { const i = c % nx; banda.push(c); bx += i; by += (c - i) / nx; nb++; }
+    let cM = cel[0]; if (nb) { bx /= nb; by /= nb; let m = Infinity; for (const c of banda) { const i = c % nx, j = (c - i) / nx, dd = (i - bx) ** 2 + (j - by) ** 2; if (dd < m) { m = dd; cM = c; } } }
+    const medio = { x: vx0 + (cM % nx + 0.5) * paso, y: vy0 + (((cM - cM % nx) / nx) + 0.5) * paso };
     for (let h = 0; h < cel.length; h += salto) { const c = cel[h], i = c % nx, j = (c - i) / nx, x = vx0 + (i + 0.5) * paso, y = vy0 + (j + 0.5) * paso;
       cand.push({ x, y, d: Math.min(borde(x, y), x - M, W - M - x, y - M, H - M - y) }); }
     cand.sort((a, b) => b.d - a.d);
-    trozos.push({ id, area: cel.length * paso * paso, mx, my, cand: todos ? cand : cand.slice(0, 80) });
+    trozos.push({ id, area: cel.length * paso * paso, mx, my, medio, cand: todos ? cand : cand.slice(0, 80) });
   }
   trozos.sort((a, b) => b.area - a.area);
   // el trozo de un punto; si cae justo en el borde de la rejilla, el de una celda vecina
   const trozoDe = (x, y) => { const i0 = Math.floor((x - vx0) / paso), j0 = Math.floor((y - vy0) / paso);
     for (let rr = 0; rr <= 2; rr++) for (let dj = -rr; dj <= rr; dj++) for (let di = -rr; di <= rr; di++) { const i = i0 + di, j = j0 + dj; if (i >= 0 && j >= 0 && i < nx && j < ny && comp[j * nx + i] >= 0) return comp[j * nx + i]; }
     return -1; };
-  return { trozos, dentro, trozoDe };
+  return { trozos, dentro, holgura, trozoDe };
+}
+/* El sitio del globito o del número en un trozo (JJ, 12/12/2026, eligió esta regla viendo un dibujo con una L, una U, una tira curva…):
+   de los sitios con al menos HOLGURA de la holgura del más hondo (como mucho «tope»), el más cercano al medio del trozo que cumpla «vale». */
+function sitioMedio(tz, minimo, tope, vale) {
+  const umbral = Math.max(minimo, Math.min(tz.cand[0].d * HOLGURA, tope)); let mejor = null;
+  for (const c of tz.cand) { if (c.d < umbral) continue; const v = vale(c); if (!v) continue;
+    const dc = Math.hypot(c.x - tz.medio.x, c.y - tz.medio.y); if (!mejor || dc < mejor.dc) mejor = { x: c.x, y: c.y, q: v, dc }; }
+  return mejor;
 }
 /* Polígono:parcela de las parcelas vecinas en el plano impreso (JJ, 12/12/2026: «en las parcelas que no formen parte de la base
    territorial y que sin embargo se vean en el plano a imprimir, asegúrate de que se vea siempre su polígono y parcela»; solo con la capa
@@ -2439,18 +2468,16 @@ async function rotularCortadas() {
     if (q.l < M || q.t < M || q.r > SW - M || q.b > SH - M || !libre(q)) return null;
     for (let i = 0; i <= 4; i++) for (const yy of [q.t, c.y, q.b]) if (!dentro(q.l + (q.r - q.l) * i / 4, yy)) return null; return q; };
   /* Parcelas vecinas cortadas por el borde de la pantalla (JJ, 12/12/2026: «ubicar las etiquetas de las parcelas también en el centro de la
-     parte visible de dichas parcelas»): su número va en cada trozo que se ve, lo más cerca de su centro (con holgura de la mitad de lo más
-     hondo, como mucho 60 px), y el de la tesela se esconde. Si no cabe en ningún trozo, se queda el de la tesela. */
+     parte visible de dichas parcelas»): su número va en cada trozo que se ve, lo más cerca de su medio (sitioMedio, como mucho 60 px de
+     holgura), y el de la tesela se esconde. Si no cabe en ningún trozo, se queda el de la tesela. */
   for (const e of P.values()) {
     if (!e.cortada) continue;
     const pp = partesParcela(e.rings, M, SW, SH, true), w = cx2.measureText(e.txt).width + 4; let n = 0;
     for (const tz of pp.trozos) {
-      const umbral = Math.max(hT / 2, Math.min(tz.cand[0].d * 0.5, 60)); let mejor = null;
-      for (const c of tz.cand) { if (c.d < umbral) continue; const q = cabeNum(c, w, pp.dentro); if (!q) continue;
-        const dc = Math.hypot(c.x - tz.mx, c.y - tz.my); if (!mejor || dc < mejor.dc) mejor = { c, q, dc }; }
-      if (!mejor) for (const c of tz.cand) { if (c.d < hT / 2) break; const q = cabeNum(c, w, pp.dentro); if (q) { mejor = { c, q }; break; } }
+      let mejor = sitioMedio(tz, hT / 2, 60, c => cabeNum(c, w, pp.dentro));
+      if (!mejor) for (const c of tz.cand) { if (c.d < hT / 2) break; const q = cabeNum(c, w, pp.dentro); if (q) { mejor = { x: c.x, y: c.y, q }; break; } }
       if (!mejor) continue;
-      pon.push({ p: aPlaca(mejor.c.x, mejor.c.y), txt: e.txt, w }); ocup.push(mejor.q); n++;
+      pon.push({ p: aPlaca(mejor.x, mejor.y), txt: e.txt, w }); ocup.push(mejor.q); n++;
     }
     if (n) ocultos.add(e.k); else if (e.q0p) ocup.push(cajaNum(e.q0p, e.txt));
   }
@@ -2561,13 +2588,17 @@ function recolocarGlobos() {
     if (!pp.trozos.length) { volver(); continue; }
     /* Con la parcela cortada, el globito va lo más centrado posible en la parte de la parcela que se ve (JJ, 12/12/2026, con una captura:
        «en la parte más centrada posible de lo que se está viendo»; y luego: «lo más cercano al centro del área visible de la parcela en
-       cuestión»): de los sitios del trozo con holgura respecto a sus lindes y al marco (la mitad de lo más hondo del trozo, como mucho 80 px),
-       el más cercano al centro del trozo (mx, my), dentro de la pantalla y sin tapar nada; si no hay, el más hondo que quepa; y si tampoco,
+       cuestión»): de los sitios del trozo con holgura respecto a sus lindes y al marco (HOLGURA de lo más hondo del trozo, como mucho 80 px),
+       el más cercano al medio del trozo (sitioMedio), dentro de la pantalla y sin tapar nada; si no hay, el más hondo que quepa; y si tampoco,
        donde menos tape. */
-    const sitio = (tz, minimo, forzar) => {
-      const umbral = Math.max(minimo, Math.min(tz.cand[0].d * 0.5, 80)); let mejor = null;
-      for (const c of tz.cand) { if (c.d < umbral) continue; const q = cajaEn(c.x, c.y); if (!enPant(q) || tapa(q) > 0 || choca(q)) continue;
-        const dc = Math.hypot(c.x - tz.mx, c.y - tz.my); if (!mejor || dc < mejor.dc) mejor = { x: c.x, y: c.y, q, dc }; }
+    /* Quieto mientras esté a gusto (JJ, 12/12/2026): si el globito ya está en este trozo, con holgura (la mitad de la que se pide para
+       un sitio nuevo), sin tapar nada y no lejos del sitio ideal (un cuarto del tamaño del trozo, al menos 30 px), no se mueve: así no
+       baila con cada pasada al arrastrar, pellizcar o girar. */
+    const sitio = (tz, minimo, forzar, ya) => {
+      const libreEn = c => { const q = cajaEn(c.x, c.y); return enPant(q) && tapa(q) === 0 && !choca(q) ? q : null; };
+      const mejor = sitioMedio(tz, minimo, 80, libreEn);
+      if (ya && pp.trozoDe(ya.x, ya.y) === tz.id) { const q = libreEn(ya), um = Math.max(minimo, Math.min(tz.cand[0].d * HOLGURA, 80));
+        if (q && pp.holgura(ya.x, ya.y) >= um * 0.5 && (!mejor || Math.hypot(ya.x - mejor.x, ya.y - mejor.y) <= Math.max(30, Math.sqrt(tz.area) / 4))) return { x: ya.x, y: ya.y, q, quieto: true }; }
       if (mejor) return mejor;
       for (const c of tz.cand) { if (c.d < minimo) break; const q = cajaEn(c.x, c.y); if (enPant(q) && tapa(q) === 0 && !choca(q)) return { x: c.x, y: c.y, q }; }
       if (!forzar) return null;
@@ -2577,13 +2608,14 @@ function recolocarGlobos() {
         const t = tapa(q) + (choca(q) ? 1 : 0) + (x !== c.x || y !== c.y ? 0.05 : 0); if (!peor || t < peor.t - 1e-6) peor = { x, y, q, t }; }
       return peor;
     };
-    const tz0 = pp.trozos[0].id, s0 = sitio(pp.trozos[0], 0, true);
-    moverGlobo(mk, aMapa(s0.x, s0.y)); puestos.push(s0.q); movidos++; G.centro = aMapa(pp.trozos[0].mx, pp.trozos[0].my); // para las pruebas
+    const tz0 = pp.trozos[0].id, s0 = sitio(pp.trozos[0], 0, true, { x: p.x, y: p.y });
+    if (!s0.quieto) moverGlobo(mk, aMapa(s0.x, s0.y)); puestos.push(s0.q); movidos++; G.centro = aMapa(pp.trozos[0].medio.x, pp.trozos[0].medio.y); G.quieto = !!s0.quieto; // para las pruebas
     const ant = viejas.get(G.it.id) || [], mias = [];
     for (const tz of pp.trozos) { if (tz.id === tz0) continue;
-      const s = sitio(tz, 10, false); if (!s) continue;
-      const ll = aMapa(s.x, s.y), m = ant[mias.length];
-      if (m) moverGlobo(m, ll); else GLB.copias.addLayer(L.marker(ll, { icon: iconoNum(G.it), interactive: false, keyboard: false }));
+      const m = ant[mias.length], pm = m && ptPantalla(map, m.getLatLng());
+      const s = sitio(tz, 10, false, pm && { x: pm.x, y: pm.y }); if (!s) continue;
+      const ll = aMapa(s.x, s.y);
+      if (m) { if (!s.quieto) moverGlobo(m, ll); } else GLB.copias.addLayer(L.marker(ll, { icon: iconoNum(G.it), interactive: false, keyboard: false }));
       mias.push(m || GLB.copias.getLayers().at(-1)); puestos.push(s.q); copias++; }
     if (mias.length) nuevas.set(G.it.id, mias);
   }
@@ -3138,8 +3170,26 @@ function contorno(rec) {
   }
   return segs.filter(s => cnt.get(s[0]) === 1).map(s => [[s[1][1], s[1][0]], [s[2][1], s[2][0]]]);
 }
-// Punto interior más alejado del borde (para la etiqueta), en el recinto más grande
+/* Sitio del globito de una parcela (JJ, 12/12/2026: «a nivel de parcela», y la misma regla que con la parcela cortada): todos sus
+   recintos juntos (los lados que comparten no son linde), en un plano local en metros escalado a unas 240 unidades; en el trozo mayor,
+   el sitio más cercano a su medio con HOLGURA de la holgura del más hondo. Si algo falla, el de antes (lo más hondo del recinto mayor). */
 function puntoEtiqueta(rec) {
+  try {
+    const R = []; let lat0 = null;
+    for (const r of rec) { const polys = r.g.type === 'Polygon' ? [r.g.coordinates] : r.g.type === 'MultiPolygon' ? r.g.coordinates : []; for (const p of polys) for (const ring of p) { if (lat0 == null) lat0 = ring[0][1]; R.push(ring); } }
+    if (!R.length) return null;
+    const kx = Math.cos(lat0 * Math.PI / 180) * 111320, ky = 110540;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const ring of R) for (const c of ring) { x0 = Math.min(x0, c[0] * kx); x1 = Math.max(x1, c[0] * kx); y0 = Math.min(y0, -c[1] * ky); y1 = Math.max(y1, -c[1] * ky); }
+    const k = 240 / Math.max(1e-6, x1 - x0, y1 - y0), P = R.map(ring => { const o = []; for (const c of ring) o.push((c[0] * kx - x0) * k + 10, (-c[1] * ky - y0) * k + 10); return o; });
+    const pp = partesParcela(P, -1e6, 1e6, 1e6, true), tz = pp.trozos[0];
+    const s = tz && sitioMedio(tz, 0, Infinity, () => true);
+    if (s) return [-((s.y - 10) / k + y0) / ky, ((s.x - 10) / k + x0) / kx];
+  } catch (e) { /* el de antes */ }
+  return puntoEtiquetaRecinto(rec);
+}
+// Punto interior más alejado del borde, en el recinto más grande (el de antes de la versión 80)
+function puntoEtiquetaRecinto(rec) {
   let mejor = null;
   for (const r of rec) { const polys = r.g.type === 'Polygon' ? [r.g.coordinates] : r.g.coordinates || []; for (const p of polys) { const s = GEO.areaHa({ type: 'Polygon', coordinates: [p[0]] }); if (!mejor || s > mejor.s) mejor = { s, ring: p[0] }; } }
   if (!mejor) return null;
@@ -3203,7 +3253,18 @@ function textoParcela(it, d) {
 // En modo «parcelas» solo se ve el contorno de la parcela; en modo «recintos», también los límites de sus recintos
 // bn (plano en blanco y negro): rayado «/» las parcelas y «\» los recintos sueltos (patrones #bnPar y #bnRec de htmlPaginas);
 // las quitadas sin rayar y con el borde discontinuo, las nuevas con el borde de puntos
-function capaParcela(it, d, interactivo, bn) {
+/* Lados compartidos por dos parcelas de la base (JJ, 12/12/2026): en el mismo color pero más finos (la mitad), para que destaque el
+   contorno de fuera; en la pantalla y en el plano. Lo pinta una de las dos: la nueva o la quitada antes que la declarada (así se ve el
+   cambio); si no, la primera de la lista. Devuelve, por elemento, los lados que pinta finos y los que no pinta. */
+const claveLado = sg => { const a = sg[0][0].toFixed(8) + ',' + sg[0][1].toFixed(8), b = sg[1][0].toFixed(8) + ',' + sg[1][1].toFixed(8); return a < b ? a + '|' + b : b + '|' + a; };
+function ladosCompartidos(pares) { // pares: [{ it, d }]
+  const quien = new Map(), out = new Map(), peso = it => it.est === 'nueva' || it.est === 'quitada' ? 1 : 0;
+  for (const { it, d } of pares) { out.set(it.id, { fino: new Set(), no: new Set() }); for (const sg of contorno(d.rec)) { const k = claveLado(sg); const l = quien.get(k); if (l) { if (!l.includes(it)) l.push(it); } else quien.set(k, [it]); } }
+  for (const [k, l] of quien) { if (l.length < 2) continue; let o = l[0]; for (const it of l) if (peso(it) > peso(o)) o = it;
+    for (const it of l) out.get(it.id)[it === o ? 'fino' : 'no'].add(k); }
+  return out;
+}
+function capaParcela(it, d, interactivo, bn, lados) {
   const g = L.featureGroup(), verRec = S.ajustes.modo === 'recinto', COL = bn ? '#000' : it.est === 'quitada' ? AMARILLO : it.est === 'nueva' ? AZUL : it.rec ? MORADO : ROJO;
   const relleno = !bn ? { fillColor: COL, fillOpacity: 0.22 } : it.est === 'quitada' ? { fill: false } : { fillColor: it.rec ? 'url(#bnRec)' : 'url(#bnPar)', fillOpacity: 1 };
   const fill = L.geoJSON({ type: 'FeatureCollection', features: d.rec.map((r, i) => ({ type: 'Feature', geometry: r.g, properties: { i } })) },
@@ -3211,7 +3272,10 @@ function capaParcela(it, d, interactivo, bn) {
       interactive: interactivo, onEachFeature: verRec && interactivo && HOVER ? (f, l) => l.bindTooltip(textoRecinto(it, d.rec[f.properties.i]), { sticky: true }) : undefined });
   g.addLayer(fill);
   if (interactivo) fill.on('click', ev => { if (modoCampo !== 'quitar') return; L.DomEvent.stop(ev); if (trasPulsacionLarga()) return; quitarItem(it.id); });
-  g.addLayer(L.polyline(contorno(d.rec), { color: COL, weight: bn ? 2.5 : 3, opacity: 1, interactive: false, lineCap: 'round', dashArray: it.est === 'quitada' ? '9 6' : bn && it.est === 'nueva' ? '0.1 6' : null }));
+  const segs = contorno(d.rec), raya = { color: COL, opacity: 1, interactive: false, lineCap: 'round', dashArray: it.est === 'quitada' ? '9 6' : bn && it.est === 'nueva' ? '0.1 6' : null };
+  const fuera = lados ? segs.filter(sg => { const k = claveLado(sg); return !lados.fino.has(k) && !lados.no.has(k); }) : segs, finos = lados ? segs.filter(sg => lados.fino.has(claveLado(sg))) : [];
+  if (fuera.length) g.addLayer(L.polyline(fuera, Object.assign({ weight: bn ? 2.5 : 3 }, raya)));
+  if (finos.length) g.addLayer(L.polyline(finos, Object.assign({ weight: bn ? 1.25 : 1.5 }, raya)));
   const pe = puntoEtiqueta(d.rec);
   if (pe) { const mk = L.marker(pe, { icon: iconoNum(it), interactive: false, keyboard: false }); g.addLayer(mk); g.globo = { mk, pe: L.latLng(pe) }; }
   if (interactivo && HOVER && !verRec) fill.bindTooltip(textoParcela(it, d), { sticky: true });
@@ -3221,9 +3285,9 @@ function pintarMapa() {
   if (!map) return;
   grpParc.clearLayers(); grpPts.clearLayers(); grpRec.clearLayers();
   ponerElegidas(); GLB.lista = []; if (GLB.copias) GLB.copias.clearLayers(); GLB.cop = null;
-  for (const it of base().items) {
-    const d = datos(it); if (!d || d.st !== 'ok' || !d.rec.length) continue;
-    const cp = capaParcela(it, d, true); grpParc.addLayer(cp);
+  const pares = base().items.map(it => ({ it, d: datos(it) })).filter(x => x.d && x.d.st === 'ok' && x.d.rec.length), lados = ladosCompartidos(pares);
+  for (const { it, d } of pares) {
+    const cp = capaParcela(it, d, true, false, lados.get(it.id)); grpParc.addLayer(cp);
     if (cp.globo) GLB.lista.push({ it, mk: cp.globo.mk, pe: cp.globo.pe, rings: anillosParcela(d.rec) });
     if (S.ajustes.modo === 'recinto') for (const r of d.rec) { const pe = puntoEtiqueta([r]); if (pe) grpRec.addLayer(L.marker(pe, { icon: L.divIcon({ className: 'lblr', html: `<span>r${r.r}</span>`, iconSize: [0, 0] }), interactive: false, keyboard: false })); }
   }
@@ -4155,7 +4219,8 @@ async function imprimir(sinDialogo) {
   pmap.attributionControl.setPrefix(false);
   pmap.attributionControl.addAttribution('Recintos y superficies: SIGPAC (FEGA), consulta del ' + hoy() + ' · ETRS89');
   const grp = L.featureGroup().addTo(pmap);
-  for (const it of b.items) { const d = datos(it); if (d && d.st === 'ok') grp.addLayer(capaParcela(it, d, false, !!S.ajustes.bn)); }
+  { const pares = b.items.map(it => ({ it, d: datos(it) })).filter(x => x.d && x.d.st === 'ok' && x.d.rec.length), lados = ladosCompartidos(pares);
+    for (const { it, d } of pares) grp.addLayer(capaParcela(it, d, false, !!S.ajustes.bn, lados.get(it.id))); }
   for (const [p, ref] of puntos) grp.addLayer(L.marker([p.lat, p.lon], { icon: iconoPunto(p.tipo, ref), interactive: false }));
   const bb = grp.getBounds();
   const padRel = colocarRelMin(pmap, margenBB(bb));
@@ -4254,7 +4319,7 @@ if (esMovil()) abrirPanel(!base().items.length);
 // Abrir sin cobertura (JJ, 10/12/2026): en https (GitHub Pages), sw.js guarda la página y Leaflet en el aparato.
 // Abierta como archivo (file://) no se puede ni hace falta; si falta sw.js, la página sigue igual.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { NUMP, partesParcela, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS };
 rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas

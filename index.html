@@ -398,6 +398,10 @@ body.candado #lista .fila input{background:transparent;border-color:transparent;
 .pmapbox{position:relative;width:277mm;height:160mm;border:1px solid #000}
 #pmap{position:absolute;inset:0;background:#fff}
 #pmap svg.vecinas{position:absolute;left:0;top:0;z-index:450;pointer-events:none}
+/* números de las parcelas cortadas (pantalla): crecen y menguan con el zoom como los de las teselas; en la animación del zoom, a su ritmo */
+.etq-cortada{background:none;border:0}
+.etq-cortada svg{display:block;overflow:visible;transform:scale(var(--esc,1))}
+.leaflet-zoom-anim .etq-cortada svg{transition:transform .25s cubic-bezier(0,0,.25,1)}
 .north{position:absolute;top:4mm;right:4mm;z-index:800;width:15mm;height:20mm;background:rgba(255,255,255,.88);border:1px solid #000;border-radius:2px;
   -webkit-print-color-adjust:exact;print-color-adjust:exact}
 .leg{display:flex;gap:5mm;flex-wrap:wrap;align-items:center}
@@ -857,7 +861,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '12/12/2026 (72)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '12/12/2026 (74)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -2331,11 +2335,15 @@ async function rotularVecinas(pm, letra = 1) {
    a lo de que se vean las parcelas cortadas»). Con «Parcelas SIGPAC», cada tesela pinta el número en un punto fijo de la parcela; si ese
    punto queda fuera de la pantalla (o debajo de un botón), al parar el mapa se pone otro en la parte que se ve, si cabe; y si se ven
    trozos separados de la parcela, uno en cada trozo que no lo tenga (partesParcela) (en la pantalla, sin raya: basta con mover
-   el mapa). Las mismas reglas que los números de las teselas: desde el zoom 15 y, en el 15, solo las parcelas de 2 ha o más. Van en un SVG
-   en un panel del mapa (se mueve con él al arrastrar); con el mapa girado, cada número se gira al revés (--antigiro). */
-const CORT = { svg: null, t: null, gen: 0, n: 0 };
+   el mapa). Las mismas reglas que los números de las teselas: desde el zoom 15 y, en el 15, solo las parcelas de 2 ha o más. Cada número es
+   un marcador (panel «cortadas»): se mueve con el mapa al arrastrar y al hacer zoom, y con el mapa girado se gira al revés (--antigiro). */
+const CORT = { capa: null, t: null, gen: 0, n: 0, z0: 0 };
 function programarCortadas(ms = 250) { clearTimeout(CORT.t); CORT.t = setTimeout(() => rotularCortadas().catch(e => console.warn('rotularCortadas', e)), ms); }
-function quitarCortadas() { CORT.gen++; CORT.n = 0; if (CORT.svg) CORT.svg.innerHTML = ''; }
+function quitarCortadas() { CORT.gen++; CORT.n = 0; if (CORT.capa) CORT.capa.clearLayers(); }
+/* Al hacer zoom (JJ, 12/12/2026: «algunos números de parcela flotan, otros se mueven con el mapa»): cada número es un marcador del mapa, así que
+   se mueve con él en el pellizco y en la animación del zoom; y crece o mengua con el zoom (--esc), como los números que pintan las teselas,
+   hasta que al parar se vuelven a calcular. */
+function escalaCortadas(z) { const pane = map && map.getPane('cortadas'); if (pane) pane.style.setProperty('--esc', CORT.n ? String(Math.round(2 ** (z - CORT.z0) * 1000) / 1000) : '1'); }
 async function rotularCortadas() {
   const gen = ++CORT.gen;
   if (!map || !sigpacP || !map.hasLayer(sigpacP)) { quitarCortadas(); return 0; }
@@ -2356,7 +2364,7 @@ async function rotularCortadas() {
   const fuera = q => q.x < M || q.y < M || q.x > SW - M || q.y > SH - M;
   // Lo que no se debe tapar: botones, avisos, globitos, bocadillos y tarjetas
   const C = map.getContainer(), cr = C.getBoundingClientRect();
-  const ocup = [...C.querySelectorAll('.leaflet-control, .leaflet-marker-icon, .leaflet-marker-icon *, .leaflet-popup, .leaflet-tooltip, #resumenMapa, #gpsBox, #chipCampo, #asaBotones, #asaPanel')]
+  const ocup = [...C.querySelectorAll('.leaflet-control, .leaflet-marker-icon:not(.etq-cortada), .leaflet-marker-icon:not(.etq-cortada) *, .leaflet-popup, .leaflet-tooltip, #resumenMapa, #gpsBox, #chipCampo, #asaBotones, #asaPanel')]
     .filter(el => el.getClientRects().length).map(el => { const r = el.getBoundingClientRect(); return { l: r.left - cr.left, t: r.top - cr.top, r: r.right - cr.left, b: r.bottom - cr.top }; }).filter(o => o.r > o.l && o.b > o.t);
   const libre = q => !ocup.some(o => q.l < o.r + 2 && q.r > o.l - 2 && q.t < o.b + 2 && q.b > o.t - 2);
   // del mismo tamaño que los números de las teselas, que con el zoom libre se ven a escala 2^(zoom − zoom de la tesela)
@@ -2387,21 +2395,87 @@ async function rotularCortadas() {
       if (q.l < M || q.t < M || q.r > SW - M || q.b > SH - M || !libre(q)) continue;
       let ok = true; for (let i = 0; i <= 4 && ok; i++) for (const yy of [q.t, c.y, q.b]) if (!dentro(q.l + (q.r - q.l) * i / 4, yy)) { ok = false; break; }
       if (!ok) continue;
-      pon.push({ p: aPlaca(c.x, c.y), txt: e.txt }); ocup.push(q); break;
+      pon.push({ p: aPlaca(c.x, c.y), txt: e.txt, w }); ocup.push(q); break;
     }
   }
-  if (!CORT.svg) {
+  if (!CORT.capa) {
     const pane = map.getPane('cortadas') || map.createPane('cortadas'); pane.style.zIndex = 450; pane.style.pointerEvents = 'none';
-    CORT.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); CORT.svg.setAttribute('class', 'cortadas leaflet-zoom-hide'); CORT.svg.setAttribute('aria-hidden', 'true');
-    CORT.svg.style.cssText = 'position:absolute;overflow:visible;pointer-events:none'; pane.appendChild(CORT.svg);
+    CORT.capa = L.layerGroup().addTo(map);
   }
-  L.DomUtil.setPosition(CORT.svg, map.containerPointToLayerPoint([0, 0]));
-  CORT.svg.setAttribute('width', size.x); CORT.svg.setAttribute('height', size.y);
-  const n = v => Math.round(v * 10) / 10;
-  CORT.svg.innerHTML = `<g font-family="Segoe UI,Arial,sans-serif" font-weight="700" font-size="${Math.round(fs * 10) / 10}" text-anchor="middle" dominant-baseline="central" fill="#fff" stroke="rgba(0,0,0,.8)" stroke-width="${Math.round(3 * fs / (zr >= 17 ? 12 : 11) * 10) / 10}" stroke-linejoin="round" paint-order="stroke">`
-    + pon.map(o => `<text x="${n(o.p.x)}" y="${n(o.p.y)}" style="transform-box:fill-box;transform-origin:center;transform:rotate(var(--antigiro,0deg))">${esc(o.txt)}</text>`).join('') + '</g>';
-  CORT.n = pon.length;
+  CORT.capa.clearLayers();
+  const n = v => Math.round(v * 10) / 10, trazo = n(3 * fs / (zr >= 17 ? 12 : 11));
+  for (const o of pon) {
+    const w = Math.ceil(o.w + trazo * 2), h = Math.ceil(hT + trazo * 2);
+    const html = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><text x="${n(w / 2)}" y="${n(h / 2)}" font-family="Segoe UI,Arial,sans-serif" font-weight="700" font-size="${n(fs)}" text-anchor="middle" dominant-baseline="central" fill="#fff" stroke="rgba(0,0,0,.8)" stroke-width="${trazo}" stroke-linejoin="round" paint-order="stroke">${esc(o.txt)}</text></svg>`;
+    L.marker(map.containerPointToLatLng(o.p), { pane: 'cortadas', interactive: false, keyboard: false,
+      icon: L.divIcon({ className: 'etq-cortada', html, iconSize: [w, h], iconAnchor: [w / 2, h / 2] }) }).addTo(CORT.capa);
+  }
+  CORT.n = pon.length; CORT.z0 = z; escalaCortadas(z);
   return pon.length;
+}
+/* Globitos de las parcelas de la base que siguen a lo que se ve (JJ, 12/12/2026: «que los globos y etiquetas de las parcelas base
+   territorial se muevan dinámicamente según el zoom y según lo que se vea»). Al parar el mapa: si la parcela se ve entera y su globito no
+   queda bajo un botón, el globito está en su sitio de siempre; si su sitio queda fuera de la pantalla o tapado, pasa a la parte de la parcela
+   que se ve (la más grande), sin pisar botones ni otros globitos; y cada otro trozo que se vea de la parcela lleva una copia, si cabe.
+   Son marcadores: se mueven con el mapa al arrastrar y al hacer zoom, y al parar se vuelven a colocar. El plano impreso no cambia. */
+const GLB = { t: null, lista: [], copias: null, movidos: 0, n: 0 };
+function programarGlobos(ms = 200) { clearTimeout(GLB.t); GLB.t = setTimeout(() => { try { recolocarGlobos(); } catch (e) { console.warn('recolocarGlobos', e); } }, ms); }
+// anillos de la parcela en coordenadas del mapa (para pasarlos a la pantalla en cada parada)
+function anillosParcela(rec) {
+  const R = []; for (const r of rec) { const polys = r.g.type === 'Polygon' ? [r.g.coordinates] : r.g.type === 'MultiPolygon' ? r.g.coordinates : [];
+    for (const p of polys) for (const ring of p) R.push(ring.map(c => L.latLng(c[1], c[0]))); }
+  return R;
+}
+function recolocarGlobos() {
+  if (!map) return 0;
+  if (!GLB.copias) GLB.copias = L.layerGroup().addTo(map);
+  GLB.copias.clearLayers();
+  const size = map.getSize(), g = GIRO.b, hh = size.x / 2, SW = g ? GIRO.w : size.x, SH = g ? GIRO.h : size.y, M = 4;
+  const aPlaca = (x, y) => g ? rotPt(x - GIRO.ox - hh, y - GIRO.oy - hh, g).add([hh, hh]) : L.point(x, y);
+  const aMapa = (x, y) => map.containerPointToLatLng(aPlaca(x, y));
+  const C = map.getContainer(), cr = C.getBoundingClientRect();
+  const caja = el => { const r = el.getBoundingClientRect(); return { l: r.left - cr.left, t: r.top - cr.top, r: r.right - cr.left, b: r.bottom - cr.top }; };
+  // lo que no se debe tapar: botones, avisos, tarjetas y bocadillos de los puntos
+  const ocup = [...C.querySelectorAll('.leaflet-control, .leaflet-popup, .pmk .bub, #resumenMapa, #gpsBox, #chipCampo, #asaBotones, #asaPanel')]
+    .filter(el => el.getClientRects().length).map(caja).filter(o => o.r > o.l && o.b > o.t);
+  const tapa = q => { const A = Math.max(1, (q.r - q.l) * (q.b - q.t)); let t = 0; for (const o of ocup) t += Math.max(0, Math.min(q.r, o.r) - Math.max(q.l, o.l)) * Math.max(0, Math.min(q.b, o.b) - Math.max(q.t, o.t)); return t / A; };
+  const enPant = q => q.l >= M && q.t >= M && q.r <= SW - M && q.b <= SH - M;
+  const puestos = [], choca = q => puestos.some(o => q.l < o.r + 2 && q.r > o.l - 2 && q.t < o.b + 2 && q.b > o.t - 2);
+  let movidos = 0, copias = 0;
+  for (const G of GLB.lista) {
+    const mk = G.mk, el = mk.getElement(); if (!el || !map.hasLayer(mk)) continue;
+    const volver = () => { if (!mk.getLatLng().equals(G.pe)) mk.setLatLng(G.pe); };
+    // la caja del globito y su etiqueta, respecto a su punto (el icono no tiene tamaño: lo que se ve son sus hijos)
+    const p = ptPantalla(map, mk.getLatLng()); let b = null;
+    for (const h of el.children) { if (!h.getClientRects().length) continue; const q = caja(h); b = b ? { l: Math.min(b.l, q.l), t: Math.min(b.t, q.t), r: Math.max(b.r, q.r), b: Math.max(b.b, q.b) } : q; }
+    if (!b) continue;
+    const off = { l: b.l - p.x, t: b.t - p.y, r: b.r - p.x, b: b.b - p.y }, cajaEn = (x, y) => ({ l: x + off.l, t: y + off.t, r: x + off.r, b: y + off.b });
+    const p0 = ptPantalla(map, G.pe), q0 = cajaEn(p0.x, p0.y);
+    // la parcela en la pantalla
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    const R = G.rings.map(r => { const o = new Array(r.length * 2); r.forEach((ll, i) => { const q = ptPantalla(map, ll); o[2 * i] = q.x; o[2 * i + 1] = q.y;
+      x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }); return o; });
+    if (x1 < 0 || y1 < 0 || x0 > SW || y0 > SH) { volver(); continue; } // no se ve
+    const vale0 = enPant(q0) && tapa(q0) <= 0.25 && !choca(q0);
+    if (vale0 && x0 >= M && y0 >= M && x1 <= SW - M && y1 <= SH - M) { volver(); puestos.push(q0); continue; } // entera y en su sitio
+    const pp = partesParcela(R, M, SW, SH);
+    if (!pp.trozos.length) { volver(); continue; }
+    // un sitio del trozo para el globito: dentro de la pantalla, sin tapar nada; si no hay, el punto más hondo del trozo, metido en la pantalla
+    const sitio = (tz, hondo, forzar) => {
+      for (const c of tz.cand) { if (c.d < hondo) break; const q = cajaEn(c.x, c.y); if (enPant(q) && tapa(q) === 0 && !choca(q)) return { x: c.x, y: c.y, q }; }
+      if (!forzar) return null;
+      const c = tz.cand[0], x = Math.min(SW - M - off.r, Math.max(M - off.l, c.x)), y = Math.min(SH - M - off.b, Math.max(M - off.t, c.y)); return { x, y, q: cajaEn(x, y) };
+    };
+    const con0 = vale0 ? pp.trozoDe(p0.x, p0.y) : -1, tz0 = con0 >= 0 ? con0 : pp.trozos[0].id;
+    if (con0 >= 0) { volver(); puestos.push(q0); }
+    else { const s = sitio(pp.trozos[0], 0, true); mk.setLatLng(aMapa(s.x, s.y)); puestos.push(s.q); movidos++; }
+    for (const tz of pp.trozos) { if (tz.id === tz0) continue;
+      const s = sitio(tz, 10, false); if (!s) continue;
+      GLB.copias.addLayer(L.marker(aMapa(s.x, s.y), { icon: iconoNum(G.it), interactive: false, keyboard: false })); puestos.push(s.q); copias++; }
+  }
+  GLB.movidos = movidos; GLB.n = copias;
+  if (movidos || copias) colocarBocadillos(map);
+  return movidos + copias;
 }
 const HOVER = window.matchMedia && window.matchMedia('(hover: hover)').matches;
 
@@ -2680,6 +2754,8 @@ if (HAY_MAPA) {
   prepararGiro();
   // números de las parcelas cortadas por el borde: al parar el mapa (JJ, 12/12/2026)
   map.on('moveend resize', () => programarCortadas()); map.on('rotate', () => programarCortadas(400)); map.on('zoomstart', () => clearTimeout(CORT.t));
+  map.on('moveend resize', () => programarGlobos()); map.on('rotate', () => programarGlobos(400)); map.on('zoomstart', () => clearTimeout(GLB.t));
+  map.on('zoom', () => escalaCortadas(map.getZoom())); map.on('zoomanim', e => escalaCortadas(e.zoom));
   sigpacP.on('add', () => programarCortadas()); sigpacP.on('remove', () => { clearTimeout(CORT.t); quitarCortadas(); });
   ordenBotones();
   prepararDeslizarBotones();
@@ -3020,17 +3096,18 @@ function capaParcela(it, d, interactivo, bn) {
   if (interactivo) fill.on('click', ev => { if (modoCampo !== 'quitar') return; L.DomEvent.stop(ev); if (trasPulsacionLarga()) return; quitarItem(it.id); });
   g.addLayer(L.polyline(contorno(d.rec), { color: COL, weight: bn ? 2.5 : 3, opacity: 1, interactive: false, lineCap: 'round', dashArray: it.est === 'quitada' ? '9 6' : bn && it.est === 'nueva' ? '0.1 6' : null }));
   const pe = puntoEtiqueta(d.rec);
-  if (pe) g.addLayer(L.marker(pe, { icon: iconoNum(it), interactive: false, keyboard: false }));
+  if (pe) { const mk = L.marker(pe, { icon: iconoNum(it), interactive: false, keyboard: false }); g.addLayer(mk); g.globo = { mk, pe: L.latLng(pe) }; }
   if (interactivo && HOVER && !verRec) fill.bindTooltip(textoParcela(it, d), { sticky: true });
   return g;
 }
 function pintarMapa() {
   if (!map) return;
   grpParc.clearLayers(); grpPts.clearLayers(); grpRec.clearLayers();
-  ponerElegidas();
+  ponerElegidas(); GLB.lista = [];
   for (const it of base().items) {
     const d = datos(it); if (!d || d.st !== 'ok' || !d.rec.length) continue;
-    grpParc.addLayer(capaParcela(it, d, true));
+    const cp = capaParcela(it, d, true); grpParc.addLayer(cp);
+    if (cp.globo) GLB.lista.push({ it, mk: cp.globo.mk, pe: cp.globo.pe, rings: anillosParcela(d.rec) });
     if (S.ajustes.modo === 'recinto') for (const r of d.rec) { const pe = puntoEtiqueta([r]); if (pe) grpRec.addLayer(L.marker(pe, { icon: L.divIcon({ className: 'lblr', html: `<span>r${r.r}</span>`, iconSize: [0, 0] }), interactive: false, keyboard: false })); }
   }
   verEtiquetasRec();
@@ -3040,6 +3117,7 @@ function pintarMapa() {
     grpPts.addLayer(m);
   }
   colocarBocadillos(map);
+  programarGlobos(60);
 }
 // Números de recinto: solo en modo «recintos» y con zoom suficiente para que no se amontonen
 function verEtiquetasRec() {
@@ -4041,7 +4119,7 @@ if (esMovil()) abrirPanel(!base().items.length);
 // Abrir sin cobertura (JJ, 10/12/2026): en https (GitHub Pages), sw.js guarda la página y Leaflet en el aparato.
 // Abierta como archivo (file://) no se puede ni hace falta; si falta sw.js, la página sigue igual.
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { partesParcela, rotularCortadas, CORT, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { partesParcela, rotularCortadas, CORT, recolocarGlobos, GLB, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS };
 rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash(); // ¿llega una base o el enlace de la app desde Power Apps? // para pruebas

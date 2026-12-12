@@ -42,7 +42,10 @@ button{cursor:pointer}
 .menu>summary{list-style:none;padding:6px 10px;border:1px solid #4a545e;border-radius:6px;background:#2b333b;cursor:pointer;white-space:nowrap;font-size:14px}
 .menu>summary::-webkit-details-marker{display:none}
 .menu .dd{position:absolute;right:0;top:calc(100% + 4px);background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;
-  box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:2000;min-width:230px;padding:6px}
+  box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:2000;min-width:230px;padding:6px;
+  /* el menú «Opciones» no cabía en el móvil y las últimas no se veían (JJ, 12/12/2026): como mucho hasta abajo de la pantalla, y se desplaza
+     (altoMenu lo ajusta al sitio que queda bajo el botón) */
+  max-height:calc(100vh - 70px);max-height:calc(100dvh - 70px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .menu .dd button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 10px;border-radius:6px}
 .menu .dd button:hover{background:var(--bg)}
 .menu .dd button.q{display:inline-flex;width:22px;height:22px;padding:0;margin:0 0 0 6px;border:1.5px solid var(--acc);border-radius:50%;background:#fff;color:var(--acc);font:700 13px/1 system-ui,sans-serif;align-items:center;justify-content:center;vertical-align:middle}
@@ -876,7 +879,7 @@ const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
 /* ───────────── Datos fijos ───────────── */
-const VERSION = '12/12/2026 (83)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
+const VERSION = '12/12/2026 (84)'; // cambiarla al publicar: sirve para ver si el móvil tiene una copia vieja
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -3827,6 +3830,15 @@ $('#menuBase').addEventListener('click', e => {
   if (m === 'etqPP') { S.ajustes.etqPP = S.ajustes.etqPP === false; guardar(); rotuloEtqPP(); pintarMapa(); toast(S.ajustes.etqPP ? 'Bajo cada número se ve polígono:parcela (y :recinto), también en el plano impreso.' : 'Ya no se ve polígono:parcela bajo los números.'); }
 });
 document.addEventListener('click', e => { const mb = $('#menuBase'); if (mb.open && !mb.contains(e.target)) mb.open = false; });
+// Alto del menú: lo que queda de pantalla bajo el botón, menos un margen (JJ, 12/12/2026: «el menú opciones desborda por abajo»)
+function altoMenu() {
+  const mb = $('#menuBase'), dd = mb && mb.querySelector('.dd'); if (!dd || !mb.open) return;
+  const alto = (window.visualViewport ? window.visualViewport.height : window.innerHeight) - dd.getBoundingClientRect().top - 8;
+  dd.style.maxHeight = Math.max(160, Math.floor(alto)) + 'px';
+}
+$('#menuBase').addEventListener('toggle', () => { if ($('#menuBase').open) { $('#menuBase .dd').scrollTop = 0; altoMenu(); } });
+window.addEventListener('resize', altoMenu);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', altoMenu);
 $('#fileImp').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {

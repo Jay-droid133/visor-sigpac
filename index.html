@@ -1078,7 +1078,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '16/12/2026 (152)';
+const VERSION = '16/12/2026 (153)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -5592,8 +5592,7 @@ function abrirPanel(abrir) {
 }
 $$('.tabs button[data-t]').forEach(b => b.onclick = () => {
   const yaSel = b.getAttribute('aria-selected') === 'true';
-  $$('.tabs button[data-t]').forEach(x => x.setAttribute('aria-selected', x === b));
-  $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.t));
+  elegirPestana(b);
   if (esMovil()) abrirPanel(yaSel ? !$('#side').classList.contains('open') : true);
 });
 $('#tgSide').onclick = () => abrirPanel(!$('#side').classList.contains('open'));
@@ -5608,13 +5607,18 @@ $('#tgSide').onclick = () => abrirPanel(!$('#side').classList.contains('open'));
     p.addEventListener('touchcancel', () => { y0 = null; }, { passive: true });
   }
 })();
-(() => { let y0 = null; const t = $('#side .tabs');
-  t.addEventListener('pointerdown', e => { y0 = esMovil() ? e.clientY : null; });
+function elegirPestana(b) {
+  $$('.tabs button[data-t]').forEach(x => x.setAttribute('aria-selected', x === b));
+  $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.t));
+}
+(() => { let y0 = null, bt = null; const t = $('#side .tabs');
+  t.addEventListener('pointerdown', e => { y0 = esMovil() ? e.clientY : null; bt = e.target.closest ? e.target.closest('button[data-t]') : null; });
   t.addEventListener('pointercancel', () => { y0 = null; });
   window.addEventListener('pointerup', e => { if (y0 == null) return; const dy = e.clientY - y0, ab = $('#side').classList.contains('open'); y0 = null;
     if (dy > 30 && !ab && !apaisadoMovil()) { ponerBarraOculta(true); const trago = ev => { ev.stopPropagation(); ev.preventDefault(); };
       window.addEventListener('click', trago, { capture: true, once: true }); setTimeout(() => window.removeEventListener('click', trago, true), 400); return; }
-    if ((dy < -30 && !ab) || (dy > 30 && ab)) { abrirPanel(!ab); const trago = ev => { ev.stopPropagation(); ev.preventDefault(); };
+    if (dy < -30 && bt) elegirPestana(bt);
+    if (dy < -30 || (dy > 30 && ab)) { if (dy > 30 || !ab) abrirPanel(!ab); const trago = ev => { ev.stopPropagation(); ev.preventDefault(); };
       window.addEventListener('click', trago, { capture: true, once: true }); setTimeout(() => window.removeEventListener('click', trago, true), 400); } });
 })();
 window.addEventListener('resize', () => { if (map) map.invalidateSize(); pintarTotales(); });
@@ -6038,7 +6042,7 @@ const REPASOS = {
     { en: '#btCandado', g: 'toque', t: 'Quitar el candado', x: 'El visor se abre con el candado echado, para no cambiar nada sin querer. Antes de añadir o quitar parcelas, quítelo con un toque.' },
     { en: '#btElegir', g: 'toque', t: 'Añadir y quitar parcelas', x: { movil: 'Un toque y cada parcela que toque en el mapa se añade; otro toque y se quitan; otro más y termina.', pc: 'Con este botón, cada parcela que pulse en el mapa se añade; con el de debajo, se quita. Se termina pulsándolo otra vez.' } },
     { en: '#btEncuadre', g: 'toque', t: 'Ver la base entera', x: 'Un toque y el mapa se ajusta a todas las parcelas de la base.' },
-    { en: ['#resumenMapa', '.leaflet-control-scale'], solo: 'movil', g: 'toque', t: 'Parcelas, ubicaciones e imprimir', x: 'Toque el resumen de la base, abajo (o la escala del mapa), y sale la barra con sus parcelas, sus ubicaciones e imprimir. Otro toque la esconde.', lado: { en: '#asaPanel', x: 'Toque esta pestaña, en el borde, y sale el panel con sus parcelas, sus ubicaciones e imprimir. Deslizándolo a la izquierda se esconde.' } },
+    { en: ['#resumenMapa', '.leaflet-control-scale'], solo: 'movil', g: 'toque', t: 'Parcelas, ubicaciones e imprimir', x: 'Toque el resumen de la base, abajo (o la escala del mapa), y sale la barra con sus parcelas, sus ubicaciones e imprimir. Toque un icono, o tire de él hacia arriba, y se abre. Otro toque en el resumen la esconde.', lado: { en: '#asaPanel', x: 'Toque esta pestaña, en el borde, y sale el panel con sus parcelas, sus ubicaciones e imprimir. Deslizándolo a la izquierda se esconde.' } },
     { en: ['.tabs button[data-t="imp"]', '.leaflet-control-scale'], pan: true, g: 'toque', t: 'Imprimir el plano', lado: { x: 'En el panel, la pestaña «Imprimir»: plano y relación de parcelas.' }, x: { movil: 'En esa barra, la impresora: plano y relación de parcelas.', pc: 'En la pestaña «Imprimir»: plano y relación de parcelas.' } }
   ],
   gestos: [

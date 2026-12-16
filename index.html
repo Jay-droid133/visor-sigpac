@@ -213,7 +213,7 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 #repaso .dedo i{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;border:4px solid #00e5ff;opacity:0}
 #repaso .tj{position:absolute;left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:#fff;color:var(--ink);border-radius:14px;padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 #repaso .tj,#repaso .tj *{touch-action:pan-y}
-#repaso .tj h2{margin:0 0 6px;font-size:18px;color:var(--ink)}
+#repaso .tj h2{margin:0 36px 6px 0;font-size:18px;color:var(--ink)}
 body.mano-der #repaso .g-izq{transform:scaleX(-1)}
 #repaso .tj p{margin:0 0 12px;font-size:15.5px;line-height:1.4}
 #repaso .tj div{display:flex;align-items:center;justify-content:flex-end;gap:8px}
@@ -223,7 +223,11 @@ body.mano-der #repaso .g-izq{transform:scaleX(-1)}
 #repaso .tj .rp-pts i.on{width:20px;border-radius:4px;background:var(--acc)}
 #repaso .tj button{min-height:44px;padding:6px 14px;border:1px solid #b9c2ca;border-radius:10px;background:#fff;color:var(--ink);font-size:15px;font-weight:700;cursor:pointer}
 #repaso .tj button.ok{background:var(--acc);border-color:var(--acc);color:#fff}
-#repaso .tj button.salta{position:static;margin-right:auto;border-color:transparent;color:var(--mut);padding:6px 8px}
+#repaso .tj button.mas{margin-right:auto}
+#repaso .tj button.salta{position:absolute;right:4px;top:4px;width:44px;padding:0;border-color:transparent;background:none;color:var(--mut);font-size:28px;font-weight:400;line-height:1}
+#repaso .tj .pista{justify-content:center;margin-top:8px;color:var(--mut);font-size:14px}
+@media (pointer:coarse){#repaso .tj button[data-k=atras],#repaso .tj button.ok{position:absolute;width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%)}#repaso .tj button.mas{margin:0 auto}}
+@media (pointer:fine){#repaso .tj .pista{display:none}}
 @keyframes rpToque{0%,100%{translate:6px 8px}40%,55%{translate:0 0}}
 @keyframes rpOnda{0%,38%{opacity:0;scale:.4}45%{opacity:1}75%,100%{opacity:0;scale:1.2}}
 @keyframes rpLarga{0%,100%{translate:6px 8px}15%,85%{translate:0 0}}
@@ -1042,7 +1046,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '16/12/2026 (142)';
+const VERSION = '16/12/2026 (143)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -5862,6 +5866,7 @@ const REPASOS = {
     { en: '#btResaltar', g: 'larga', t: 'Resaltar y dibujar', x: 'Un toque, resaltar parcelas. Manténgalo pulsado para dibujar sobre el mapa; con otro toque se termina.' },
     { en: '#btBrujula', g: 'vert', t: 'Girar el mapa', x: 'Deslice sobre la brújula hacia arriba o hacia abajo y el mapa gira. Un toque vuelve a poner el norte arriba.' },
     { en: '#btZoomDedo', g: 'vert', t: 'Zoom con un dedo', x: 'Deslice sobre la lupa: hacia arriba acerca y hacia abajo aleja.' },
+    { en: '#btModo', g: 'vert', t: 'Subir y bajar los botones', x: 'Deslice sobre un botón hacia arriba o hacia abajo y se mueve toda su columna, para dejar el que quiera a mano. En la brújula y en la lupa no: ahí giran y acercan el mapa.' },
     { en: '#btEncuadre', g: 'izq', t: 'Esconder los botones', x: 'Deslice los botones hacia el borde de la pantalla y se esconden. Vuelven deslizando desde ese borde hacia dentro.' },
     { en: '#btFull', g: 'larga', t: 'Cambiar los botones de sitio', x: 'Mantenga pulsado un botón hasta que tiemblen y arrástrelo a donde quiera. «Hecho» lo guarda.' }
   ]
@@ -5873,7 +5878,7 @@ function verRepaso(cual) {
   const movil = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches), C = map.getContainer();
   const iz = C.classList.contains('sin-botones'), de = C.classList.contains('sin-botones-der'); if (iz) ponerBotonesOcultos(false, true); if (de) ponerBotonesDerOcultos(false, true);
   Object.assign(REP, { on: true, r: cual, i: 0, pasos: REPASOS[cual].filter(q => !q.solo || q.solo === (movil ? 'movil' : 'pc')).map(q => ({ ...q, x: typeof q.x === 'string' ? q.x : movil ? q.x.movil : q.x.pc })) });
-  document.body.insertAdjacentHTML('beforeend', `<div id="repaso" role="dialog" aria-modal="true" aria-labelledby="rpT" aria-describedby="rpX"><div class="foco"></div><div class="dedo"><i></i><svg viewBox="0 0 24 24" fill="#fff" stroke="#1d2329" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 2.2c.9-.6 2-.3 2.6.6l4.3 6.6 1.2-.5c.8-.3 1.5-.1 2 .5l.3.4.9-.3c.8-.3 1.6 0 2 .6l.3.5.6-.1c.9-.1 1.6.3 2 1.100l1.300 2.900c.8 1.900.2 4.100-1.500 5.300l-3 2c-1.500 1-3.500 1.100-5 .200l-5.700-3.200c-.9-.5-1.200-1.500-.8-2.300.4-.8 1.300-1.100 2.200-.8l1.800.6L4 4.800c-.6-.9-.3-2 .6-2.600z"/></svg></div><div class="tj"><h2 id="rpT"></h2><p id="rpX"></p><div><small></small><button type="button" class="salta" data-k="salta">Saltar</button><button type="button" data-k="atras">Atrás</button><button type="button" class="ok" data-k="sig">Siguiente</button></div><div class="rp-pts" aria-hidden="true">${REP.pasos.map(() => '<i></i>').join('')}</div></div></div>`);
+  document.body.insertAdjacentHTML('beforeend', `<div id="repaso" role="dialog" aria-modal="true" aria-labelledby="rpT" aria-describedby="rpX"><div class="foco"></div><div class="dedo"><i></i><svg viewBox="0 0 24 24" fill="#fff" stroke="#1d2329" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 2.2c.9-.6 2-.3 2.6.6l4.3 6.6 1.2-.5c.8-.3 1.5-.1 2 .5l.3.4.9-.3c.8-.3 1.6 0 2 .6l.3.5.6-.1c.9-.1 1.6.3 2 1.100l1.300 2.900c.8 1.900.2 4.100-1.500 5.300l-3 2c-1.500 1-3.500 1.100-5 .200l-5.700-3.200c-.9-.5-1.200-1.500-.8-2.300.4-.8 1.300-1.100 2.200-.8l1.800.6L4 4.800c-.6-.9-.3-2 .6-2.600z"/></svg></div><div class="tj" tabindex="-1" style="outline:0"><h2 id="rpT"></h2><p id="rpX"></p><div><small></small><button type="button" class="mas" data-k="gestos">Ver los gestos</button><button type="button" data-k="atras">Atrás</button><button type="button" class="ok" data-k="sig">Siguiente</button></div><div class="rp-pts" aria-hidden="true">${REP.pasos.map(() => '<i></i>').join('')}</div><div class="pista">Deslice a la izquierda para seguir</div><button type="button" class="salta" data-k="salta" title="Cerrar el repaso" aria-label="Cerrar el repaso">×</button></div></div>`);
   const v = $('#repaso'), luego = () => { clearTimeout(REP.t); REP.t = setTimeout(pintarRepaso, 180); };
   const tecla = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarRepaso(); } else if (e.key === 'ArrowRight') pasoRepaso(1); else if (e.key === 'ArrowLeft') pasoRepaso(-1);
     else if (e.key === 'Tab') { const bs = [...v.querySelectorAll('button:not([hidden])')], k = bs.indexOf(document.activeElement); e.preventDefault(); bs[(k + (e.shiftKey ? -1 : 1) + bs.length) % bs.length].focus(); } };
@@ -5882,7 +5887,7 @@ function verRepaso(cual) {
   window.addEventListener('resize', luego); document.addEventListener('keydown', tecla, true);
   REP.quitar = () => { window.removeEventListener('resize', luego); document.removeEventListener('keydown', tecla, true); clearTimeout(REP.t); v.remove(); if (iz) ponerBotonesOcultos(true, true); if (de) ponerBotonesDerOcultos(true, true); };
   pintarRepaso(); if (iz || de) setTimeout(() => { if (REP.on) pintarRepaso(); }, 320);
-  $('#repaso .ok').focus({ preventScroll: true });
+  $(movil ? '#repaso .tj' : '#repaso .ok').focus({ preventScroll: true });
 }
 function deslizarRepaso(v) {
   let g = null; const tj = $('.tj', v);
@@ -5916,8 +5921,8 @@ function pintarRepaso() {
   v.classList.toggle('sin-foco', !s); v.dataset.paso = REP.i + 1;
   $('h2', v).textContent = q.t; $('p', v).textContent = q.x + (s ? '' : ' (Ahora ese botón no cabe en la pantalla: arrastre su columna hacia arriba o hacia abajo para verlo.)');
   $('small', v).textContent = `${REP.i + 1} de ${REP.pasos.length}`; $('[data-k=atras]', v).hidden = !REP.i; v.querySelectorAll('.rp-pts i').forEach((p, k) => p.classList.toggle('on', k === REP.i));
-  const ok = $('.ok', v), sa = $('.salta', v); ok.textContent = ult ? 'Entendido' : 'Siguiente';
-  const mas = ult && REP.r === 'basico' && matchMedia('(pointer:coarse)').matches; sa.dataset.k = mas ? 'gestos' : 'salta'; sa.textContent = mas ? 'Ver los gestos' : 'Saltar'; sa.hidden = ult && !mas;
+  const ok = $('.ok', v); ok.textContent = ult ? 'Entendido' : 'Siguiente';
+  $('.mas', v).hidden = !(ult && REP.r === 'basico' && matchMedia('(pointer:coarse)').matches); $('.pista', v).hidden = REP.i > 0;
   const tj = $('.tj', v), cam = CAM.b && CAM.b.t < 40 ? CAM.b.b : 0;
   if (s) { const f = $('.foco', v); f.classList.toggle('red', !!s.red); Object.assign(f.style, { left: s.l + 'px', top: s.t + 'px', width: s.w + 'px', height: s.h + 'px' });
     const d = $('.dedo', v); d.className = 'dedo g-' + q.g; d.style.left = s.l + Math.min(s.w / 2, 60) + 'px'; d.style.top = s.t + s.h / 2 + 'px'; }

@@ -63,13 +63,20 @@ body.sin-cab #map:has(#chipCampo.on) #rotuloMapa, body.sin-cab #map:has(#barOrde
 .menu>summary{list-style:none;padding:6px 10px;border:1px solid #4a545e;border-radius:6px;background:#2b333b;cursor:pointer;white-space:nowrap;font-size:14px}
 .menu>summary::-webkit-details-marker{display:none}
 .menu .dd{position:absolute;right:0;top:calc(100% + 4px);background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;
-  box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:2000;min-width:230px;padding:6px;
+  box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:2000;width:min(350px,calc(100vw - 16px));box-sizing:border-box;padding:6px;
   max-height:calc(100vh - 70px);max-height:calc(100dvh - 70px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .menu .dd button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 10px;border-radius:6px}
 .menu .dd button:hover{background:var(--bg)}
 .menu .dd button.q{display:inline-flex;width:22px;height:22px;padding:0;margin:0 0 0 6px;border:1.5px solid var(--acc);border-radius:50%;background:#fff;color:var(--acc);font:700 13px/1 system-ui,sans-serif;align-items:center;justify-content:center;vertical-align:middle}
 .menu .dd .hint.ay{margin:0 10px 6px;font-size:13px}
 .menu .dd hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.menu .gr>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:44px;box-sizing:border-box;padding:8px 10px;border-radius:6px;cursor:pointer}
+.menu .gr>summary::-webkit-details-marker{display:none}
+.menu .gr>summary::after{content:"";width:8px;height:8px;margin:0 5px 4px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.menu .gr[open]>summary::after{transform:rotate(225deg);margin-bottom:-4px}
+.menu .gr>summary:hover{background:var(--bg)}
+.menu .gr[open]>summary{font-weight:600;color:var(--acc)}
+.menu .gd{margin:0 0 6px 8px;padding-left:6px;border-left:2px solid var(--line)}
 .menu .dd .marg{padding:6px 10px 4px}
 .menu .dd .marg>span:first-child{display:block;font-size:14px;margin-bottom:5px}
 .menu .dd .seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
@@ -740,41 +747,50 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
       <summary aria-label="Opciones de la base territorial">Opciones ▾</summary>
       <div class="dd">
         <button data-m="nueva">Nueva base territorial</button>
-        <button data-m="renombrar">Etiqueta del nombre…</button>
-        <button data-m="duplicar">Duplicar</button>
-        <button data-m="borrar" class="del">Borrar esta base…</button>
-        <hr>
-        <button data-m="exportar">Guardar en archivo (.json)</button>
-        <button data-m="importar">Abrir archivo (.json)…</button>
-        <hr>
         <button data-m="spGuardar">Guardar en SharePoint (Power Apps)</button>
-        <button data-m="spAbrir">Abrir desde SharePoint (Power Apps)</button>
-        <button data-m="spConectar">Conectar con Power Apps…</button>
-        <button data-m="spInstalada" id="btnInstalada" hidden></button>
         <hr>
-        <button data-m="offline">Mapa sin cobertura…</button>
-        <button data-m="ignOtraVez" id="btIgnOtraVez" hidden>Volver a probar www.ign.es (mapa topográfico)</button>
-        <button data-m="actualizar" id="btActualizar" hidden>Buscar una versión nueva</button>
-        <div class="marg"><span>Repaso rápido <button type="button" class="q" data-ayuda="ayRepaso" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segRepaso"><button data-m="repaso" data-v="basico">Lo básico</button><button data-m="repaso" data-v="gestos">Gestos</button><button data-m="repaso" data-v="crear">Crear una base</button></span></div>
-        <p class="hint ay" id="ayRepaso" hidden>Señala los botones uno a uno y dice para qué son; «Gestos», las pulsaciones largas y lo que se hace deslizando el dedo. Ninguno de los dos cambia nada. «Crear una base» va pidiendo los pasos para hacer una de práctica, sabe cuándo están hechos y al final pregunta si la borra. Si el visor lleva 30 días sin abrirse, lo ofrece él solo.</p>
-        <hr>
-        <button data-m="etqPP" id="btEtqPP"></button>
-        <button data-m="ordenBot">Botones del mapa en su sitio de siempre</button>
-        <div class="marg" id="opCamara" hidden><span>Agujero de la cámara <button type="button" class="q" data-ayuda="ayCam" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg"><button data-m="camara">Colocar…</button></span></div>
-        <p class="hint ay" id="ayCam" hidden>En pantalla completa, las etiquetas del mapa y los avisos de arriba esquivan el agujero de la cámara del móvil. De fábrica se supone arriba, en el centro. Con «Colocar…» sale una marca: elija si es redondo o una isla alargada, arrástrela hasta que quede justo encima y ajuste su tamaño con + y −. Si la cámara no tapa nada del mapa, pulse «No tapa nada».</p>
-        <div class="marg"><span>Fluidez del mapa <button type="button" class="q" data-ayuda="ayFlu" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg"><button data-m="fluidez">Medir…</button></span></div>
-        <p class="hint ay" id="ayFlu" hidden>Para ver cómo aguanta el mapa este aparato. Durante cerca de un minuto el mapa se mueve, se acerca y gira solo sobre la base abierta, y lo repite quitando cada vez algo más (las etiquetas quietas; además, sin los números del SIGPAC; y solo el fondo), para saber qué ayudaría en un móvil lento. No cambia nada y no envía nada: el resultado se puede copiar, y no lleva datos de la base, solo cuántas parcelas tiene. Mejor con la batería cargada y sin el ahorro de energía.</p>
-        <div class="marg"><span>Margen del encuadre (pantalla y plano)</span><span class="seg" id="segMargen"><button data-m="margen" data-v="poco">Poco</button><button data-m="margen" data-v="normal">Normal</button><button data-m="margen" data-v="mucho">Mucho</button></span></div>
-        <div class="marg"><span>Girar con dos dedos <button type="button" class="q" data-ayuda="ayResGiro" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segResGiro"><button data-m="resGiro" data-v="no">Al momento</button><button data-m="resGiro" data-v="poca">Poca resistencia</button><button data-m="resGiro" data-v="normal">Más resistencia</button></span></div>
-        <div class="marg"><span>Probar los avisos de voz <button type="button" class="q" data-ayuda="ayVoz" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segVoz"><button data-m="simVoz" data-v="coche">En coche</button><button data-m="simVoz" data-v="pie">Andando</button></span></div>
-        <p class="hint ay" id="ayVoz" hidden>Recorrido simulado, sin moverse de casa, por una carretera de verdad y con una finca de ejemplo (su base no se toca): en coche, a 50 km/h, la finca empieza a la izquierda y más adelante a la derecha, y luego termina por cada lado; andando, empieza y termina a la izquierda. Un toque en el botón de ubicación lo para. En el campo: con el mapa girando con usted (la flecha), mantenga pulsado el botón de ubicación para encender la voz; un toque la apaga y sigue la flecha. Avisa unos 10 segundos antes de que empiece o termine la linde, y otra vez unos 5 segundos antes («Ahora…»), para que dé tiempo a mirar. No conoce las carreteras: si hay una curva antes de la finca, el primer aviso puede llegar tarde, equivocarse de lado o ser «Linde de frente», y el lado bueno se oye al llegar.</p>
-        <p class="hint ay" id="ayResGiro" hidden>Cuánto hay que girar los dedos antes de que el mapa empiece a girar. «Al momento»: gira en cuanto giran los dedos, también al ampliar o alejar con dos dedos. «Poca resistencia»: a partir de 10°. «Más resistencia»: a partir de 20° (como antes de la versión 79). Si se suelta casi recto, el norte vuelve arriba.</p>
-        <div class="marg"><span>Lados compartidos de la base <button type="button" class="q" data-ayuda="ayLadosC" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segLadosC"><button data-m="ladosC" data-v="fino">Finos</button><button data-m="ladosC" data-v="puntos">De puntos</button></span></div>
-        <p class="hint ay" id="ayLadosC" hidden>Cómo se dibuja el lado que comparten dos parcelas de la base, para que destaque el contorno de fuera: más fino o de puntos, del color de la parcela (si una es nueva o quitada, de su color). En la pantalla y en el plano impreso.</p>
-        <div class="marg"><span>Borde de las lindes del SIGPAC <button type="button" class="q" data-ayuda="ayHalo" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segHalo"><button data-m="halo" data-v="si">Con borde</button><button data-m="halo" data-v="no">Sin borde</button></span></div>
-        <div class="marg"><span>Al añadir parcelas <button type="button" class="q" data-ayuda="ayEncA" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segEncA"><button data-m="encA" data-v="auto">Solo si no se ve</button><button data-m="encA" data-v="todo">Encuadrar todo</button></span></div>
-        <p class="hint ay" id="ayEncA" hidden>«Solo si no se ve»: si la parcela añadida ya se ve en la pantalla (por ejemplo, al tocarla en el mapa), el mapa no se mueve; si queda fuera, el mapa va a ella. «Encuadrar todo»: como antes, el mapa encuadra todas las parcelas de la base cada vez que se añade una.</p>
-        <p class="hint ay" id="ayHalo" hidden>Las lindes de las capas «Parcelas SIGPAC» (blancas) y «Parcelas SIGPAC, lindes negras» llevan un borde del color contrario para que se vean sobre cualquier fondo. «Sin borde»: solo la línea blanca o negra, más limpia sobre la ortofoto. En la pantalla y en el plano impreso.</p>
+        <details class="gr" data-g="base"><summary>Esta base</summary><div class="gd">
+          <button data-m="renombrar">Etiqueta del nombre…</button>
+          <button data-m="duplicar">Duplicar</button>
+          <button data-m="borrar" class="del">Borrar esta base…</button>
+        </div></details>
+        <details class="gr" data-g="guardar"><summary>Guardar y abrir</summary><div class="gd">
+          <button data-m="spAbrir">Abrir desde SharePoint (Power Apps)</button>
+          <button data-m="spConectar">Conectar con Power Apps…</button>
+          <button data-m="spInstalada" id="btnInstalada" hidden></button>
+          <button data-m="exportar">Guardar en archivo (.json)</button>
+          <button data-m="importar">Abrir archivo (.json)…</button>
+        </div></details>
+        <details class="gr" data-g="aspecto"><summary>Aspecto del mapa</summary><div class="gd">
+          <button data-m="etqPP" id="btEtqPP"></button>
+          <div class="marg"><span>Lados compartidos de la base <button type="button" class="q" data-ayuda="ayLadosC" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segLadosC"><button data-m="ladosC" data-v="fino">Finos</button><button data-m="ladosC" data-v="puntos">De puntos</button></span></div>
+          <p class="hint ay" id="ayLadosC" hidden>Cómo se dibuja el lado que comparten dos parcelas de la base, para que destaque el contorno de fuera: más fino o de puntos, del color de la parcela (si una es nueva o quitada, de su color). En la pantalla y en el plano impreso.</p>
+          <div class="marg"><span>Borde de las lindes del SIGPAC <button type="button" class="q" data-ayuda="ayHalo" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segHalo"><button data-m="halo" data-v="si">Con borde</button><button data-m="halo" data-v="no">Sin borde</button></span></div>
+          <p class="hint ay" id="ayHalo" hidden>Las lindes de las capas «Parcelas SIGPAC» (blancas) y «Parcelas SIGPAC, lindes negras» llevan un borde del color contrario para que se vean sobre cualquier fondo. «Sin borde»: solo la línea blanca o negra, más limpia sobre la ortofoto. En la pantalla y en el plano impreso.</p>
+          <div class="marg"><span>Margen del encuadre (pantalla y plano)</span><span class="seg" id="segMargen"><button data-m="margen" data-v="poco">Poco</button><button data-m="margen" data-v="normal">Normal</button><button data-m="margen" data-v="mucho">Mucho</button></span></div>
+        </div></details>
+        <details class="gr" data-g="manejo"><summary>Manejo</summary><div class="gd">
+          <div class="marg"><span>Al añadir parcelas <button type="button" class="q" data-ayuda="ayEncA" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segEncA"><button data-m="encA" data-v="auto">Solo si no se ve</button><button data-m="encA" data-v="todo">Encuadrar todo</button></span></div>
+          <p class="hint ay" id="ayEncA" hidden>«Solo si no se ve»: si la parcela añadida ya se ve en la pantalla (por ejemplo, al tocarla en el mapa), el mapa no se mueve; si queda fuera, el mapa va a ella. «Encuadrar todo»: como antes, el mapa encuadra todas las parcelas de la base cada vez que se añade una.</p>
+          <div class="marg"><span>Girar con dos dedos <button type="button" class="q" data-ayuda="ayResGiro" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segResGiro"><button data-m="resGiro" data-v="no">Al momento</button><button data-m="resGiro" data-v="poca">Poca resistencia</button><button data-m="resGiro" data-v="normal">Más resistencia</button></span></div>
+          <p class="hint ay" id="ayResGiro" hidden>Cuánto hay que girar los dedos antes de que el mapa empiece a girar. «Al momento»: gira en cuanto giran los dedos, también al ampliar o alejar con dos dedos. «Poca resistencia»: a partir de 10°. «Más resistencia»: a partir de 20° (como antes de la versión 79). Si se suelta casi recto, el norte vuelve arriba.</p>
+          <button data-m="ordenBot">Botones del mapa en su sitio de siempre</button>
+        </div></details>
+        <details class="gr" data-g="aparato"><summary>Este aparato</summary><div class="gd">
+          <button data-m="actualizar" id="btActualizar" hidden>Buscar una versión nueva</button>
+          <button data-m="offline">Mapa sin cobertura…</button>
+          <button data-m="ignOtraVez" id="btIgnOtraVez" hidden>Volver a probar www.ign.es (mapa topográfico)</button>
+          <div class="marg" id="opCamara" hidden><span>Agujero de la cámara <button type="button" class="q" data-ayuda="ayCam" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg"><button data-m="camara">Colocar…</button></span></div>
+          <p class="hint ay" id="ayCam" hidden>En pantalla completa, las etiquetas del mapa y los avisos de arriba esquivan el agujero de la cámara del móvil. De fábrica se supone arriba, en el centro. Con «Colocar…» sale una marca: elija si es redondo o una isla alargada, arrástrela hasta que quede justo encima y ajuste su tamaño con + y −. Si la cámara no tapa nada del mapa, pulse «No tapa nada».</p>
+          <div class="marg"><span>Fluidez del mapa <button type="button" class="q" data-ayuda="ayFlu" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg"><button data-m="fluidez">Medir…</button></span></div>
+          <p class="hint ay" id="ayFlu" hidden>Para ver cómo aguanta el mapa este aparato. Durante cerca de un minuto el mapa se mueve, se acerca y gira solo sobre la base abierta, y lo repite quitando cada vez algo más (las etiquetas quietas; además, sin los números del SIGPAC; y solo el fondo), para saber qué ayudaría en un móvil lento. No cambia nada y no envía nada: el resultado se puede copiar, y no lleva datos de la base, solo cuántas parcelas tiene. Mejor con la batería cargada y sin el ahorro de energía.</p>
+        </div></details>
+        <details class="gr" data-g="aprender"><summary>Aprender</summary><div class="gd">
+          <div class="marg"><span>Repaso rápido <button type="button" class="q" data-ayuda="ayRepaso" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segRepaso"><button data-m="repaso" data-v="basico">Lo básico</button><button data-m="repaso" data-v="gestos">Gestos</button><button data-m="repaso" data-v="crear">Crear una base</button></span></div>
+          <p class="hint ay" id="ayRepaso" hidden>Señala los botones uno a uno y dice para qué son; «Gestos», las pulsaciones largas y lo que se hace deslizando el dedo. Ninguno de los dos cambia nada. «Crear una base» va pidiendo los pasos para hacer una de práctica, sabe cuándo están hechos y al final pregunta si la borra. Si el visor lleva 30 días sin abrirse, lo ofrece él solo.</p>
+          <div class="marg"><span>Probar los avisos de voz <button type="button" class="q" data-ayuda="ayVoz" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segVoz"><button data-m="simVoz" data-v="coche">En coche</button><button data-m="simVoz" data-v="pie">Andando</button></span></div>
+          <p class="hint ay" id="ayVoz" hidden>Recorrido simulado, sin moverse de casa, por una carretera de verdad y con una finca de ejemplo (su base no se toca): en coche, a 50 km/h, la finca empieza a la izquierda y más adelante a la derecha, y luego termina por cada lado; andando, empieza y termina a la izquierda. Un toque en el botón de ubicación lo para. En el campo: con el mapa girando con usted (la flecha), mantenga pulsado el botón de ubicación para encender la voz; un toque la apaga y sigue la flecha. Avisa unos 10 segundos antes de que empiece o termine la linde, y otra vez unos 5 segundos antes («Ahora…»), para que dé tiempo a mirar. No conoce las carreteras: si hay una curva antes de la finca, el primer aviso puede llegar tarde, equivocarse de lado o ser «Linde de frente», y el lado bueno se oye al llegar.</p>
+        </div></details>
       </div>
     </details>
     <input type="file" id="fileImp" accept=".json,application/json" hidden>
@@ -896,7 +912,7 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
       <h2>Sobre los datos<button type="button" class="q" data-ayuda="ayDatos" aria-label="Ayuda" aria-expanded="false">?</button></h2>
       <div class="hint ay" id="ayDatos" hidden><p class="hint">«Leer una solicitud» lee el documento en este aparato, sin subirlo a ningún sitio: pdf.js (Mozilla) para los PDF y Tesseract.js para escaneados y fotos (licencia Apache 2.0). La primera vez descarga el lector (unos 6 MB).</p>
       <p class="hint">Recintos y superficies oficiales: servicios públicos del SIGPAC (sigpac-hubcloud.es). Fondos: IGN (PNOA y cartografía base). Parcelario superpuesto: recintos del SIGPAC (FEGA) o Dirección General del Catastro. Las superficies marcadas con * se han calculado a partir de la geometría porque el SIGPAC no devolvió la cifra oficial; la que vale es la oficial.</p>
-      <p class="hint">Todo se guarda en este navegador. Para pasar una base del móvil al PC, use «Opciones → Guardar en archivo» y ábralo en el otro equipo.</p></div>
+      <p class="hint">Todo se guarda en este navegador. Para pasar una base del móvil al PC, use «Opciones → Guardar y abrir → Guardar en archivo» y ábralo en el otro equipo.</p></div>
       <p class="hint">Versión del visor: <b id="verVisor"></b>.</p>
     </section>
   </aside>
@@ -1078,7 +1094,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '16/12/2026 (153)';
+const VERSION = '16/12/2026 (154)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1098,7 +1114,7 @@ function lsGet(k) { try { const v = localStorage.getItem(k); return v ? JSON.par
 let avisoLS = false;
 function lsSet(k, v) {
   try { localStorage.setItem(k, JSON.stringify(v)); return true; }
-  catch (e) { if (!avisoLS) { avisoLS = true; toast('No se puede guardar en este navegador (' + e.name + '). La lista se perderá al cerrar; use «Opciones → Guardar en archivo».', 'warn', 15000); } return false; }
+  catch (e) { if (!avisoLS) { avisoLS = true; toast('No se puede guardar en este navegador (' + e.name + '). La lista se perderá al cerrar; use «Opciones → Guardar y abrir → Guardar en archivo».', 'warn', 15000); } return false; }
 }
 function nuevaBase() { const b = { id: uid(), nombre: '', titulo: '', sol: '', tit: '', rega: '', fin: '', etq: '', items: [], puntos: [], creada: Date.now() }; b.nombre = nombreAuto(b); return b; }
 const NOMBRE_VIEJO = /^(Base territorial \d+|Base sin datos.*|Base importada|Base de SharePoint)( \((\d+|copia)\))*$/;
@@ -2274,7 +2290,7 @@ function ponerEspejo(capa, otra) {
 }
 function mtnPorIgn() {
   ESPEJO.mtnIgn = true; try { localStorage.setItem('bts.mtnign.v1', String(Date.now())); } catch (e) { }
-  toast('El mapa topográfico del IGN no llega (tampoco desde tms-mapa-raster.ign.es: puede que la red lo bloquee). En su lugar se ve la «Cartografía IGN», y así seguirá 30 días. Si Chrome pide permiso de «acceso a la red local» y se lo da, el mapa topográfico real llega: luego, en «Opciones», «Volver a probar www.ign.es».', 'warn', 30000);
+  toast('El mapa topográfico del IGN no llega (tampoco desde tms-mapa-raster.ign.es: puede que la red lo bloquee). En su lugar se ve la «Cartografía IGN», y así seguirá 30 días. Si Chrome pide permiso de «acceso a la red local» y se lo da, el mapa topográfico real llega: luego, en «Opciones» → «Este aparato», «Volver a probar www.ign.es».', 'warn', 30000);
   rotuloIgn();
   for (const c of ESPEJO.capas) if (c.options.claveIGN === 'mtn') ponerEspejo(c, true);
 }
@@ -4133,7 +4149,7 @@ function salirOrden() {
   if (!S.ajustes.rejBot || typeof S.ajustes.rejBot !== 'object') S.ajustes.rejBot = {};
   if (REJ.pos) S.ajustes.rejBot[perfilBot()] = Object.assign({}, REJ.pos);
   REJ.prio = null; colocarRejilla();
-  guardar(); toast('Sitio de los botones guardado' + ({ movil: ' para el móvil en vertical', apais: ' para el móvil apaisado', pc: ' para el ordenador' })[perfilBot()] + '. «Opciones» → «Botones del mapa en su sitio de siempre» lo deshace.', 'ok');
+  guardar(); toast('Sitio de los botones guardado' + ({ movil: ' para el móvil en vertical', apais: ' para el móvil apaisado', pc: ' para el ordenador' })[perfilBot()] + '. «Opciones» → «Manejo» → «Botones del mapa en su sitio de siempre» lo deshace.', 'ok');
 }
 
 const FULL_AUTO = { no: false };
@@ -5385,7 +5401,13 @@ function altoMenu() {
   const alto = (window.visualViewport ? window.visualViewport.height : window.innerHeight) - dd.getBoundingClientRect().top - 8;
   dd.style.maxHeight = Math.max(160, Math.floor(alto)) + 'px';
 }
-$('#menuBase').addEventListener('toggle', () => { if ($('#menuBase').open) { $('#menuBase .dd').scrollTop = 0; altoMenu(); } });
+$('#menuBase').addEventListener('toggle', () => { if ($('#menuBase').open) { $('#menuBase .dd').scrollTop = 0; altoMenu(); } else $$('#menuBase .gr').forEach(g => { g.open = false; }); });
+$$('#menuBase .gr').forEach(g => g.addEventListener('toggle', () => {
+  if (!g.open || !$('#menuBase').open) return;
+  $$('#menuBase .gr').forEach(x => { if (x !== g) x.open = false; });
+  const dd = $('#menuBase .dd'), a = g.getBoundingClientRect(), q = dd.getBoundingClientRect();
+  if (a.top < q.top + 6) dd.scrollTop += a.top - q.top - 6; else if (a.bottom > q.bottom - 6) dd.scrollTop += Math.min(a.bottom - q.bottom + 6, a.top - q.top - 6);
+}));
 window.addEventListener('resize', altoMenu);
 if (window.visualViewport) window.visualViewport.addEventListener('resize', altoMenu);
 $('#fileImp').onchange = async e => {
@@ -5443,7 +5465,7 @@ function resumenSP(b) {
 }
 function enlaceApp() {
   if (S.ajustes.paUrl) return true;
-  toast('Falta conectar el visor con la app «Bases territoriales»: ábrala en este aparato y pulse «Volver al visor», o use «Opciones → Conectar con Power Apps…».', 'warn', 12000);
+  toast('Falta conectar el visor con la app «Bases territoriales»: ábrala en este aparato y pulse «Volver al visor», o use «Opciones → Guardar y abrir → Conectar con Power Apps…».', 'warn', 12000);
   return false;
 }
 function conectarApp() {
@@ -5931,7 +5953,8 @@ async function mirarVersion() {
   const copia = r.clone(), n = numVersion((/const VERSION = '([^']*)'/.exec(await r.text()) || [])[1]);
   if (!n) throw new Error('sin versión');
   if (n > numVersion(VERSION)) {
-    NUEVA.n = n; $('#btActualizar').textContent = `Actualizar a la versión ${n}`;
+    NUEVA.n = n; $('#btActualizar').textContent = `Actualizar a la versión ${n}`; $('#menuBase .dd').prepend($('#btActualizar'));
+   
     try { if (await caches.has('bts-pagina-v1')) await (await caches.open('bts-pagina-v1')).put('./', copia); } catch (e) {  }
   }
   return n;
@@ -6037,7 +6060,7 @@ function verFluidez(m, ant) {
 const DIAS_REPASO = 30, K_USO = 'bts.uso.v1';
 const REPASOS = {
   basico: [
-    { en: ['#menuBase summary', '#asaCab'], g: 'toque', t: 'Repaso rápido', x: 'Lo básico del visor, en un momento. Puede verlo cuando quiera en «Opciones» → «Repaso rápido».' },
+    { en: ['#menuBase>summary', '#asaCab'], g: 'toque', t: 'Repaso rápido', x: 'Lo básico del visor, en un momento. Puede verlo cuando quiera en «Opciones» → «Aprender».' },
     { en: ['#selBase', '#asaCab'], g: 'toque', t: 'Elegir la base', x: { movil: 'Arriba está el nombre de la base: tóquelo para cambiar a otra. A su lado, «Opciones»: base nueva, guardar y abrir. Si la barra está escondida, sale tocando la esquina de arriba a la derecha.', pc: 'Arriba está el nombre de la base: púlselo para cambiar a otra. A su lado, «Opciones»: base nueva, guardar y abrir.' } },
     { en: '#btCandado', g: 'toque', t: 'Quitar el candado', x: 'El visor se abre con el candado echado, para no cambiar nada sin querer. Antes de añadir o quitar parcelas, quítelo con un toque.' },
     { en: '#btElegir', g: 'toque', t: 'Añadir y quitar parcelas', x: { movil: 'Un toque y cada parcela que toque en el mapa se añade; otro toque y se quitan; otro más y termina.', pc: 'Con este botón, cada parcela que pulse en el mapa se añade; con el de debajo, se quita. Se termina pulsándolo otra vez.' } },
@@ -6151,7 +6174,7 @@ const sinCorrer = () => { for (let e = $('#menuBase'); e; e = e.parentElement) i
 const verMapa = () => { sinCorrer(); despejar(false); };
 const GUIA_PASOS = [
   { h: () => !S.ajustes.candado || !!gOk(), en: () => '#btCandado', g: 'toque', t: 'Quite el candado', prep: verMapa, x: () => 'Tóquelo: con el candado echado no se puede añadir nada. Al acabar lo vuelvo a echar.' },
-  { h: () => !!gBase(), en: () => $('#menuBase').open ? '#menuBase [data-m=nueva]' : '#menuBase summary', g: 'toque', t: 'Cree la base', x: () => $('#menuBase').open ? 'Toque «Nueva base territorial».' : 'Toque «Opciones».', prep: () => { sinCorrer(); if (document.body.classList.contains('sin-cab')) ponerCabOculta(false, true); } },
+  { h: () => !!gBase(), en: () => $('#menuBase').open ? '#menuBase [data-m=nueva]' : '#menuBase>summary', g: 'toque', t: 'Cree la base', x: () => $('#menuBase').open ? 'Toque «Nueva base territorial».' : 'Toque «Opciones».', prep: () => { sinCorrer(); if (document.body.classList.contains('sin-cab')) ponerCabOculta(false, true); } },
   { h: () => { const b = gBase(); return !!b && !!String(b.tit || '').trim() && document.activeElement !== $('#inTit'); }, en: () => '.fld:has(#inTit)', g: '', t: 'Escriba el titular', ok: 'Listo', x: () => 'Uno inventado, por ejemplo PRUEBA. Con el titular se forma el nombre de la base. Después toque «Listo».',
     prep: () => { document.body.classList.remove('sin-panel', 'sin-panel-pc'); $('.tabs button[data-t=parc]').click(); if (esMovil()) abrirPanel(true); $('#inTit').scrollIntoView({ block: 'center' }); sinCorrer(); } },
   { h: () => modoCampo === 'elegir' || !!gBase().items.length, en: () => '#btElegir', g: 'toque', t: 'Añadir parcelas', x: () => modoCampo === 'quitar' ? 'Ahora está puesto «quitar». Toque otra vez, hasta que arriba diga «Toque para añadir».' : 'Toque este botón: desde entonces, cada parcela que toque en el mapa se añade.', prep: verMapa },

@@ -240,6 +240,10 @@ body.mano-der #repaso .g-izq{transform:scaleX(-1)}
 #repaso .g-larga svg{animation:rpLarga 2.6s ease-in-out infinite}
 #repaso .g-larga i{animation:rpCarga 2.6s linear infinite}
 #repaso .g-vert svg{animation:rpVert 2.4s ease-in-out infinite}
+@keyframes rpSube{0%,15%{translate:0 22px;opacity:1}65%{translate:0 -12px;opacity:1}80%{translate:0 -12px;opacity:0}81%{translate:0 22px;opacity:0}100%{translate:0 22px;opacity:1}}
+#repaso .g-sube svg{animation:rpSube 2.2s ease-in-out infinite}
+header.top,header.top .basesel,header.top .selb,header.top .selb *,header.top label,header.top h1,header.top .sin-grabar,header.top .menu>summary{touch-action:none}
+header.top.vuelve{transition:translate .15s ease-out}
 #repaso .g-izq svg{animation:rpIzq 2.2s ease-in-out infinite}
 #repaso.guia{pointer-events:none;touch-action:auto;background:none}
 #repaso.guia .foco{box-shadow:0 0 0 3px #00e5ff;transition:none}
@@ -1061,7 +1065,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '16/12/2026 (148)';
+const VERSION = '16/12/2026 (149)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1215,12 +1219,31 @@ function ponerCabOculta(si, sinGuardar) {
   pintarAsaCab();
   if (map) setTimeout(() => { map.invalidateSize(); if (typeof colocarResumen === 'function') colocarResumen(); }, 60);
 }
+function prepararDeslizarCab() {
+  const h = $('header.top'), a = $('#asaCab'); let g = null, tragar = false;
+  const coger = (e, el, d) => { if (GUIA.on || REP.on || e.pointerType === 'mouse' || !e.isPrimary || (e.target.closest && e.target.closest('.menu .dd'))) return; g = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now(), el, d, dy: 0, si: false }; h.classList.remove('vuelve'); };
+  h.addEventListener('pointerdown', e => coger(e, h, -1), true); a.addEventListener('pointerdown', e => { if (document.body.classList.contains('sin-cab')) coger(e, a, 1); }, true);
+  window.addEventListener('pointermove', e => {
+    if (!g || e.pointerId !== g.id) return; const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (!g.si) { if (Math.hypot(dx, dy) < 8) return; if (dy * g.d <= 0 || Math.abs(dy) < Math.abs(dx)) { g = null; return; } g.si = true; }
+    g.dy = dy; if (g.d < 0) h.style.translate = '0 ' + Math.min(0, Math.round(dy)) + 'px';
+  }, true);
+  for (const el of [h, a]) el.addEventListener('touchmove', e => { if (g && g.si && e.cancelable) e.preventDefault(); }, { passive: false });
+  const fin = e => {
+    if (!g || e.pointerId !== g.id) return; const q = g; g = null; if (!q.si) return;
+    tragar = true; setTimeout(() => { tragar = false; }, 400);
+    const v = q.dy * q.d; if (e.type === 'pointerup' && (v > 20 || (v > 10 && v / Math.max(1, Date.now() - q.t) > 0.3))) { h.style.translate = ''; cerrarTodo(); ponerCabOculta(q.d < 0); }
+    else { h.classList.add('vuelve'); h.style.translate = ''; }
+  };
+  window.addEventListener('pointerup', fin, true); window.addEventListener('pointercancel', fin, true);
+  window.addEventListener('click', e => { if (tragar && e.target.closest && e.target.closest('header.top, #asaCab')) { tragar = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+}
 function prepararAsaCab() {
   const c = map.getContainer();
   c.insertAdjacentHTML('beforeend', '<button type="button" id="asaCab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><div id="rotuloMapa" aria-hidden="true"><span></span></div>');
   const a = $('#asaCab'); L.DomEvent.disableClickPropagation(a); L.DomEvent.on(a, 'pointerdown touchstart', L.DomEvent.stopPropagation);
   a.onclick = () => ponerCabOculta(!document.body.classList.contains('sin-cab'));
-  ponerCabOculta(!!S.ajustes.sinCab, true);
+  ponerCabOculta(!!S.ajustes.sinCab, true); prepararDeslizarCab();
   if (window.ResizeObserver) new ResizeObserver(() => { if (CAM.b) pintarRotulo(); }).observe($('#rotuloMapa'));
 }
 let SALIDA_QUERIDA = 0;
@@ -5887,6 +5910,7 @@ const REPASOS = {
     { en: '#btZoomDedo', g: 'vert', t: 'Zoom con un dedo', x: 'Deslice sobre la lupa: hacia arriba acerca y hacia abajo aleja.' },
     { en: '#btModo', g: 'vert', col: true, t: 'Subir y bajar los botones', x: 'Deslice sobre un botón hacia arriba o hacia abajo y se mueve toda su columna, para dejar el que quiera a mano. En la brújula y en la lupa no: ahí giran y acercan el mapa.' },
     { en: '#btEncuadre', g: 'izq', t: 'Esconder los botones', x: 'Deslice los botones hacia el borde de la pantalla y se esconden. Vuelven deslizando desde ese borde hacia dentro.' },
+    { en: ['#selBase', '#asaCab'], g: 'sube', t: 'Esconder la barra de arriba', x: 'Deslice hacia arriba la barra con el nombre de la base y se esconde. Vuelve tocando la esquina de arriba a la derecha, que se pone amarilla si hay cambios sin grabar.' },
     { en: '#btMano', g: 'toque', t: 'Mano izquierda o derecha', x: 'Un toque en la mano y los botones pasan al otro lado de la pantalla, para usar el pulgar de la mano que prefiera. La letra dice cuál está puesta: I, izquierda; D, derecha.' },
     { en: '#btFull', g: 'larga', t: 'Cambiar los botones de sitio', x: 'Mantenga pulsado un botón hasta que tiemblen y arrástrelo a donde quiera. «Hecho» lo guarda.' }
   ]

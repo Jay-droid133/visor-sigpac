@@ -277,7 +277,7 @@ body.guia-mapa #map .leaflet-control *{pointer-events:none!important}
 #medFlu .ley{font-size:13px;line-height:1.7}#medFlu .ley span{border-radius:5px;padding:2px 6px;white-space:nowrap}
 #medFlu textarea{width:100%;height:110px;font-size:12px;box-sizing:border-box;margin-bottom:8px}#medFlu .b{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 #medFlu button{min-height:44px;border:1px solid #b9c2ca;border-radius:10px;background:#fff;color:var(--ink);font-size:15px;font-weight:700;padding:6px 14px;cursor:pointer}#medFlu button.ok{background:var(--acc);border-color:var(--acc);color:#fff}
-#map.sin-numsig .leaflet-numParc-pane,#map.sin-numsig .leaflet-cortadas-pane{display:none}
+#map.sin-numsig .leaflet-numParc-pane,#map.sin-numsig .leaflet-cortadas-pane,#map.lig-mueve .leaflet-numParc-pane,#map.lig-mueve .leaflet-cortadas-pane{display:none}
 #medirCam{position:fixed;inset:0;z-index:6000;background:rgba(0,0,0,.55);touch-action:none;user-select:none;-webkit-user-select:none}
 #medirCam i{position:absolute;border-radius:999px;box-shadow:0 0 0 2px #00e5ff,0 0 0 4px #000;transform:translate(-50%,-50%);pointer-events:none}
 #medirCam div{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,calc(100% - 32px));background:#fff;color:var(--ink);border-radius:14px;padding:14px;text-align:center;font-size:15px}
@@ -782,6 +782,8 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
           <button data-m="ignOtraVez" id="btIgnOtraVez" hidden>Volver a probar www.ign.es (mapa topográfico)</button>
           <div class="marg" id="opCamara" hidden><span>Agujero de la cámara <button type="button" class="q" data-ayuda="ayCam" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg"><button data-m="camara">Colocar…</button></span></div>
           <p class="hint ay" id="ayCam" hidden>En pantalla completa, las etiquetas del mapa y los avisos de arriba esquivan el agujero de la cámara del móvil. De fábrica se supone arriba, en el centro. Con «Colocar…» sale una marca: elija si es redondo o una isla alargada, arrástrela hasta que quede justo encima y ajuste su tamaño con + y −. Si la cámara no tapa nada del mapa, pulse «No tapa nada».</p>
+          <div class="marg"><span>Mapa ligero<span id="ligEst"></span> <button type="button" class="q" data-ayuda="ayLig" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segLigero"><button data-m="ligero" data-v="auto">Automático</button><button data-m="ligero" data-v="si">Siempre</button><button data-m="ligero" data-v="no">Nunca</button></span></div>
+          <p class="hint ay" id="ayLig" hidden>Para móviles lentos. Mientras mueve, acerca o gira el mapa, los números de las parcelas del SIGPAC se esconden, y vuelven al parar; y al acercar o alejar con dos dedos, las lindes se amplían tal como están y se afinan al soltar. Los globitos de la base se ven siempre. «Automático»: se pone solo si el mapa va a tirones en este aparato. El plano impreso no cambia.</p>
           <div class="marg"><span>Fluidez del mapa <button type="button" class="q" data-ayuda="ayFlu" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg"><button data-m="fluidez">Medir…</button></span></div>
           <p class="hint ay" id="ayFlu" hidden>Para ver cómo aguanta el mapa este aparato. Durante cerca de un minuto el mapa se mueve, se acerca y gira solo sobre la base abierta, y lo repite quitando cada vez algo más (las etiquetas quietas; además, sin los números del SIGPAC; y solo el fondo), para saber qué ayudaría en un móvil lento. No cambia nada y no envía nada: el resultado se puede copiar, y no lleva datos de la base, solo cuántas parcelas tiene. Mejor con la batería cargada y sin el ahorro de energía.</p>
         </div></details>
@@ -1094,7 +1096,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '16/12/2026 (154)';
+const VERSION = '17/12/2026 (155)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -2692,6 +2694,7 @@ function programarCortadas(ms = 250) { clearTimeout(CORT.t); CORT.t = setTimeout
 function quitarCortadas() { CORT.gen++; CORT.n = 0; if (CORT.capa) CORT.capa.clearLayers(); if (CORT.ocultos.size) ponerOcultos(new Set()); }
 function escalaCortadas(z) { const pane = map && map.getPane('cortadas'); if (pane) pane.style.setProperty('--esc', CORT.n ? String(Math.round(2 ** (z - CORT.z0) * 1000) / 1000) : '1'); }
 async function rotularCortadas() {
+  ligPara();
   const gen = ++CORT.gen;
   if (!capaParcActiva()) { quitarCortadas(); return 0; }
   const z = map.getZoom(), zr = Math.round(z); if (zr < 15) { quitarCortadas(); return 0; }
@@ -2846,6 +2849,7 @@ const TOQ = { capa: null };
 const ORD = { on: false }; let PERFIL_BOT = null; const REJ = { pos: null, ult: null, prio: null, ro: null, prog: 0 };
 const DIB = { on: false, h: 'mano', iman: false, c: 0, g: 0, tz: null, pl: null, cur: null, im: null, ges: null, dedos: new Set(), lineas: [], sig: [], gen: 0, H: {}, capa: null, vivo: null, rend: null, med: null };
 const MED = { on: false, quieto: false, parar: false };
+const LIG = { on: false, dedo: -1e9, t: null, raf: 0, ms: [], u: 0, n: 0, fin: 0, malos: [], prueba: false };
 const SOLO = { on: false, etq: false };
 const GLB = { t: null, lista: [], copias: null, movidos: 0, n: 0 };
 const ENC = { c: null, z: null };
@@ -2855,6 +2859,38 @@ function esMovil() { return window.innerWidth <= 760; }
 const GPS = { watch: null, seguir: false, girar: false, ult: null, mk: null, circ: null, rumbo: null, brujula: null, tBrujula: 0, tGps: 0, tCamino: 0, fuente: null, anc: null, evBrujula: 0, brujulaOk: false, etq: '', voz: false, v: 0 };
 const VOZ = { est: null, ult: null, geo: null, lock: null, u: null, dichos: [] }, SIM = { on: false, geo: null, capa: null, s: 0, largo: 0, t: null, cada: 1000 };
 GLB.ult = 0; GLB.dur = 0; GLB.raf = 0; GLB.pasadas = 0;
+function ponerLigero() {
+  LIG.on = S.ajustes.ligero === 'si' || (S.ajustes.ligero !== 'no' && !!S.ajustes.lento);
+  for (const c of [sigpacP, sigpacPN, numRec]) if (c) c.options.updateWhenZooming = !LIG.on;
+  if (!LIG.on) ligPara();
+  const v = S.ajustes.ligero === 'si' || S.ajustes.ligero === 'no' ? S.ajustes.ligero : 'auto';
+  for (const b of $$('#segLigero button')) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); }
+  const e = $('#ligEst'); if (e) e.textContent = v === 'auto' ? (LIG.on ? ' (ahora, puesto)' : ' (ahora, quitado)') : '';
+}
+function ligPara() { clearTimeout(LIG.t); LIG.t = null; if (map && map.getContainer().classList.contains('lig-mueve')) { map.getContainer().classList.remove('lig-mueve'); numCamLuego(); } }
+function ligMueve() {
+  if (!MED.on && performance.now() - LIG.dedo > 1500) return;
+  if (LIG.on) { map.getContainer().classList.add('lig-mueve'); clearTimeout(LIG.t); LIG.t = setTimeout(ligPara, 200); } else medirGesto();
+}
+function ligAuto() { return !S.ajustes.ligero && !S.ajustes.lento && (LIG.prueba || !window.__btsAbrirLibre); }
+function medirGesto() {
+  if (MED.on || !ligAuto() || !capaParcActiva() || (!LIG.prueba && (performance.now() < 10000 || !matchMedia('(pointer:coarse)').matches))) return;
+  LIG.fin = performance.now(); LIG.n = LIG.ms.length + 1; if (LIG.raf) return;
+  LIG.ms = []; LIG.u = 0; LIG.n = 1;
+  const paso = t => {
+    if (LIG.u) LIG.ms.push(t - LIG.u); LIG.u = t;
+    if (performance.now() - LIG.fin < 400 && !document.hidden) { LIG.raf = requestAnimationFrame(paso); return; }
+    LIG.raf = 0; const ms = LIG.ms.slice(0, LIG.n); LIG.ms = [];
+    if (document.hidden || ms.reduce((a, x) => a + x, 0) < 400 || Math.max(...ms) > 3000) return;
+    const q = resumenFlu(ms); LIG.malos.push(q.f < 22 || q.a >= 15); if (LIG.malos.length > 6) LIG.malos.shift();
+    if (LIG.malos.filter(Boolean).length >= 3) esLento();
+  };
+  LIG.raf = requestAnimationFrame(paso);
+}
+function esLento() {
+  if (!ligAuto()) return; S.ajustes.lento = true; LIG.malos = []; guardar(); ponerLigero();
+  toast('El mapa va a tirones en este aparato y se ha puesto el «Mapa ligero»: mientras lo mueve, los números del SIGPAC se esconden, y al acercar o alejar las lindes se ven menos nítidas hasta que suelta. Se cambia en «Opciones» → «Este aparato».', '', 15000);
+}
 function globosEnMarcha() {
   if (GLB.raf || !map || MED.quieto || map._animatingZoom || !GLB.lista.length) return;
   GLB.raf = requestAnimationFrame(() => {
@@ -3719,6 +3755,8 @@ if (HAY_MAPA) {
   map.on('moveend resize', () => programarCortadas()); map.on('rotate', () => programarCortadas(400)); map.on('zoomstart', () => clearTimeout(CORT.t));
   map.on('moveend resize', () => programarGlobos(30)); map.on('rotate', () => programarGlobos(400)); map.on('zoomstart', () => clearTimeout(GLB.t));
   map.on('move zoom rotate', globosEnMarcha);
+  map.on('move zoom rotate', ligMueve); { const C = map.getContainer(), toca = e => { if (e.type !== 'pointermove' || e.buttons) LIG.dedo = performance.now(); }; for (const t of ['pointerdown', 'pointermove', 'touchmove', 'wheel']) C.addEventListener(t, toca, { capture: true, passive: true }); }
+  ponerLigero();
   map.on('zoom', () => escalaCortadas(map.getZoom())); map.on('zoomanim', e => escalaCortadas(e.zoom));
   map.on('zoom', () => escalaNumP(map.getZoom())); map.on('zoomanim', e => escalaNumP(e.zoom));
   for (const l of [sigpacP, sigpacPN, numRec]) l.on('load', numCamLuego);
@@ -5393,6 +5431,7 @@ $('#menuBase').addEventListener('click', e => {
   if (m === 'repaso') verRepaso(bt.dataset.v);
   if (m === 'camara') medirCamara();
   if (m === 'fluidez') medirFluidez();
+  if (m === 'ligero') { const v = bt.dataset.v; if (v === 'auto') delete S.ajustes.ligero; else S.ajustes.ligero = v; guardar(); ponerLigero(); toast({ auto: LIG.on ? 'Mapa ligero: automático. Está puesto, porque este aparato va lento.' : 'Mapa ligero: automático. Se pondrá solo si el mapa va a tirones.', si: 'Mapa ligero: puesto.', no: 'Mapa ligero: quitado.' }[v], ''); }
   if (m === 'etqPP') { S.ajustes.etqPP = S.ajustes.etqPP === false; guardar(); rotuloEtqPP(); pintarMapa(); toast(S.ajustes.etqPP ? 'Bajo cada número se ve polígono:parcela (y :recinto), también en el plano impreso.' : 'Ya no se ve polígono:parcela bajo los números.'); }
 });
 document.addEventListener('click', e => { const mb = $('#menuBase'); if (mb.open && !mb.contains(e.target)) mb.open = false; });
@@ -5935,7 +5974,7 @@ base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIA_PASOS() { return GUIA_PASOS; }, crearJuntos: () => crearJuntos(), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIA_PASOS() { return GUIA_PASOS; }, crearJuntos: () => crearJuntos(), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS, VOZ, SIM, geoVoz, mirarLindes, pasoVoz, vozACero, vozAdelanto, simularVoz, ponerVoz };
 const numVersion = v => +(/[(]([0-9]+)[)]/.exec(v || '') || [])[1] || 0;
 function avisarVersion() {
@@ -5990,12 +6029,14 @@ function conclusionFlu(r) {
   return t + ' Quitar cosas del mapa apenas lo mejora: lo que pesa es mover el propio fondo.';
 }
 function textoFlu(m) {
-  return [`Fluidez del visor · versión ${m.v} · ${m.f}`, `${m.n} parcelas · capa: ${m.capa} · zoom 16,5`, ...Object.keys(m.r).map(v => `${VAR_FLU[v]}: ` + GESTOS_FLU.map(([g, t]) => `${t.toLowerCase()} ${m.r[v][g].f} (peor parón ${m.r[v][g].p} ms, parado ${m.r[v][g].a} %)`).join(' · ')), conclusionFlu(m.r), m.ap].join('\n');
+  return [`Fluidez del visor · versión ${m.v} · ${m.f}`, `${m.n} parcelas · capa: ${m.capa} · zoom 16,5${m.lig ? ' · mapa ligero' : ''}`, ...Object.keys(m.r).map(v => `${VAR_FLU[v]}: ` + GESTOS_FLU.map(([g, t]) => `${t.toLowerCase()} ${m.r[v][g].f} (peor parón ${m.r[v][g].p} ms, parado ${m.r[v][g].a} %)`).join(' · ')), conclusionFlu(m.r), m.ap].join('\n');
 }
 async function aparatoFlu() {
   let mod = ''; try { const h = await navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']); mod = [h.model, navigator.userAgentData.platform, h.platformVersion].filter(Boolean).join(' ') + ' · '; } catch (e) { }
   return `${mod}pantalla ${innerWidth} × ${innerHeight} (× ${Math.round(devicePixelRatio * 100) / 100})${navigator.hardwareConcurrency ? ' · ' + navigator.hardwareConcurrency + ' núcleos' : ''}${navigator.deviceMemory ? ' · ' + navigator.deviceMemory + ' GB' : ''} · ${navigator.userAgent}`;
 }
+const medidaLenta = m => !!(m && m.r && m.r.todo && !m.lig && GESTOS_FLU.some(([g]) => m.r.todo[g] && m.r.todo[g].f < 22));
+try { if (ligAuto() && medidaLenta((JSON.parse(localStorage.getItem(K_FLU) || '[]'))[0])) esLento(); } catch (e) { }
 async function medirFluidez(op = {}) {
   if (!map || MED.on || REP.on || GUIA.on || SIM.on) return null;
   cerrarTodo(); if (ORD.on) salirOrden(); if (DIB.on) ponerDibujo(false); if (GPS.seguir) dejarDeSeguir('encuadrar');
@@ -6034,7 +6075,7 @@ async function medirFluidez(op = {}) {
     const vs = Object.keys(VAR_FLU).filter(v => v !== 'sinnum' || /^(parc|parcn|sigpac)$/.test(S.ajustes.capa)), r = {}; let h = 0;
     for (const v of vs) { await poner(v); r[v] = {};
       for (const [g, t] of GESTOS_FLU) { fase.textContent = `${VAR_FLU[v]}: ${t.toLowerCase()}`; bar.value = h++ / (vs.length * GESTOS_FLU.length); await esp(250); r[v][g] = resumenFlu((await gesto(g, T)).slice(1)); sigue(); } }
-    const s = $('#selCapa'); m = { v: VERSION, f: new Date().toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }), n, capa: s.options[s.selectedIndex].textContent, r, ap: await aparatoFlu() };
+    const s = $('#selCapa'); m = { v: VERSION, f: new Date().toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }), n, lig: LIG.on, capa: s.options[s.selectedIndex].textContent, r, ap: await aparatoFlu() };
   } catch (e) { if (e.message !== 'parado') { console.warn('medirFluidez', e); toast('No se ha podido medir la fluidez.', 'err'); } }
   MED.on = MED.quieto = false; C.classList.remove('sin-numsig'); ponerOjo(antes.ojo); ponerGiro(antes.g);
   document.body.classList.toggle('sin-panel', !!S.ajustes.sinPanel); $('#side').classList.toggle('open', antes.open); $('#tgSide').setAttribute('aria-expanded', antes.open); ponerBarraOculta(!!S.ajustes.sinBarra, true);
@@ -6042,11 +6083,12 @@ async function medirFluidez(op = {}) {
   document.removeEventListener('keydown', tecla, true); document.removeEventListener('visibilitychange', oculta); d.remove();
   if (!m) return null;
   let ant = null; try { const l = JSON.parse(localStorage.getItem(K_FLU) || '[]'); ant = l[0] || null; localStorage.setItem(K_FLU, JSON.stringify([m, ...l].slice(0, 5))); } catch (e) { }
+  if (medidaLenta(m)) esLento();
   verFluidez(m, ant); return m;
 }
 function verFluidez(m, ant) {
   const v = $('#medFlu'); if (v) v.remove(); const c = x => `<td class="${nivelFlu(x.f)}">${x.f}</td>`;
-  document.body.insertAdjacentHTML('beforeend', `<div id="medFlu" class="res" role="dialog" aria-modal="true" aria-label="Fluidez del mapa"><div class="tj"><b>Fluidez del mapa</b><p>${esc(conclusionFlu(m.r))}</p>
+  document.body.insertAdjacentHTML('beforeend', `<div id="medFlu" class="res" role="dialog" aria-modal="true" aria-label="Fluidez del mapa"><div class="tj"><b>Fluidez del mapa</b><p>${esc(conclusionFlu(m.r))}${m.lig ? ' Medido con el mapa ligero puesto.' : ''}</p>
     <table><caption>Imágenes por segundo (cuantas más, mejor)</caption><tr><th></th>${GESTOS_FLU.map(g => `<th scope="col">${g[1]}</th>`).join('')}</tr>${Object.keys(m.r).map(k => `<tr><th scope="row">${VAR_FLU[k]}</th>${GESTOS_FLU.map(([g]) => c(m.r[k][g])).join('')}</tr>`).join('')}</table>
     <p class="ley"><span class="bien">40 o más: fluido</span> <span class="justo">de 20 a 39: justo</span> <span class="mal">menos de 20: a tirones</span></p>
     <p class="ley">Peor parón, tal como está: ${GESTOS_FLU.map(([g, t]) => t.toLowerCase() + ' ' + (m.r.todo[g].p / 1000).toLocaleString('es-ES', { maximumFractionDigits: 2 }) + ' s').join(' · ')}.${ant && ant.r && ant.r.todo ? ` La vez anterior (versión ${esc((/\((\d+)\)/.exec(ant.v) || [])[1] || ant.v)}, ${ant.n} parcelas): ${GESTOS_FLU.map(([g]) => ant.r.todo[g].f).join(' · ')}.` : ''}</p>

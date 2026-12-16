@@ -1065,7 +1065,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '16/12/2026 (149)';
+const VERSION = '16/12/2026 (150)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -2386,7 +2386,8 @@ function prepararMVT(capas) {
   }
   const lindes = []; for (const e of seg.values()) if (e.n === 1 || e.otra) lindes.push(e.s);
   const etqs = [], parcs = []; for (const [pk, p] of parc) { const R = []; for (const rings of (recs.get(pk) || new Map()).values()) for (const r of rings) R.push(r);
-    const pt = sitioParcelaPlano(R) || interiorAnillo(p.ring); if (pt) etqs.push({ x: pt[0], y: pt[1], txt: p.txt, ha: p.ha, k: p.k }); parcs.push({ k: p.k, txt: p.txt, recs: recs.get(pk), pt, ha: p.ha, sups: supR.get(pk) }); }
+    let pt; const o = { k: p.k, txt: p.txt, recs: recs.get(pk), get pt() { return pt === undefined ? pt = sitioParcelaPlano(R) || interiorAnillo(p.ring) || null : pt; }, ha: p.ha, sups: supR.get(pk) };
+    parcs.push(o); etqs.push({ txt: p.txt, ha: p.ha, k: p.k, get pt() { return o.pt; }, get x() { return o.pt[0]; }, get y() { return o.pt[1]; } }); }
   return { E: c.extent || 4096, lindes, etqs, parcs };
 }
 const cacheMVT = new Map();
@@ -2469,7 +2470,7 @@ const capaParc = (op) => {
       const T = 256, x0 = c.x * T, y0 = c.y * T, fs = c.z >= 17 ? 12 : 11, kk = 2 ** (15 - c.z), lista = [], id = t._nid || (t._nid = ++NUMP.sig);
       for (const e of d.etqs) {
         if (c.z === 15 && e.ha < 2) continue;
-        if (ELEGIDAS.has(e.k)) continue;
+        if (ELEGIDAS.has(e.k) || !e.pt) continue;
         const gx = (X * T + e.x * T / d.E) * k, gy = (Y * T + e.y * T / d.E) * k;
         if (gx < x0 - 2 * T || gx >= x0 + 3 * T || gy < y0 - 2 * T || gy >= y0 + 3 * T) continue;
         const n = svgNumero(e.txt, fs);
@@ -2526,22 +2527,27 @@ const capaNumRec = () => {
 };
 const HOLGURA = 0.6;
 function partesParcela(R, M, W, H, todos = false) {
-  const lados = (() => { const k = (x, y) => x.toFixed(2) + ',' + y.toFixed(2), cnt = new Map(), o = [];
-    for (const r of R) { const n = r.length / 2; for (let i = 0, j = n - 1; i < n; j = i++) { const a = k(r[2 * j], r[2 * j + 1]), b = k(r[2 * i], r[2 * i + 1]); if (a === b) continue; const kk = a < b ? a + '|' + b : b + '|' + a; cnt.set(kk, (cnt.get(kk) || 0) + 1); o.push(kk, r[2 * j], r[2 * j + 1], r[2 * i], r[2 * i + 1]); } }
-    const L = []; for (let t = 0; t < o.length; t += 5) if (cnt.get(o[t]) === 1) L.push(o[t + 1], o[t + 2], o[t + 3], o[t + 4]); return L; })();
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const r of R) for (let i = 0; i < r.length; i += 2) { const x = r[i], y = r[i + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const vx0 = Math.max(x0, M), vx1 = Math.min(x1, W - M), vy0 = Math.max(y0, M), vy1 = Math.min(y1, H - M);
+  const lados = (() => { const L = [], uno = R.length === 1, k = (x, y) => x.toFixed(2) + ',' + y.toFixed(2), cnt = new Map(), o = [];
+    for (const r of R) { const n = r.length / 2; for (let i = 0, j = n - 1; i < n; j = i++) { const ax = r[2 * j], ay = r[2 * j + 1], bx = r[2 * i], by = r[2 * i + 1];
+      if ((ax < M && bx < M) || (ay < M && by < M) || (ax > W - M && bx > W - M) || (ay > H - M && by > H - M)) continue;
+      if (uno) { if (Math.abs(ax - bx) > 1e-9 || Math.abs(ay - by) > 1e-9) L.push(ax, ay, bx, by); continue; }
+      const a = k(ax, ay), b = k(bx, by); if (a === b) continue; const kk = a < b ? a + '|' + b : b + '|' + a; cnt.set(kk, (cnt.get(kk) || 0) + 1); o.push(kk, ax, ay, bx, by); } }
+    for (let t = 0; t < o.length; t += 5) if (cnt.get(o[t]) === 1) L.push(o[t + 1], o[t + 2], o[t + 3], o[t + 4]); return L; })();
   const dentro = (x, y) => { let d = false; for (const r of R) { const n = r.length / 2; for (let i = 0, j = n - 1; i < n; j = i++) { const xi = r[2 * i], yi = r[2 * i + 1], xj = r[2 * j], yj = r[2 * j + 1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) d = !d; } } return d; };
   const borde = (x, y) => { let m = Infinity; for (let s = 0; s < lados.length; s += 4) { const ax = lados[s], ay = lados[s + 1], dx = lados[s + 2] - ax, dy = lados[s + 3] - ay, l2 = dx * dx + dy * dy;
-    const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0, ex = ax + t * dx - x, ey = ay + t * dy - y; m = Math.min(m, ex * ex + ey * ey); } return Math.sqrt(m); };
+    let t = l2 ? ((x - ax) * dx + (y - ay) * dy) / l2 : 0; if (t < 0) t = 0; else if (t > 1) t = 1; const ex = ax + t * dx - x, ey = ay + t * dy - y, q = ex * ex + ey * ey; if (q < m) m = q; } return Math.sqrt(m); };
   const holgura = (x, y) => Math.min(borde(x, y), x - M, W - M - x, y - M, H - M - y);
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const r of R) for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); }
-  const vx0 = Math.max(x0, M), vx1 = Math.min(x1, W - M), vy0 = Math.max(y0, M), vy1 = Math.min(y1, H - M);
   if (!(vx0 < vx1 && vy0 < vy1)) return { trozos: [], dentro, holgura, trozoDe: () => -1 };
   const paso = Math.max(0.5, Math.min(6, Math.max(vx1 - vx0, vy1 - vy0) / 40)), nx = Math.max(1, Math.ceil((vx1 - vx0) / paso)), ny = Math.max(1, Math.ceil((vy1 - vy0) / paso));
-  const dg = new Uint8Array(nx * ny), comp = new Int32Array(nx * ny).fill(-1), dist = new Int32Array(nx * ny).fill(-1), prev = new Int32Array(nx * ny);
+  const dg = new Uint8Array(nx * ny), comp = new Int32Array(nx * ny).fill(-1), dist = new Int32Array(nx * ny).fill(-1);
+  const cortes = Array.from({ length: ny }, () => []);
+  for (const r of R) { const n = r.length / 2; for (let i = 0, k = n - 1; i < n; k = i++) { const yi = r[2 * i + 1], yk = r[2 * k + 1]; if (yi === yk) continue; const a = yi < yk ? yi : yk, b = yi < yk ? yk : yi; if (b < vy0 || a > vy1 + paso) continue;
+    const xi = r[2 * i], xk = r[2 * k], f1 = Math.min(ny - 1, Math.ceil((b - vy0) / paso)); for (let j = Math.max(0, Math.floor((a - vy0) / paso - 0.5)); j <= f1; j++) { const y = vy0 + (j + 0.5) * paso; if ((yi > y) !== (yk > y)) cortes[j].push((xk - xi) * (y - yi) / (yk - yi) + xi); } } }
   for (let j = 0; j < ny; j++) {
-    const y = vy0 + (j + 0.5) * paso, xs = [];
-    for (const r of R) { const n = r.length / 2; for (let i = 0, k = n - 1; i < n; k = i++) { const xi = r[2 * i], yi = r[2 * i + 1], xk = r[2 * k], yk = r[2 * k + 1]; if ((yi > y) !== (yk > y)) xs.push((xk - xi) * (y - yi) / (yk - yi) + xi); } }
+    const xs = cortes[j]; if (!xs.length) continue;
     xs.sort((a, b) => a - b);
     for (let t = 0; t + 1 < xs.length; t += 2) { const a = Math.max(0, Math.floor((xs[t] - vx0) / paso - 0.5) + 1), b = Math.min(nx - 1, Math.ceil((xs[t + 1] - vx0) / paso - 0.5) - 1); for (let i = a; i <= b; i++) dg[j * nx + i] = 1; }
   }
@@ -2556,13 +2562,13 @@ function partesParcela(R, M, W, H, todos = false) {
     const salto = Math.max(1, Math.floor(cel.length / 300)), cand = [];
     let sx = 0, sy = 0; for (const c of cel) { const i = c % nx; sx += i; sy += (c - i) / nx; }
     const mx = vx0 + (sx / cel.length + 0.5) * paso, my = vy0 + (sy / cel.length + 0.5) * paso;
-    const lejos = c0 => { for (const c of cel) dist[c] = -1; dist[c0] = 0; prev[c0] = -1; const q = [c0]; let u = c0;
+    const lejos = c0 => { for (const c of cel) dist[c] = -1; dist[c0] = 0; const q = [c0]; let u = c0;
       for (let h = 0; h < q.length; h++) { u = q[h]; const i = u % nx, j = (u - i) / nx;
-        for (const v of [i > 0 ? u - 1 : -1, i < nx - 1 ? u + 1 : -1, j > 0 ? u - nx : -1, j < ny - 1 ? u + nx : -1]) if (v >= 0 && comp[v] === id && dist[v] < 0) { dist[v] = dist[u] + 1; prev[v] = u; q.push(v); } }
+        const ve = v => { if (comp[v] === id && dist[v] < 0) { dist[v] = dist[u] + 1; q.push(v); } }; if (i > 0) ve(u - 1); if (i < nx - 1) ve(u + 1); if (j > 0) ve(u - nx); if (j < ny - 1) ve(u + nx); }
       return u; };
-    const e1 = lejos(cel[0]), e2 = lejos(e1), d1 = new Map(); for (const c of cel) d1.set(c, dist[c]); lejos(e2);
+    const e1 = lejos(cel[0]), e2 = lejos(e1), d1 = dist.slice(); lejos(e2);
     let bx = 0, by = 0, nb = 0; const banda = [];
-    for (const c of cel) if (Math.abs(d1.get(c) - dist[c]) <= 1) { const i = c % nx; banda.push(c); bx += i; by += (c - i) / nx; nb++; }
+    for (const c of cel) if (Math.abs(d1[c] - dist[c]) <= 1) { const i = c % nx; banda.push(c); bx += i; by += (c - i) / nx; nb++; }
     let cM = cel[0]; if (nb) { bx /= nb; by /= nb; let m = Infinity; for (const c of banda) { const i = c % nx, j = (c - i) / nx, dd = (i - bx) ** 2 + (j - by) ** 2; if (dd < m) { m = dd; cM = c; } } }
     const medio = { x: vx0 + (cM % nx + 0.5) * paso, y: vy0 + (((cM - cM % nx) / nx) + 0.5) * paso };
     for (let h = 0; h < cel.length; h += salto) { const c = cel[h], i = c % nx, j = (c - i) / nx, x = vx0 + (i + 0.5) * paso, y = vy0 + (j + 0.5) * paso;
@@ -2673,7 +2679,7 @@ async function rotularCortadas() {
   const tapado = q => { const A = (q.r - q.l) * (q.b - q.t); let t = 0; for (const o of ocup) t += Math.max(0, Math.min(q.r, o.r) - Math.max(q.l, o.l)) * Math.max(0, Math.min(q.b, o.b) - Math.max(q.t, o.t)); return t > A / 4; };
   const P = new Map();
   for (const { d, x, y } of tes) for (const pc of d.parcs || []) {
-    if (ELEGIDAS.has(pc.k) || !pc.pt || (zr === 15 && pc.ha < 2)) continue;
+    if (ELEGIDAS.has(pc.k) || (zr === 15 && pc.ha < 2) || !pc.pt) continue;
     let e = P.get(pc.k);
     if (!e || pc.ha > e.ha + 1e-9) { const q0 = enPant(d, x, y, pc.pt[0], pc.pt[1]), dentroP = !fuera(q0), q0v = dentroP && !tapado(cajaNum(q0, pc.txt)) ? q0 : null, q0p = dentroP ? q0 : null;
       if (!e) P.set(pc.k, e = { k: pc.k, txt: pc.txt, rings: [], recs: new Set(), q0: q0v, q0p, ha: pc.ha }); else { e.q0 = q0v; e.q0p = q0p; e.ha = pc.ha; } }
@@ -2766,8 +2772,9 @@ function fueraDeCam(q, c, W) {
 }
 function apartarNumCam() {
   if (!map) return; const C = map.getContainer(), cr = C.getBoundingClientRect(), c = camEn(cr);
-  for (const e of C.querySelectorAll('.etq-num svg')) {
-    if (e.style.translate) e.style.translate = ''; if (!c) continue;
+  for (const e of C.querySelectorAll('.etq-num svg')) if (e.style.translate) e.style.translate = '';
+  if (!c || !NUMP.capa) return; const ms = []; NUMP.capa.eachLayer(m => { const q = ptPantalla(map, m.getLatLng()); if (q.x > c.l - 130 && q.x < c.r + 130 && q.y > c.t - 130 && q.y < c.b + 130) ms.push(m.getElement()); });
+  for (const m of ms) { const e = m && m.querySelector('svg'); if (!e) continue;
     const t = e.querySelector('text') || e, r = t.getBoundingClientRect(); if (!r.width) continue;
     const d = fueraDeCam({ l: r.left - cr.left, t: r.top - cr.top, r: r.right - cr.left, b: r.bottom - cr.top }, c, cr.width);
     if (d) e.style.translate = d[0].toFixed(1) + 'px ' + d[1].toFixed(1) + 'px';
@@ -2820,13 +2827,24 @@ function anillosParcela(rec) {
   return R;
 }
 function deslizando(el) { const c = el && el.firstElementChild; if (!c) return [0, 0]; const t = getComputedStyle(c).translate; if (!t || t === 'none') return [0, 0]; const v = t.split(' ').map(parseFloat); return [v[0] || 0, v[1] || 0]; }
-function moverGlobo(mk, ll) {
-  const ant = mk.getLatLng(); if (ant.equals(ll)) return;
-  const el = mk.getElement(); if (!el) { mk.setLatLng(ll); return; }
-  const [tx, ty] = deslizando(el), a = ptPantalla(map, ant); mk.setLatLng(ll); const b = ptPantalla(map, ll);
-  let dx = a.x + tx - b.x, dy = a.y + ty - b.y; if (Math.hypot(dx, dy) > 400) dx = dy = 0;
-  el.classList.add('sin-desl'); el.style.setProperty('--dx', dx.toFixed(1) + 'px'); el.style.setProperty('--dy', dy.toFixed(1) + 'px');
-  void el.offsetWidth; el.classList.remove('sin-desl'); el.style.setProperty('--dx', '0px'); el.style.setProperty('--dy', '0px');
+function moverGlobo(mk, ll) { moverGlobos([[mk, ll]]); }
+function moverGlobos(lista) {
+  const va = []; for (const [mk, ll] of lista) { const ant = mk.getLatLng(); if (ant.equals(ll)) continue; const el = mk.getElement(); if (!el) { mk.setLatLng(ll); continue; } va.push({ mk, ll, el, t: deslizando(el), a: ptPantalla(map, ant) }); }
+  if (!va.length) return;
+  for (const { mk, ll, el, t, a } of va) { mk.setLatLng(ll); const b = ptPantalla(map, ll); let dx = a.x + t[0] - b.x, dy = a.y + t[1] - b.y; if (Math.hypot(dx, dy) > 400) dx = dy = 0;
+    el.classList.add('sin-desl'); el.style.setProperty('--dx', dx.toFixed(1) + 'px'); el.style.setProperty('--dy', dy.toFixed(1) + 'px'); }
+  void va[0].el.offsetWidth; for (const { el } of va) getComputedStyle(el.firstElementChild || el).translate;
+  for (const { el } of va) { el.classList.remove('sin-desl'); el.style.setProperty('--dx', '0px'); el.style.setProperty('--dy', '0px'); }
+}
+const PROY = new WeakMap();
+function anillosPantalla() {
+  const z = map.getZoom(), E = L.CRS.EPSG3857.scale(z), o = map.getPixelOrigin(), pn = map._getMapPanePos(), g = GIRO.b, h = map.getSize().x / 2, r = -g * Math.PI / 180, co = Math.cos(r), se = Math.sin(r);
+  const X = (x, y) => g ? (x - h) * co - (y - h) * se + GIRO.ox + h : x, Y = (x, y) => g ? (x - h) * se + (y - h) * co + GIRO.oy + h : y, cx = u => Math.round(u * E) - o.x + pn.x, cy = v => Math.round(v * E) - o.y + pn.y;
+  const de = rings => { let q = PROY.get(rings); if (q) return q; let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+    const an = rings.map(r => { const w = new Float64Array(r.length * 2); r.forEach((ll, i) => { const p = L.CRS.EPSG3857.latLngToPoint(L.latLng(ll), 0), u = p.x / 256, v = p.y / 256; w[2 * i] = u; w[2 * i + 1] = v; a = Math.min(a, u); b = Math.min(b, v); c = Math.max(c, u); d = Math.max(d, v); }); return w; });
+    PROY.set(rings, q = { an, a, b, c, d }); return q; };
+  return { caja: rings => { const q = de(rings); let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const [u, v] of [[q.a, q.b], [q.c, q.b], [q.a, q.d], [q.c, q.d]]) { const x = cx(u), y = cy(v), sx = X(x, y), sy = Y(x, y); x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy); } return [x0, y0, x1, y1]; },
+    anillos: rings => de(rings).an.map(w => { const R = new Array(w.length); for (let i = 0; i < w.length; i += 2) { const x = cx(w[i]), y = cy(w[i + 1]); R[i] = X(x, y); R[i + 1] = Y(x, y); } return R; }) };
 }
 function recolocarGlobos() {
   if (!map) return 0;
@@ -2845,22 +2863,25 @@ function recolocarGlobos() {
   const puestos = [], choca = q => puestos.some(o => q.l < o.r + 2 && q.r > o.l - 2 && q.t < o.b + 2 && q.b > o.t - 2);
   let movidos = 0, copias = 0;
   const todos = grpRec && map.hasLayer(grpRec) && GLB.rlista ? GLB.lista.concat(GLB.rlista) : GLB.lista;
+  const AP = anillosPantalla(), cambios = [], mover = (mk, ll) => cambios.push([mk, ll]), copiasNuevas = [], vistas = [];
   for (const G of todos) {
     const mk = G.mk, el = mk.getElement(); if (!el || !map.hasLayer(mk)) continue;
-    const volver = () => moverGlobo(mk, G.pe);
+    const bb = AP.caja(G.rings); if (bb[2] < 0 || bb[3] < 0 || bb[0] > SW || bb[1] > SH) { mover(mk, G.pe); continue; }
     const p = ptPantalla(map, mk.getLatLng()), [tx, ty] = deslizando(el); let b = null;
     for (const h of el.children) { if (!h.getClientRects().length) continue; const q = caja(h); b = b ? { l: Math.min(b.l, q.l), t: Math.min(b.t, q.t), r: Math.max(b.r, q.r), b: Math.max(b.b, q.b) } : q; }
-    if (!b) continue;
+    if (b) vistas.push([G, p, tx, ty, b]);
+  }
+  for (const [G, p, tx, ty, b] of vistas) {
+    const mk = G.mk, volver = () => mover(mk, G.pe);
     const off = { l: b.l - p.x - tx, t: b.t - p.y - ty, r: b.r - p.x - tx, b: b.b - p.y - ty }, cajaEn = (x, y) => ({ l: x + off.l, t: y + off.t, r: x + off.r, b: y + off.b });
     const p0 = ptPantalla(map, G.pe), q0 = cajaEn(p0.x, p0.y);
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    const R = G.rings.map(r => { const o = new Array(r.length * 2); r.forEach((ll, i) => { const q = ptPantalla(map, ll); o[2 * i] = q.x; o[2 * i + 1] = q.y;
-      x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }); return o; });
+    const R = AP.anillos(G.rings); for (const r of R) for (let i = 0; i < r.length; i += 2) { const x = r[i], y = r[i + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     if (x1 < 0 || y1 < 0 || x0 > SW || y0 > SH) { volver(); continue; }
     const vale0 = enPant(q0) && tapa(q0) <= 0.25 && !choca(q0) && !enCam(q0);
     if (vale0 && x0 >= M && y0 >= M && x1 <= SW - M && y1 <= SH - M) { volver(); puestos.push(q0); continue; }
     const pp = partesParcela(R, M, SW, SH, true);
-    if (!pp.trozos.length) { const d = fueraDeCam(q0, cam, SW); if (d) moverGlobo(mk, aMapa(p0.x + d[0], p0.y + d[1])); else volver(); continue; }
+    if (!pp.trozos.length) { const d = fueraDeCam(q0, cam, SW); if (d) mover(mk, aMapa(p0.x + d[0], p0.y + d[1])); else volver(); continue; }
     const sitio = (tz, minimo, forzar, ya) => {
       const libreEn = c => { const q = cajaEn(c.x, c.y); return enPant(q) && tapa(q) === 0 && !choca(q) ? q : null; };
       const mejor = sitioMedio(tz, minimo, 80, libreEn);
@@ -2876,17 +2897,18 @@ function recolocarGlobos() {
     };
     const tz0 = pp.trozos[0].id, s0 = sitio(pp.trozos[0], 0, true, { x: p.x, y: p.y });
     const dc = fueraDeCam(s0.q, cam, SW); if (dc) { s0.x += dc[0]; s0.y += dc[1]; s0.q = cajaEn(s0.x, s0.y); s0.quieto = false; }
-    if (!s0.quieto) moverGlobo(mk, aMapa(s0.x, s0.y)); puestos.push(s0.q); movidos++; G.centro = aMapa(pp.trozos[0].medio.x, pp.trozos[0].medio.y); G.quieto = !!s0.quieto;
+    if (!s0.quieto) mover(mk, aMapa(s0.x, s0.y)); puestos.push(s0.q); movidos++; G.centro = aMapa(pp.trozos[0].medio.x, pp.trozos[0].medio.y); G.quieto = !!s0.quieto;
     if (G.rec) continue;
     const ant = viejas.get(G.it.id) || [], mias = [];
     for (const tz of pp.trozos) { if (tz.id === tz0) continue;
       const m = ant[mias.length], pm = m && ptPantalla(map, m.getLatLng());
       const s = sitio(tz, 10, false, pm && { x: pm.x, y: pm.y }); if (!s) continue;
       const ll = aMapa(s.x, s.y);
-      if (m) { if (!s.quieto) moverGlobo(m, ll); } else GLB.copias.addLayer(L.marker(ll, { icon: iconoNum(G.it), interactive: false, keyboard: false }));
-      mias.push(m || GLB.copias.getLayers().at(-1)); puestos.push(s.q); copias++; }
+      const nv = m || L.marker(ll, { icon: iconoNum(G.it), interactive: false, keyboard: false }); if (!m) copiasNuevas.push(nv); else if (!s.quieto) mover(m, ll);
+      mias.push(nv); puestos.push(s.q); copias++; }
     if (mias.length) nuevas.set(G.it.id, mias);
   }
+  moverGlobos(cambios); for (const m of copiasNuevas) GLB.copias.addLayer(m);
   for (const [id, ms] of viejas) { const quedan = nuevas.get(id) || []; for (const m of ms) if (!quedan.includes(m)) GLB.copias.removeLayer(m); }
   GLB.movidos = movidos; GLB.n = copias; numCamLuego();
   if (movidos || copias || cam) colocarBocadillos(map);
@@ -2928,10 +2950,11 @@ if (HAY_MAPA) {
   DP._onMove = function (e) { return move0.call(this, enPlaca(this._element) ? girado(e) : e); };
   const setPos0 = L.Marker.prototype._setPos;
   L.Marker.prototype._setPos = function (pos) {
-    setPos0.call(this, pos);
-    const i = this._icon; if (!i || this._map !== map || !i.style.transform) return;
+    const i = this._icon; if (!i || this._map !== map || !L.Browser.any3d) { setPos0.call(this, pos); return; }
+    if (this._shadow) L.DomUtil.setPosition(this._shadow, pos); i._leaflet_pos = pos;
+    const pa = this.options.pane; if (pa !== 'numParc' && pa !== 'cortadas') { this._zIndex = pos.y + this.options.zIndexOffset; this._resetZIndex(); }
     if (!i._origenGiro) { i.style.transformOrigin = (-parseFloat(i.style.marginLeft) || 0) + 'px ' + (-parseFloat(i.style.marginTop) || 0) + 'px'; i._origenGiro = true; }
-    i.style.transform += ' rotate(var(--antigiro, 0deg))';
+    i.style.transform = 'translate3d(' + pos.x + 'px,' + pos.y + 'px,0) rotate(var(--antigiro, 0deg))';
   };
   const PP = L.Popup.prototype, upd0 = PP._updatePosition, anim0 = PP._animateZoom, adj0 = PP._adjustPan;
   const derecho = function () {
@@ -2978,10 +3001,13 @@ function prepararGiro() {
     }
     return GIRO.sz.clone();
   };
+  let sitio = null; const olvidar = () => { sitio = null; };
+  for (const t of ['touchstart', 'touchend', 'touchcancel', 'resize', 'scroll']) window.addEventListener(t, olvidar, { capture: true, passive: true }); map.on('resize', olvidar);
+  const medir = e => { const en = e.identifier !== undefined || (e.type && e.type.startsWith('touch')); if (en && sitio) return sitio; const r = cont.getBoundingClientRect(), q = { left: r.left + cont.clientLeft, top: r.top + cont.clientTop }; if (en) sitio = q; return q; };
   map.mouseEventToContainerPoint = function (e) {
-    if (!GIRO.b) return mec0.call(this, e);
-    const r = cont.getBoundingClientRect(), m = this.getSize().x / 2;
-    return rotPt(e.clientX - (r.left + cont.clientLeft + GIRO.ox + m), e.clientY - (r.top + cont.clientTop + GIRO.oy + m), GIRO.b).add([m, m]);
+    if (!GIRO.b) { if (e.identifier === undefined) return mec0.call(this, e); const r = medir(e); return L.point(e.clientX - r.left, e.clientY - r.top); }
+    const r = medir(e), m = this.getSize().x / 2;
+    return rotPt(e.clientX - (r.left + GIRO.ox + m), e.clientY - (r.top + GIRO.oy + m), GIRO.b).add([m, m]);
   };
   map.getBoundsZoom = function (bounds, inside, padding) {
     if (!GIRO.b) return bz0.call(this, bounds, inside, padding);
@@ -4319,7 +4345,7 @@ function cajaBub(p, d, w, h) {
 const solape = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
 function colocarBocadillos(m) {
   if (!m) return;
-  const cont = m.getContainer(); if (!cont.offsetWidth) return;
+  const cont = m.getContainer(); if (!cont.querySelector('.pmk') || !cont.offsetWidth) return;
   const rc = cont.getBoundingClientRect(), k = rc.width / cont.offsetWidth || 1;
   const obst = [], pts = [], cam = m === map && camEn(rc); if (cam) obst.push([cam.l, cam.t, cam.r, cam.b]);
   m.eachLayer(l => {

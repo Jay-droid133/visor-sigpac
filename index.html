@@ -210,6 +210,7 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 #repaso.sin-foco .foco,#repaso.sin-foco .dedo{display:none}
 #repaso .dedo{position:absolute;width:0;height:0;pointer-events:none}
 #repaso .dedo svg{position:absolute;left:-9px;top:-3px;width:46px;height:46px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
+#repaso .dedo.arr svg{transform:scaleY(-1);transform-origin:9px 3px}
 #repaso .dedo i{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;border:4px solid #00e5ff;opacity:0}
 #repaso .tj{position:absolute;left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:#fff;color:var(--ink);border-radius:14px;padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 #repaso .tj,#repaso .tj *{touch-action:pan-y}
@@ -249,6 +250,8 @@ body.mano-der #repaso .g-izq{transform:scaleX(-1)}
 #repaso.guia .tj .rp-pts i.he{background:var(--acc);opacity:.45}
 #repaso.guia .tj .rp-pts i.on{opacity:1}
 body.guiando #toasts .toast:not(.err):not(.warn){display:none}
+body.guiando #gpsBox{display:none!important}
+body.repasando #toasts,body.repasando #gpsBox,body.repasando #chipCampo,body.repasando #barDib{display:none!important}
 body.guia-mapa #toasts{bottom:190px}
 body.guia-mapa #map .leaflet-control{pointer-events:none!important}
 body.guia-mapa #map .leaflet-control *{pointer-events:none!important}
@@ -1058,7 +1061,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '16/12/2026 (147)';
+const VERSION = '16/12/2026 (148)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -5873,8 +5876,8 @@ const REPASOS = {
     { en: '#btCandado', g: 'toque', t: 'Quitar el candado', x: 'El visor se abre con el candado echado, para no cambiar nada sin querer. Antes de añadir o quitar parcelas, quítelo con un toque.' },
     { en: '#btElegir', g: 'toque', t: 'Añadir y quitar parcelas', x: { movil: 'Un toque y cada parcela que toque en el mapa se añade; otro toque y se quitan; otro más y termina.', pc: 'Con este botón, cada parcela que pulse en el mapa se añade; con el de debajo, se quita. Se termina pulsándolo otra vez.' } },
     { en: '#btEncuadre', g: 'toque', t: 'Ver la base entera', x: 'Un toque y el mapa se ajusta a todas las parcelas de la base.' },
-    { en: ['#resumenMapa', '.leaflet-control-scale'], solo: 'movil', g: 'toque', t: 'Parcelas, ubicaciones e imprimir', x: 'Toque el resumen de la base, abajo (o la escala del mapa), y sale la barra con sus parcelas, sus ubicaciones e imprimir. Otro toque la esconde.' },
-    { en: ['.tabs button[data-t="imp"]', '.leaflet-control-scale'], g: 'toque', t: 'Imprimir el plano', x: { movil: 'En la barra de abajo, la impresora: plano y relación de parcelas. Si la barra está escondida, sale tocando el resumen o la escala del mapa.', pc: 'En la pestaña «Imprimir»: plano y relación de parcelas.' } }
+    { en: ['#resumenMapa', '.leaflet-control-scale'], solo: 'movil', g: 'toque', t: 'Parcelas, ubicaciones e imprimir', x: 'Toque el resumen de la base, abajo (o la escala del mapa), y sale la barra con sus parcelas, sus ubicaciones e imprimir. Otro toque la esconde.', lado: { en: '#asaPanel', x: 'Toque esta pestaña, en el borde, y sale el panel con sus parcelas, sus ubicaciones e imprimir. Deslizándolo a la izquierda se esconde.' } },
+    { en: ['.tabs button[data-t="imp"]', '.leaflet-control-scale'], pan: true, g: 'toque', t: 'Imprimir el plano', lado: { x: 'En el panel, la pestaña «Imprimir»: plano y relación de parcelas.' }, x: { movil: 'En esa barra, la impresora: plano y relación de parcelas.', pc: 'En la pestaña «Imprimir»: plano y relación de parcelas.' } }
   ],
   gestos: [
     { en: 'mapa', g: 'larga', t: 'Guardar una ubicación', x: 'Mantenga el dedo en el mapa: se clava una chincheta para guardar el sitio, abrirlo en Google Maps o ir hasta él.' },
@@ -5889,6 +5892,12 @@ const REPASOS = {
   ]
 };
 const SVG_DEDO = '<svg viewBox="0 0 24 24" fill="#fff" stroke="#1d2329" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 2.2c.9-.6 2-.3 2.6.6l4.3 6.6 1.2-.5c.8-.3 1.5-.1 2 .5l.3.4.9-.3c.8-.3 1.6 0 2 .6l.3.5.6-.1c.9-.1 1.6.3 2 1.100l1.300 2.900c.8 1.900.2 4.100-1.500 5.300l-3 2c-1.500 1-3.500 1.100-5 .200l-5.700-3.200c-.9-.5-1.200-1.500-.8-2.300.4-.8 1.300-1.100 2.200-.8l1.800.6L4 4.800c-.6-.9-.3-2 .6-2.600z"/></svg>';
+function despejar(pan) {
+  const ap = apaisadoMovil(), b = document.body.classList, si = $('#side').classList; if (!ap && !esMovil()) return;
+  const est = () => [b.contains('sin-panel'), b.contains('sin-barra'), si.contains('open')].join(), antes = est();
+  if (ap) b.toggle('sin-panel', !pan); else { b.toggle('sin-barra', !pan); si.remove('open'); }
+  if (est() !== antes) setTimeout(() => { map.invalidateSize(); colocarResumen(); if (REP.on) pintarRepaso(); }, 230);
+}
 const REP = { on: false, r: '', pasos: [], i: 0, quitar: null };
 function verRepaso(cual) {
   if (cual === 'crear') { crearJuntos(); return; }
@@ -5896,6 +5905,7 @@ function verRepaso(cual) {
   cerrarTodo(); sinCorrer(); if (ORD.on) salirOrden();
   const movil = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches), C = map.getContainer();
   const iz = C.classList.contains('sin-botones'), de = C.classList.contains('sin-botones-der'); if (iz) ponerBotonesOcultos(false, true); if (de) ponerBotonesDerOcultos(false, true);
+  const vista = { c: map.getCenter(), z: map.getZoom(), enc: enEncuadre(), open: $('#side').classList.contains('open') }; document.body.classList.add('repasando');
   Object.assign(REP, { on: true, r: cual, i: 0, pasos: REPASOS[cual].filter(q => !q.solo || q.solo === (movil ? 'movil' : 'pc')).map(q => ({ ...q, x: typeof q.x === 'string' ? q.x : movil ? q.x.movil : q.x.pc })) });
   document.body.insertAdjacentHTML('beforeend', `<div id="repaso" role="dialog" aria-modal="true" aria-labelledby="rpT" aria-describedby="rpX"><div class="foco"></div><div class="dedo"><i></i>${SVG_DEDO}</div><div class="tj" tabindex="-1" style="outline:0"><h2 id="rpT"></h2><p id="rpX"></p><div><small></small><button type="button" class="mas" data-k="gestos">Ver los gestos</button><button type="button" data-k="atras">Atrás</button><button type="button" class="ok" data-k="sig">Siguiente</button></div><div class="rp-pts" aria-hidden="true">${REP.pasos.map(() => '<i></i>').join('')}</div><div class="pista">Deslice a la izquierda para seguir</div><button type="button" class="salta" data-k="salta" title="Cerrar el repaso" aria-label="Cerrar el repaso">×</button></div></div>`);
   const v = $('#repaso'), luego = () => { clearTimeout(REP.t); REP.t = setTimeout(pintarRepaso, 180); };
@@ -5904,7 +5914,9 @@ function verRepaso(cual) {
   v.onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; if (k === 'salta') cerrarRepaso(); else if (k === 'gestos') verRepaso('gestos'); else pasoRepaso(k === 'sig' ? 1 : -1); };
   deslizarRepaso(v);
   window.addEventListener('resize', luego); document.addEventListener('keydown', tecla, true);
-  REP.quitar = () => { window.removeEventListener('resize', luego); document.removeEventListener('keydown', tecla, true); clearTimeout(REP.t); v.remove(); if (iz) ponerBotonesOcultos(true, true); if (de) ponerBotonesDerOcultos(true, true); };
+  REP.quitar = () => { window.removeEventListener('resize', luego); document.removeEventListener('keydown', tecla, true); clearTimeout(REP.t); v.remove(); if (iz) ponerBotonesOcultos(true, true); if (de) ponerBotonesDerOcultos(true, true);
+    document.body.classList.remove('repasando'); document.body.classList.toggle('sin-panel', !!S.ajustes.sinPanel); $('#side').classList.toggle('open', vista.open); $('#tgSide').setAttribute('aria-expanded', vista.open); ponerBarraOculta(!!S.ajustes.sinBarra, true);
+    setTimeout(() => { if (REP.on || GUIA.on) return; map.invalidateSize(); if (!vista.enc) map.setView(vista.c, vista.z, { animate: false }); }, 300); };
   pintarRepaso(); if (iz || de) setTimeout(() => { if (REP.on) pintarRepaso(); }, 320);
   $(movil ? '#repaso .tj' : '#repaso .ok').focus({ preventScroll: true });
 }
@@ -5948,7 +5960,7 @@ function sitioRepaso(q) {
   return null;
 }
 function pintarRepaso() {
-  const v = $('#repaso'), q = REP.pasos[REP.i]; if (!v || !q) return; quitarDemo(); const s = sitioRepaso(q), ult = REP.i === REP.pasos.length - 1, H = window.innerHeight;
+  const v = $('#repaso'); let q = REP.pasos[REP.i]; if (!v || !q) return; quitarDemo(); if (q.lado && apaisadoMovil()) q = { ...q, ...q.lado }; despejar(q.pan); const s = sitioRepaso(q), ult = REP.i === REP.pasos.length - 1, H = window.innerHeight;
   v.classList.toggle('sin-foco', !s); v.dataset.paso = REP.i + 1;
   $('h2', v).textContent = q.t; $('p', v).textContent = q.x + (s ? '' : ' (Ahora ese botón no cabe en la pantalla: arrastre su columna hacia arriba o hacia abajo para verlo.)');
   $('small', v).textContent = `${REP.i + 1} de ${REP.pasos.length}`; $('[data-k=atras]', v).hidden = !REP.i; v.querySelectorAll('.rp-pts i').forEach((p, k) => p.classList.toggle('on', k === REP.i));
@@ -5956,7 +5968,7 @@ function pintarRepaso() {
   $('.mas', v).hidden = !(ult && REP.r === 'basico' && matchMedia('(pointer:coarse)').matches); $('.pista', v).hidden = REP.i > 0;
   const tj = $('.tj', v), cam = CAM.b && CAM.b.t < 40 ? CAM.b.b : 0;
   if (s) { const f = $('.foco', v); f.classList.toggle('red', !!s.red); Object.assign(f.style, { left: s.l + 'px', top: s.t + 'px', width: s.w + 'px', height: s.h + 'px' });
-    const d = $('.dedo', v); d.className = 'dedo g-' + q.g; d.style.left = s.l + Math.min(s.w / 2, 60) + 'px'; d.style.top = s.t + s.h / 2 + 'px'; }
+    const d = $('.dedo', v); d.className = 'dedo g-' + q.g; d.style.left = s.l + Math.min(s.w / 2, 60) + 'px'; d.style.top = s.t + s.h / 2 + 'px'; d.classList.toggle('arr', s.t + s.h / 2 > H - 44); }
   colocarTarjeta(tj, s, cam); if (s) ponerDemo(q);
 }
 function colocarTarjeta(tj, s, cam) {
@@ -5969,9 +5981,9 @@ const GUIA = { on: false };
 const EJEMPLO_MAPA = [38.36, -6.62, 16];
 const gBase = () => GUIA.id && S.cur === GUIA.id ? S.bases[GUIA.id] : null, gOk = () => { const b = gBase(); return b && b.items.find(it => { const d = datos(it); return d && d.st === 'ok'; }); };
 const sinCorrer = () => { for (let e = $('#menuBase'); e; e = e.parentElement) if (e.scrollTop) e.scrollTop = 0; };
-const verMapa = () => { sinCorrer(); if (esMovil() && $('#side').classList.contains('open')) abrirPanel(false); };
+const verMapa = () => { sinCorrer(); despejar(false); };
 const GUIA_PASOS = [
-  { h: () => !S.ajustes.candado || !!gOk(), en: () => '#btCandado', g: 'toque', t: 'Quite el candado', x: () => 'Tóquelo: con el candado echado no se puede añadir nada. Al acabar lo vuelvo a echar.' },
+  { h: () => !S.ajustes.candado || !!gOk(), en: () => '#btCandado', g: 'toque', t: 'Quite el candado', prep: verMapa, x: () => 'Tóquelo: con el candado echado no se puede añadir nada. Al acabar lo vuelvo a echar.' },
   { h: () => !!gBase(), en: () => $('#menuBase').open ? '#menuBase [data-m=nueva]' : '#menuBase summary', g: 'toque', t: 'Cree la base', x: () => $('#menuBase').open ? 'Toque «Nueva base territorial».' : 'Toque «Opciones».', prep: () => { sinCorrer(); if (document.body.classList.contains('sin-cab')) ponerCabOculta(false, true); } },
   { h: () => { const b = gBase(); return !!b && !!String(b.tit || '').trim() && document.activeElement !== $('#inTit'); }, en: () => '.fld:has(#inTit)', g: '', t: 'Escriba el titular', ok: 'Listo', x: () => 'Uno inventado, por ejemplo PRUEBA. Con el titular se forma el nombre de la base. Después toque «Listo».',
     prep: () => { document.body.classList.remove('sin-panel', 'sin-panel-pc'); $('.tabs button[data-t=parc]').click(); if (esMovil()) abrirPanel(true); $('#inTit').scrollIntoView({ block: 'center' }); sinCorrer(); } },
@@ -6001,7 +6013,7 @@ function crearJuntos() {
     else { const t = $('#inTit'); if (t.value.trim()) t.blur(); else { t.focus(); t.placeholder = 'PRUEBA'; } } };
   document.body.classList.add('guiando'); document.addEventListener('click', pulsar, true); document.addEventListener('keydown', tecla, true); const iv = setInterval(mirarGuia, 150);
   GUIA.quitar = () => { clearInterval(iv); document.removeEventListener('click', pulsar, true); document.removeEventListener('keydown', tecla, true); $('#inTit').placeholder = ''; document.body.classList.remove('guia-mapa', 'guiando'); v.remove(); };
-  GUIA.i = -1; mirarGuia(); $('.tj', v).focus({ preventScroll: true });
+  GUIA.i = -1; despejar(false); mirarGuia(); $('.tj', v).focus({ preventScroll: true });
 }
 function mirarGuia() {
   const v = $('#repaso'); if (!GUIA.on || !v) return;
@@ -6025,7 +6037,7 @@ function mirarGuia() {
   const W = window.innerWidth, H = window.innerHeight, R = r || { l: 0, t: 0, w: 0, h: 0 }, T = v.querySelectorAll('.tapa'), pon = (e, l, tt, w, h) => Object.assign(e.style, { left: l + 'px', top: tt + 'px', width: Math.max(0, w) + 'px', height: Math.max(0, h) + 'px' });
   pon(T[0], 0, 0, W, R.t); pon(T[1], 0, R.t + R.h, W, H - R.t - R.h); pon(T[2], 0, R.t, R.l, R.h); pon(T[3], R.l + R.w, R.t, W - R.l - R.w, R.h);
   v.classList.toggle('sin-foco', !r); pon($('.foco', v), R.l, R.t, R.w, R.h);
-  const d = $('.dedo', v); d.className = 'dedo g-' + (q && !/^Un momento/.test(x) ? q.g : ''); d.style.left = R.l + Math.min(R.w / 2, enMapa ? 1e4 : 60) + 'px'; d.style.top = R.t + R.h * (enMapa ? 0.4 : 0.5) + 'px';
+  const d = $('.dedo', v); d.className = 'dedo g-' + (q && !/^Un momento/.test(x) ? q.g : ''); d.style.left = R.l + Math.min(R.w / 2, enMapa ? 1e4 : 60) + 'px'; d.style.top = R.t + R.h * (enMapa ? 0.4 : 0.5) + 'px'; d.classList.toggle('arr', !enMapa && R.t + R.h / 2 > H - 44);
   $('h2', v).textContent = t; $('p', v).textContent = x; const bo = $('.ok', v), tj = $('.tj', v); bo.textContent = ok; bo.hidden = !ok; $('[data-g=no]', v).hidden = !GUIA.fin; $('.salta', v).hidden = !!GUIA.fin;
   v.querySelectorAll('.rp-pts i').forEach((p, k) => { p.classList.toggle('on', k === n); p.classList.toggle('he', k < n); });
   const cam = CAM.b && CAM.b.t < 40 ? CAM.b.b : 0;

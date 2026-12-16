@@ -240,6 +240,18 @@ body.mano-der #repaso .g-izq{transform:scaleX(-1)}
 #repaso .g-larga i{animation:rpCarga 2.6s linear infinite}
 #repaso .g-vert svg{animation:rpVert 2.4s ease-in-out infinite}
 #repaso .g-izq svg{animation:rpIzq 2.2s ease-in-out infinite}
+#repaso.guia{pointer-events:none;touch-action:auto;background:none}
+#repaso.guia .foco{box-shadow:0 0 0 3px #00e5ff;transition:none}
+#repaso.guia .tapa{position:absolute;background:rgba(0,0,0,.62);pointer-events:auto;touch-action:none}
+#repaso.guia .tj{pointer-events:auto}
+#repaso.guia .dedo.g-{display:none}
+#repaso.guia .tj button.ok{position:static;width:auto;height:auto;min-height:44px;padding:6px 16px;border:1px solid var(--acc);clip-path:none}
+#repaso.guia .tj .rp-pts i.he{background:var(--acc);opacity:.45}
+#repaso.guia .tj .rp-pts i.on{opacity:1}
+body.guiando #toasts .toast:not(.err):not(.warn){display:none}
+body.guia-mapa #toasts{bottom:190px}
+body.guia-mapa #map .leaflet-control{pointer-events:none!important}
+body.guia-mapa #map .leaflet-control *{pointer-events:none!important}
 @media (prefers-reduced-motion:reduce){#repaso .dedo *{animation:none!important}#repaso .foco{transition:none}}
 #medirCam{position:fixed;inset:0;z-index:6000;background:rgba(0,0,0,.55);touch-action:none;user-select:none;-webkit-user-select:none}
 #medirCam i{position:absolute;border-radius:50%;box-shadow:0 0 0 2px #00e5ff,0 0 0 4px #000;transform:translate(-50%,-50%);pointer-events:none}
@@ -725,8 +737,8 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
         <button data-m="offline">Mapa sin cobertura…</button>
         <button data-m="ignOtraVez" id="btIgnOtraVez" hidden>Volver a probar www.ign.es (mapa topográfico)</button>
         <button data-m="actualizar" id="btActualizar" hidden>Buscar una versión nueva</button>
-        <div class="marg"><span>Repaso rápido <button type="button" class="q" data-ayuda="ayRepaso" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segRepaso"><button data-m="repaso" data-v="basico">Lo básico</button><button data-m="repaso" data-v="gestos">Gestos</button></span></div>
-        <p class="hint ay" id="ayRepaso" hidden>Señala los botones uno a uno y dice para qué son; «Gestos», las pulsaciones largas y lo que se hace deslizando el dedo. No cambia nada de la base. Si el visor lleva 30 días sin abrirse, lo ofrece él solo.</p>
+        <div class="marg"><span>Repaso rápido <button type="button" class="q" data-ayuda="ayRepaso" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segRepaso"><button data-m="repaso" data-v="basico">Lo básico</button><button data-m="repaso" data-v="gestos">Gestos</button><button data-m="repaso" data-v="crear">Crear una base</button></span></div>
+        <p class="hint ay" id="ayRepaso" hidden>Señala los botones uno a uno y dice para qué son; «Gestos», las pulsaciones largas y lo que se hace deslizando el dedo. Ninguno de los dos cambia nada. «Crear una base» va pidiendo los pasos para hacer una de práctica, sabe cuándo están hechos y al final pregunta si la borra. Si el visor lleva 30 días sin abrirse, lo ofrece él solo.</p>
         <hr>
         <button data-m="etqPP" id="btEtqPP"></button>
         <button data-m="ordenBot">Botones del mapa en su sitio de siempre</button>
@@ -1046,7 +1058,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '16/12/2026 (144)';
+const VERSION = '16/12/2026 (145)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1158,7 +1170,7 @@ function botonesHist() {
 function guardarYa() { guardar(); clearTimeout(tGuardar); tGuardar = null; lsSet(LS.estado, S); }
 const baseVacia = b => !b.items.length && !b.puntos.length && !(b.dib && b.dib.length) && !b.sol && !b.tit && !b.rega && !b.fin;
 const conDib = b => b.dib && b.dib.length ? ' y un dibujo' : '';
-const sinGrabar = b => !!S.ajustes.paUrl && !baseVacia(b) && b.sp !== b.modificada;
+const sinGrabar = b => !!S.ajustes.paUrl && !b.prac && !baseVacia(b) && b.sp !== b.modificada;
 function marcarSinGrabar() {
   const bt = $('#btSinGrabar'), sel = $('#selBase'); if (!bt || !sel) return;
   for (const o of sel.options) { const b = S.bases[o.value]; if (!b) continue; const t = (sinGrabar(b) ? '● ' : '') + b.nombre; if (o.textContent !== t) o.textContent = t; }
@@ -2111,7 +2123,7 @@ function colocarResumen() {
 }
 function pintarTotales() {
   const t = totales(), el = $('#totales'), b = base();
-  if (!b.items.length) { el.innerHTML = ''; return; }
+  if (!b.items.length) { el.innerHTML = ''; pintarResumenMapa(t); return; }
   const filas = Object.entries(t.usos).sort((a, c) => c[1] - a[1]).map(([u, s]) =>
     `<tr><td><b>${esc(u)}</b><div class="bar"><i style="width:${t.sup ? (s / t.sup * 100).toFixed(1) : 0}%"></i></div></td><td class="n">${ha(s)} ha</td><td class="n">${t.sup ? num(s / t.sup * 100, 1) : '0'} %</td></tr>`).join('');
   let av = '';
@@ -5813,7 +5825,7 @@ base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { get GUIA() { return GUIA; }, get GUIA_PASOS() { return GUIA_PASOS; }, crearJuntos: () => crearJuntos(), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS, VOZ, SIM, geoVoz, mirarLindes, pasoVoz, vozACero, vozAdelanto, simularVoz, ponerVoz };
 const numVersion = v => +(/[(]([0-9]+)[)]/.exec(v || '') || [])[1] || 0;
 function avisarVersion() {
@@ -5859,7 +5871,8 @@ const REPASOS = {
     { en: '#btCandado', g: 'toque', t: 'Quitar el candado', x: 'El visor se abre con el candado echado, para no cambiar nada sin querer. Antes de añadir o quitar parcelas, quítelo con un toque.' },
     { en: '#btElegir', g: 'toque', t: 'Añadir y quitar parcelas', x: { movil: 'Un toque y cada parcela que toque en el mapa se añade; otro toque y se quitan; otro más y termina.', pc: 'Con este botón, cada parcela que pulse en el mapa se añade; con el de debajo, se quita. Se termina pulsándolo otra vez.' } },
     { en: '#btEncuadre', g: 'toque', t: 'Ver la base entera', x: 'Un toque y el mapa se ajusta a todas las parcelas de la base.' },
-    { en: ['.tabs button[data-t="imp"]', '.leaflet-control-scale'], g: 'toque', t: 'Imprimir el plano', x: { movil: 'En la barra de abajo, la impresora: plano y relación de parcelas. Si la barra está escondida, sale tocando la escala del mapa.', pc: 'En la pestaña «Imprimir»: plano y relación de parcelas.' } }
+    { en: ['#resumenMapa', '.leaflet-control-scale'], solo: 'movil', g: 'toque', t: 'Parcelas, ubicaciones e imprimir', x: 'Toque el resumen de la base, abajo (o la escala del mapa), y sale la barra con sus parcelas, sus ubicaciones e imprimir. Otro toque la esconde.' },
+    { en: ['.tabs button[data-t="imp"]', '.leaflet-control-scale'], g: 'toque', t: 'Imprimir el plano', x: { movil: 'En la barra de abajo, la impresora: plano y relación de parcelas. Si la barra está escondida, sale tocando el resumen o la escala del mapa.', pc: 'En la pestaña «Imprimir»: plano y relación de parcelas.' } }
   ],
   gestos: [
     { en: 'mapa', g: 'larga', t: 'Guardar una ubicación', x: 'Mantenga el dedo en el mapa: se clava una chincheta para guardar el sitio, abrirlo en Google Maps o ir hasta él.' },
@@ -5872,14 +5885,16 @@ const REPASOS = {
     { en: '#btFull', g: 'larga', t: 'Cambiar los botones de sitio', x: 'Mantenga pulsado un botón hasta que tiemblen y arrástrelo a donde quiera. «Hecho» lo guarda.' }
   ]
 };
+const SVG_DEDO = '<svg viewBox="0 0 24 24" fill="#fff" stroke="#1d2329" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 2.2c.9-.6 2-.3 2.6.6l4.3 6.6 1.2-.5c.8-.3 1.5-.1 2 .5l.3.4.9-.3c.8-.3 1.6 0 2 .6l.3.5.6-.1c.9-.1 1.6.3 2 1.100l1.300 2.900c.8 1.900.2 4.100-1.500 5.300l-3 2c-1.500 1-3.500 1.100-5 .200l-5.700-3.200c-.9-.5-1.200-1.500-.8-2.300.4-.8 1.300-1.100 2.200-.8l1.800.6L4 4.800c-.6-.9-.3-2 .6-2.600z"/></svg>';
 const REP = { on: false, r: '', pasos: [], i: 0, quitar: null };
 function verRepaso(cual) {
-  if (!REPASOS[cual] || !map) return; if (REP.on) cerrarRepaso();
-  cerrarTodo(); if (ORD.on) salirOrden();
+  if (cual === 'crear') { crearJuntos(); return; }
+  if (!REPASOS[cual] || !map || GUIA.on) return; if (REP.on) cerrarRepaso();
+  cerrarTodo(); sinCorrer(); if (ORD.on) salirOrden();
   const movil = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches), C = map.getContainer();
   const iz = C.classList.contains('sin-botones'), de = C.classList.contains('sin-botones-der'); if (iz) ponerBotonesOcultos(false, true); if (de) ponerBotonesDerOcultos(false, true);
   Object.assign(REP, { on: true, r: cual, i: 0, pasos: REPASOS[cual].filter(q => !q.solo || q.solo === (movil ? 'movil' : 'pc')).map(q => ({ ...q, x: typeof q.x === 'string' ? q.x : movil ? q.x.movil : q.x.pc })) });
-  document.body.insertAdjacentHTML('beforeend', `<div id="repaso" role="dialog" aria-modal="true" aria-labelledby="rpT" aria-describedby="rpX"><div class="foco"></div><div class="dedo"><i></i><svg viewBox="0 0 24 24" fill="#fff" stroke="#1d2329" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 2.2c.9-.6 2-.3 2.6.6l4.3 6.6 1.2-.5c.8-.3 1.5-.1 2 .5l.3.4.9-.3c.8-.3 1.6 0 2 .6l.3.5.6-.1c.9-.1 1.6.3 2 1.100l1.300 2.900c.8 1.900.2 4.100-1.500 5.300l-3 2c-1.500 1-3.500 1.100-5 .200l-5.700-3.200c-.9-.5-1.200-1.500-.8-2.300.4-.8 1.300-1.100 2.200-.8l1.800.6L4 4.800c-.6-.9-.3-2 .6-2.600z"/></svg></div><div class="tj" tabindex="-1" style="outline:0"><h2 id="rpT"></h2><p id="rpX"></p><div><small></small><button type="button" class="mas" data-k="gestos">Ver los gestos</button><button type="button" data-k="atras">Atrás</button><button type="button" class="ok" data-k="sig">Siguiente</button></div><div class="rp-pts" aria-hidden="true">${REP.pasos.map(() => '<i></i>').join('')}</div><div class="pista">Deslice a la izquierda para seguir</div><button type="button" class="salta" data-k="salta" title="Cerrar el repaso" aria-label="Cerrar el repaso">×</button></div></div>`);
+  document.body.insertAdjacentHTML('beforeend', `<div id="repaso" role="dialog" aria-modal="true" aria-labelledby="rpT" aria-describedby="rpX"><div class="foco"></div><div class="dedo"><i></i>${SVG_DEDO}</div><div class="tj" tabindex="-1" style="outline:0"><h2 id="rpT"></h2><p id="rpX"></p><div><small></small><button type="button" class="mas" data-k="gestos">Ver los gestos</button><button type="button" data-k="atras">Atrás</button><button type="button" class="ok" data-k="sig">Siguiente</button></div><div class="rp-pts" aria-hidden="true">${REP.pasos.map(() => '<i></i>').join('')}</div><div class="pista">Deslice a la izquierda para seguir</div><button type="button" class="salta" data-k="salta" title="Cerrar el repaso" aria-label="Cerrar el repaso">×</button></div></div>`);
   const v = $('#repaso'), luego = () => { clearTimeout(REP.t); REP.t = setTimeout(pintarRepaso, 180); };
   const tecla = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarRepaso(); } else if (e.key === 'ArrowRight') pasoRepaso(1); else if (e.key === 'ArrowLeft') pasoRepaso(-1);
     else if (e.key === 'Tab') { const bs = [...v.querySelectorAll('button:not([hidden])')], k = bs.indexOf(document.activeElement); e.preventDefault(); bs[(k + (e.shiftKey ? -1 : 1) + bs.length) % bs.length].focus(); } };
@@ -5927,17 +5942,109 @@ function pintarRepaso() {
   const tj = $('.tj', v), cam = CAM.b && CAM.b.t < 40 ? CAM.b.b : 0;
   if (s) { const f = $('.foco', v); f.classList.toggle('red', !!s.red); Object.assign(f.style, { left: s.l + 'px', top: s.t + 'px', width: s.w + 'px', height: s.h + 'px' });
     const d = $('.dedo', v); d.className = 'dedo g-' + q.g; d.style.left = s.l + Math.min(s.w / 2, 60) + 'px'; d.style.top = s.t + s.h / 2 + 'px'; }
+  colocarTarjeta(tj, s, cam);
+}
+function colocarTarjeta(tj, s, cam) {
+  const H = window.innerHeight;
   const abajo = !s || s.t + s.h / 2 < H / 2; tj.style.top = abajo ? 'auto' : Math.max(12, cam + 6) + 'px'; tj.style.bottom = abajo ? '16px' : 'auto';
   const W = window.innerWidth, lado = s && H < 540, der = lado && s.l + s.w / 2 < W / 2, hueco = lado ? (der ? W - s.l - s.w : s.l) - 24 : 0;
   Object.assign(tj.style, lado ? { left: der ? s.l + s.w + 12 + 'px' : 'auto', right: der ? 'auto' : W - s.l + 12 + 'px', transform: 'none', width: Math.min(420, hueco) + 'px', top: '12px', bottom: 'auto' } : { left: '', right: '', transform: '', width: '' });
 }
+const GUIA = { on: false };
+const EJEMPLO_MAPA = [38.36, -6.62, 16];
+const gBase = () => GUIA.id && S.cur === GUIA.id ? S.bases[GUIA.id] : null, gOk = () => { const b = gBase(); return b && b.items.find(it => { const d = datos(it); return d && d.st === 'ok'; }); };
+const sinCorrer = () => { for (let e = $('#menuBase'); e; e = e.parentElement) if (e.scrollTop) e.scrollTop = 0; };
+const verMapa = () => { sinCorrer(); if (esMovil() && $('#side').classList.contains('open')) abrirPanel(false); };
+const GUIA_PASOS = [
+  { h: () => !S.ajustes.candado || !!gOk(), en: () => '#btCandado', g: 'toque', t: 'Quite el candado', x: () => 'Tóquelo: con el candado echado no se puede añadir nada. Al acabar lo vuelvo a echar.' },
+  { h: () => !!gBase(), en: () => $('#menuBase').open ? '#menuBase [data-m=nueva]' : '#menuBase summary', g: 'toque', t: 'Cree la base', x: () => $('#menuBase').open ? 'Toque «Nueva base territorial».' : 'Toque «Opciones».', prep: () => { sinCorrer(); if (document.body.classList.contains('sin-cab')) ponerCabOculta(false, true); } },
+  { h: () => { const b = gBase(); return !!b && !!String(b.tit || '').trim() && document.activeElement !== $('#inTit'); }, en: () => '.fld:has(#inTit)', g: '', t: 'Escriba el titular', ok: 'Listo', x: () => 'Uno inventado, por ejemplo PRUEBA. Con el titular se forma el nombre de la base. Después toque «Listo».',
+    prep: () => { document.body.classList.remove('sin-panel', 'sin-panel-pc'); $('.tabs button[data-t=parc]').click(); if (esMovil()) abrirPanel(true); $('#inTit').scrollIntoView({ block: 'center' }); sinCorrer(); } },
+  { h: () => modoCampo === 'elegir' || !!gBase().items.length, en: () => '#btElegir', g: 'toque', t: 'Añadir parcelas', x: () => modoCampo === 'quitar' ? 'Ahora está puesto «quitar». Toque otra vez, hasta que arriba diga «Toque para añadir».' : 'Toque este botón: desde entonces, cada parcela que toque en el mapa se añade.', prep: verMapa },
+  { h: () => !!gOk(), en: () => 'mapa', g: 'toque', t: 'Toque una parcela', prep: verMapa, x: () => {
+    const b = gBase(), d = b.items.map(datos); if (d.some(q => !q || q.st === 'cargando')) return 'Un momento: pidiendo su superficie al SIGPAC…';
+    if (navigator.onLine === false) return 'Ahora no hay conexión, y los datos de la parcela vienen del SIGPAC. Espere a tener cobertura o cierre con la X.';
+    if (d.length) return 'El SIGPAC no ha dado los datos de esa parcela. Pruebe a tocar otra.';
+    return map.getZoom() < 13 ? 'Acerque el mapa con los dedos hasta que se vean las parcelas y toque una.' : 'La que quiera: se queda en rojo, con su número. El mapa se puede mover y acercar.'; } },
+  { h: () => GUIA.enc, en: () => '#btEncuadre', g: 'toque', t: 'Véala entera', prep: verMapa, x: () => { const it = gOk(); return `Ya está en la lista: polígono ${it.pol}, parcela ${it.par}, ${ha(totales().sup)} ha. Toque este botón y el mapa se ajusta a la base.`; } }
+];
+function crearJuntos() {
+  if (!map || GUIA.on) return; if (REP.on) cerrarRepaso();
+  cerrarTodo(); if (ORD.on) salirOrden(); ponerDibujo(false); if (modoCampo) ponerModoCampo(modoCampo);
+  const C = map.getContainer(), a = S.ajustes, antes = { cur: S.cur, ids: new Set(Object.keys(S.bases)), candado: !!a.candado, capa: a.capa, c: map.getCenter(), z: map.getZoom(), abierto: $('#side').classList.contains('open'), tab: ($('.tabs button[aria-selected=true]') || {}).dataset, barra: !!a.sinBarra, mun: { ...a.mun } };
+  Object.assign(GUIA, { on: true, id: null, enc: false, i: -2, clave: '', fin: '', antes, movil: !!(window.matchMedia && matchMedia('(pointer:coarse)').matches) });
+  if (C.classList.contains('sin-botones')) ponerBotonesOcultos(false, true); if (C.classList.contains('sin-botones-der')) ponerBotonesDerOcultos(false, true);
+  document.body.insertAdjacentHTML('beforeend', `<div id="repaso" class="guia" role="dialog" aria-labelledby="rpT" aria-describedby="rpX"><div class="tapa"></div><div class="tapa"></div><div class="tapa"></div><div class="tapa"></div><div class="foco"></div><div class="dedo"><i></i>${SVG_DEDO}</div><div class="tj" tabindex="-1" style="outline:0" aria-live="polite"><h2 id="rpT"></h2><p id="rpX"></p><div><button type="button" data-g="no">Quedármela</button><button type="button" class="ok" data-g="ok"></button></div><div class="rp-pts" aria-hidden="true">${GUIA_PASOS.map(() => '<i></i>').join('')}</div><button type="button" class="salta" data-g="x" title="Salir" aria-label="Salir">×</button></div></div>`);
+  const v = $('#repaso'), pulsar = e => { if (e.target.closest && e.target.closest('#btEncuadre') && gOk()) GUIA.enc = true; };
+  const tecla = e => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); salirGuia(); }
+    else if (e.key === 'Enter' && e.target.id === 'inTit') { e.preventDefault(); if (e.target.value.trim()) e.target.blur(); }
+    else if (e.key === 'Tab') { const q = GUIA_PASOS[GUIA.i], e0 = q && !GUIA.fin && q.en() !== 'mapa' && $(q.en()), el = e0 && (e0.querySelector('input') || e0), bs = [el, ...v.querySelectorAll('button:not([hidden])')].filter(Boolean), k = bs.indexOf(document.activeElement); e.preventDefault(); bs[(k + (e.shiftKey ? -1 : 1) + bs.length) % bs.length].focus(); }
+  };
+  v.onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.g;
+    if (k === 'x') salirGuia(); else if (GUIA.fin) acabarGuia(k === 'ok'); else if (GUIA.i === -1) { GUIA.i = 0; mirarGuia(); }
+    else { const t = $('#inTit'); if (t.value.trim()) t.blur(); else { t.focus(); t.placeholder = 'PRUEBA'; } } };
+  document.body.classList.add('guiando'); document.addEventListener('click', pulsar, true); document.addEventListener('keydown', tecla, true); const iv = setInterval(mirarGuia, 150);
+  GUIA.quitar = () => { clearInterval(iv); document.removeEventListener('click', pulsar, true); document.removeEventListener('keydown', tecla, true); $('#inTit').placeholder = ''; document.body.classList.remove('guia-mapa', 'guiando'); v.remove(); };
+  GUIA.i = -1; mirarGuia(); $('.tj', v).focus({ preventScroll: true });
+}
+function mirarGuia() {
+  const v = $('#repaso'); if (!GUIA.on || !v) return;
+  if (!GUIA.id && !GUIA.antes.ids.has(S.cur)) { GUIA.id = S.cur; S.bases[S.cur].prac = true; guardar(); }
+  else if (GUIA.id && S.cur !== GUIA.id) { acabarGuia(!S.bases[GUIA.id] || baseVacia(S.bases[GUIA.id]), true); return; }
+  if (ORD.on) salirOrden();
+  let q = null, t, x, ok = '', n = -1;
+  if (GUIA.fin) { const b = gBase(), k = b.items.length; n = GUIA_PASOS.length; ok = 'Borrarla';
+    t = GUIA.fin === 'hecha' ? '¡Base creada!' : 'Lo dejamos aquí'; x = (GUIA.fin === 'hecha' ? `${cq(b.nombre)}: ${k} ${k === 1 ? 'parcela' : 'parcelas'}, ${ha(totales().sup)} ha. Para imprimirla, ${GUIA.movil ? 'toque el resumen de abajo y, en la barra que sale, la impresora' : 'pestaña «Imprimir»'}. ` : '') + 'Era una base de práctica. ¿La borro?'; }
+  else if (GUIA.i === -1) { t = 'Creemos una base juntos'; x = 'Una sencilla, de práctica. Haga cada paso en lo que se ilumine: el visor nota cuándo está hecho y sigue solo. Al final puede borrarla.'; ok = 'Empezar'; }
+  else { n = GUIA_PASOS.findIndex(p => !p.h()); if (n < 0) { GUIA.fin = 'hecha'; if (modoCampo) ponerModoCampo(modoCampo); GUIA.vib = 1; mirarGuia(); return; }
+    q = GUIA_PASOS[n]; t = q.t; x = q.x(); ok = q.ok || '';
+    if (n !== GUIA.i || GUIA.prep !== n) { const adelante = n > GUIA.i; GUIA.i = n; GUIA.prep = n; GUIA.tPrep = Date.now(); if (q.prep) q.prep(); if (n === 2) setTimeout(() => { if (GUIA.on && GUIA.i === 2) $('#inTit').focus(); }, 500);
+      if (n === 3 && !GUIA.llevado) { GUIA.llevado = true; dejarDeSeguir('mover'); if (esParc(S.ajustes.capa) === false) { S.ajustes.capa = 'parc'; aplicarCapa(); } map.setView(EJEMPLO_MAPA.slice(0, 2), EJEMPLO_MAPA[2], { animate: false }); }
+      if (adelante && n && navigator.vibrate) try { navigator.vibrate(25); } catch (e) { } } }
+  let r = q ? sitioGuia(q.en()) : null;
+  if (q && !r) { if (Date.now() - GUIA.tPrep > 900) { GUIA.tPrep = Date.now(); if (q.prep) q.prep(); } if (n !== 1 && n !== 2) { r = sitioGuia('mapa'); x += ' Ahora queda fuera de la pantalla: deslice su columna hacia arriba o hacia abajo.'; } }
+  const enMapa = q && q.en() === 'mapa'; document.body.classList.toggle('guia-mapa', !!enMapa);
+  const vv = window.visualViewport, tecl = vv && vv.height < window.innerHeight - 80 ? [Math.round(vv.offsetTop), Math.round(vv.height)] : null;
+  const clave = JSON.stringify([n, t, x, ok, GUIA.fin, r, tecl, innerWidth, innerHeight]); if (clave === GUIA.clave) return; const otro = n !== GUIA.pinta; GUIA.pinta = n; GUIA.clave = clave;
+  const W = window.innerWidth, H = window.innerHeight, R = r || { l: 0, t: 0, w: 0, h: 0 }, T = v.querySelectorAll('.tapa'), pon = (e, l, tt, w, h) => Object.assign(e.style, { left: l + 'px', top: tt + 'px', width: Math.max(0, w) + 'px', height: Math.max(0, h) + 'px' });
+  pon(T[0], 0, 0, W, R.t); pon(T[1], 0, R.t + R.h, W, H - R.t - R.h); pon(T[2], 0, R.t, R.l, R.h); pon(T[3], R.l + R.w, R.t, W - R.l - R.w, R.h);
+  v.classList.toggle('sin-foco', !r); pon($('.foco', v), R.l, R.t, R.w, R.h);
+  const d = $('.dedo', v); d.className = 'dedo g-' + (q && !/^Un momento/.test(x) ? q.g : ''); d.style.left = R.l + Math.min(R.w / 2, enMapa ? 1e4 : 60) + 'px'; d.style.top = R.t + R.h * (enMapa ? 0.4 : 0.5) + 'px';
+  $('h2', v).textContent = t; $('p', v).textContent = x; const bo = $('.ok', v), tj = $('.tj', v); bo.textContent = ok; bo.hidden = !ok; $('[data-g=no]', v).hidden = !GUIA.fin; $('.salta', v).hidden = !!GUIA.fin;
+  v.querySelectorAll('.rp-pts i').forEach((p, k) => { p.classList.toggle('on', k === n); p.classList.toggle('he', k < n); });
+  const cam = CAM.b && CAM.b.t < 40 ? CAM.b.b : 0;
+  if (r && R.h > H / 3) { const lado = H < 540; colocarTarjeta(tj, null, cam); if (lado) Object.assign(tj.style, { left: 'auto', right: '12px', transform: 'none', width: Math.min(340, W * 0.4) + 'px' }); }
+  else colocarTarjeta(tj, r, cam);
+  if (tecl && r) { const h = tj.offsetHeight, arriba = R.t - tecl[0] >= h + 12; Object.assign(tj.style, { bottom: 'auto', top: (arriba ? R.t - h - 10 : R.t + R.h + 10) + 'px' }); }
+  if (otro && n >= 0 && !matchMedia('(prefers-reduced-motion:reduce)').matches) tj.animate([{ translate: '60px 0', opacity: 0.2 }, { translate: '0 0', opacity: 1 }], { duration: 200, easing: 'ease-out' });
+  if (GUIA.fin && otro) bo.focus({ preventScroll: true });
+}
+function sitioGuia(en) { if (en === 'mapa') { const r = map.getContainer().getBoundingClientRect(); return { l: Math.max(0, r.left) + 3, t: Math.max(0, r.top) + 3, w: r.width - 6, h: Math.min(r.bottom, window.innerHeight) - Math.max(0, r.top) - 6 }; }
+  const r = sitioRepaso({ en }); if (!r) return null; for (const k in r) r[k] = Math.round(r[k]); return r; }
+function salirGuia() { if (GUIA.fin) return; const b = gBase(); if (!b || baseVacia(b)) { acabarGuia(true); return; } GUIA.fin = 'dejada'; if (modoCampo) ponerModoCampo(modoCampo); mirarGuia(); }
+function acabarGuia(borrar, quieta) {
+  if (!GUIA.on) return; GUIA.on = false; GUIA.quitar(); const q = GUIA.antes, b = GUIA.id && S.bases[GUIA.id], a = S.ajustes; cerrarTodo(); sinCorrer(); if (modoCampo) ponerModoCampo(modoCampo);
+  if (b) delete b.prac; a.mun = q.mun;
+  if (a.capa !== q.capa && GUIA.llevado) { a.capa = q.capa; aplicarCapa(); } GUIA.llevado = false;
+  if (b && borrar) { const nom = b.nombre; delete S.bases[b.id]; if (!quieta) { S.cur = S.bases[q.cur] ? q.cur : Object.keys(S.bases)[0]; guardar(); cambiarBase(); setTimeout(() => { if (!GUIA.on) map.setView(q.c, q.z, { animate: false }); }, 380); if (!/^Base sin datos/.test(nom)) toast('Base de práctica borrada.', 'ok'); } }
+  else if (b) toast(`La base ${cq(b.nombre)} se queda en la lista.`, 'ok');
+  ponerCandado(q.candado, true); guardar(); pintarBases(); pintarDatos(); pintar();
+  ponerCabOculta(!!a.sinCab, true); document.body.classList.toggle('sin-panel', !!a.sinPanel); ponerPanelOcultoPC(!!a.sinPanelPC, true); ponerBotonesOcultos(!!a.sinBotones, true); ponerBotonesDerOcultos(!!a.sinBotonesDer, true);
+  if (q.tab && q.tab.t) $(`.tabs button[data-t=${q.tab.t}]`).click(); $('#side').classList.toggle('open', q.abierto); $('#tgSide').setAttribute('aria-expanded', q.abierto); ponerBarraOculta(q.barra);
+}
+function practicaAMedias() {
+  const b = Object.values(S.bases).find(q => q.prac); if (!b) return; for (const q of Object.values(S.bases)) delete q.prac; guardar();
+  const sp = toast(`Quedó a medias una base de práctica, ${cq(b.nombre)}.`, '', 30000), bt = document.createElement('button'); bt.type = 'button'; bt.className = 'acc'; bt.textContent = 'Borrarla';
+  bt.onclick = () => { sp.parentNode.remove(); if (!S.bases[b.id]) return; delete S.bases[b.id]; if (!Object.keys(S.bases).length) { const nb = nuevaBase(); S.bases[nb.id] = nb; } const era = S.cur === b.id; if (era) S.cur = Object.keys(S.bases)[0]; guardar(); if (era) cambiarBase(); else pintarBases(); }; sp.after(bt);
+}
 function ofrecerRepaso() {
   if (document.hidden) return; let ant = 0; try { ant = +localStorage.getItem(K_USO) || 0; localStorage.setItem(K_USO, String(Date.now())); } catch (e) { return; }
-  const dias = Math.floor((Date.now() - ant) / 864e5); if (!ant || dias < DIAS_REPASO || REP.on) return;
+  const dias = Math.floor((Date.now() - ant) / 864e5); if (!ant || dias < DIAS_REPASO || REP.on || GUIA.on) return;
   const sp = toast(`Hace ${dias} días que no abre el visor. ¿Un repaso rápido?`, '', 30000), bt = document.createElement('button'); bt.type = 'button'; bt.className = 'acc'; bt.textContent = 'Verlo'; bt.onclick = () => { sp.parentNode.remove(); verRepaso('basico'); }; sp.after(bt);
 }
 { const g = $('#segRepaso [data-v=gestos]'); if (g) g.hidden = !(window.matchMedia && matchMedia('(pointer:coarse)').matches); }
-ofrecerRepaso(); document.addEventListener('visibilitychange', ofrecerRepaso);
+practicaAMedias(); ofrecerRepaso(); document.addEventListener('visibilitychange', ofrecerRepaso);
 vozACero(); rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash();
 })();

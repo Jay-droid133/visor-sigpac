@@ -1058,7 +1058,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '16/12/2026 (146)';
+const VERSION = '16/12/2026 (147)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -3809,6 +3809,7 @@ function colocarRejilla() {
   if (ORD.on) pintarRejVer();
   colocarResumen();
 }
+function filasSubida(ci, R) { const d = (S.ajustes.despBot && S.ajustes.despBot[PERFIL_BOT || perfilBot()]) || {}; return Math.round((+d[ci < R.nc / 2 ? ci : ci - R.nc] || 0) / 58); }
 function programarRejilla() { if (REJ.prog) return; REJ.prog = requestAnimationFrame(() => { REJ.prog = 0; if (!ORD.arr) colocarRejilla(); }); }
 function ordenBotones() {
   const esq = map._controlCorners.topleft; PERFIL_BOT = perfilBot();
@@ -3833,7 +3834,7 @@ function pintarRejVer(dest) {
     for (let i = 0; i < R.nc; i++) for (let j = 0; j < R.nf; j++) h += '<i data-c="' + i + ',' + j + '" style="left:' + Math.round(R.x(i)) + 'px;top:' + Math.round(R.y(j)) + 'px"></i>';
     v.innerHTML = h; }
   for (const e of v.querySelectorAll('i.dest')) e.classList.remove('dest');
-  if (dest) for (let j = dest[1]; j < dest[1] + dest[2]; j++) { const e = v.querySelector('i[data-c="' + dest[0] + ',' + j + '"]'); if (e) e.classList.add('dest'); }
+  if (dest) for (let j = dest[1] + filasSubida(dest[0], R), f = j + dest[2]; j < f; j++) { const e = v.querySelector('i[data-c="' + dest[0] + ',' + j + '"]'); if (e) e.classList.add('dest'); }
 }
 function prepararOrdenBotones() {
   const esq = map._controlCorners.topleft, c = map.getContainer();
@@ -3869,14 +3870,14 @@ function prepararOrdenBotones() {
     let ci = 0, ri = 0;
     for (let i = 1; i < R.nc; i++) if (Math.abs(R.x(i) - x) < Math.abs(R.x(ci) - x)) ci = i;
     for (let j = 1; j <= Math.max(0, R.nf - n); j++) if (Math.abs(R.y(j) - y) < Math.abs(R.y(ri) - y)) ri = j;
-    return [ci, ri, n];
+    return [ci, ri - filasSubida(ci, R), n];
   };
   function seguir(e) {
     const a = ORD.arr; if (!a || e.pointerId !== a.id) return;
     a.ult = destino(e); pintarRejVer(a.ult);
     apartar(hueco(a.sel, a.ult[0], a.ult[1], a.ult[2]));
     const R = REJ.ult.R, w = Math.min(a.k.offsetWidth, 48), dxw = Math.max(0, (48 - w) / 2);
-    a.k.style.translate = Math.round(R.x(a.ult[0]) + dxw - a.l0) + 'px ' + Math.round(R.y(a.ult[1]) - a.t0) + 'px';
+    a.k.style.translate = Math.round(R.x(a.ult[0]) + dxw - a.l0) + 'px ' + Math.round(R.y(a.ult[1] + filasSubida(a.ult[0], R)) - a.t0) + 'px';
   }
   function soltar(e) {
     const a = ORD.arr; if (!a || (e && e.pointerId !== a.id)) return; ORD.arr = null;
@@ -4036,7 +4037,8 @@ function entrarOrden() {
     for (const [sel, p] of REJ.ult.pos) { const off = +desp[p[0] < R.nc / 2 ? p[0] : p[0] - R.nc] || 0, r = p[1] + Math.round(off / PY); filaN.set(sel, r); minCol.set(p[0], Math.min(minCol.has(p[0]) ? minCol.get(p[0]) : Infinity, r)); }
     for (const [sel, p] of REJ.ult.pos) { const k = ctlBot(sel), n = k ? filasBot(k) : 1, ri = filaN.get(sel) - Math.min(0, minCol.get(p[0]));
       REJ.pos[sel] = anclar(aIzq(p[0], R), ri, n, R); }
-    if (S.ajustes.despBot && S.ajustes.despBot[perf]) { delete S.ajustes.despBot[perf]; colocarRejilla(); } }
+    if (S.ajustes.despBot && S.ajustes.despBot[perf]) { const d = {}; for (const [ci, m] of minCol) if (m < 0) d[ci < R.nc / 2 ? ci : ci - R.nc] = m * 58;
+      if (Object.keys(d).length) S.ajustes.despBot[perf] = d; else delete S.ajustes.despBot[perf]; colocarRejilla(); } }
   map._controlCorners.topleft.classList.add('ordenando'); map.dragging.disable();
   map.getContainer().insertAdjacentHTML('beforeend', '<div id="barOrden" role="status"><span>Lleve cada botón a la casilla que quiera</span><button type="button">Hecho</button></div>');
   const bar = $('#barOrden'); L.DomEvent.disableClickPropagation(bar); bar.querySelector('button').onclick = salirOrden;

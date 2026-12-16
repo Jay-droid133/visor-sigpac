@@ -203,6 +203,36 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 #chipCampo.borrar{background:#3b4650;color:#fff}
 #chipCampo button:disabled{opacity:.5}
 #chipCampo.quitar{background:var(--ama);color:#3d3000}
+#repaso{position:fixed;inset:0;z-index:5900;touch-action:none;user-select:none;-webkit-user-select:none}
+#repaso .foco{position:absolute;border-radius:14px;box-shadow:0 0 0 3px #00e5ff,0 0 0 9999px rgba(0,0,0,.62);transition:left .25s,top .25s,width .25s,height .25s;pointer-events:none}
+#repaso .foco.red{border-radius:50%}
+#repaso.sin-foco{background:rgba(0,0,0,.62)}
+#repaso.sin-foco .foco,#repaso.sin-foco .dedo{display:none}
+#repaso .dedo{position:absolute;width:0;height:0;pointer-events:none}
+#repaso .dedo svg{position:absolute;left:-9px;top:-3px;width:46px;height:46px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
+#repaso .dedo i{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;border:4px solid #00e5ff;opacity:0}
+#repaso .tj{position:absolute;left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:#fff;color:var(--ink);border-radius:14px;padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+#repaso .tj h2{margin:0 0 6px;font-size:18px;color:var(--ink)}
+body.mano-der #repaso .g-izq{transform:scaleX(-1)}
+#repaso .tj p{margin:0 0 12px;font-size:15.5px;line-height:1.4}
+#repaso .tj div{display:flex;align-items:center;gap:8px}
+#repaso .tj small{margin-right:auto;color:var(--mut);font-size:14px}
+#repaso .tj button{min-height:44px;padding:6px 14px;border:1px solid #b9c2ca;border-radius:10px;background:#fff;color:var(--ink);font-size:15px;font-weight:700;cursor:pointer}
+#repaso .tj button.ok{background:var(--acc);border-color:var(--acc);color:#fff}
+#repaso .tj button.salta{position:static;border-color:transparent;color:var(--mut);padding:6px 8px}
+@keyframes rpToque{0%,100%{translate:6px 8px}40%,55%{translate:0 0}}
+@keyframes rpOnda{0%,38%{opacity:0;scale:.4}45%{opacity:1}75%,100%{opacity:0;scale:1.2}}
+@keyframes rpLarga{0%,100%{translate:6px 8px}15%,85%{translate:0 0}}
+@keyframes rpCarga{0%,15%{opacity:0;scale:.3}25%{opacity:1}80%{opacity:1;scale:1.1}90%,100%{opacity:0;scale:1.1}}
+@keyframes rpVert{0%,100%{translate:0 0}25%{translate:0 -38px}75%{translate:0 38px}}
+@keyframes rpIzq{0%,15%{translate:0 0;opacity:1}65%{translate:-60px 0;opacity:1}80%{translate:-60px 0;opacity:0}81%{translate:0 0;opacity:0}100%{translate:0 0;opacity:1}}
+#repaso .g-toque svg{animation:rpToque 1.6s ease-in-out infinite}
+#repaso .g-toque i{animation:rpOnda 1.6s ease-out infinite}
+#repaso .g-larga svg{animation:rpLarga 2.6s ease-in-out infinite}
+#repaso .g-larga i{animation:rpCarga 2.6s linear infinite}
+#repaso .g-vert svg{animation:rpVert 2.4s ease-in-out infinite}
+#repaso .g-izq svg{animation:rpIzq 2.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){#repaso .dedo *{animation:none!important}#repaso .foco{transition:none}}
 #medirCam{position:fixed;inset:0;z-index:6000;background:rgba(0,0,0,.55);touch-action:none;user-select:none;-webkit-user-select:none}
 #medirCam i{position:absolute;border-radius:50%;box-shadow:0 0 0 2px #00e5ff,0 0 0 4px #000;transform:translate(-50%,-50%);pointer-events:none}
 #medirCam div{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,calc(100% - 32px));background:#fff;color:var(--ink);border-radius:14px;padding:14px;text-align:center;font-size:15px}
@@ -687,6 +717,8 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
         <button data-m="offline">Mapa sin cobertura…</button>
         <button data-m="ignOtraVez" id="btIgnOtraVez" hidden>Volver a probar www.ign.es (mapa topográfico)</button>
         <button data-m="actualizar" id="btActualizar" hidden>Buscar una versión nueva</button>
+        <div class="marg"><span>Repaso rápido <button type="button" class="q" data-ayuda="ayRepaso" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segRepaso"><button data-m="repaso" data-v="basico">Lo básico</button><button data-m="repaso" data-v="gestos">Gestos</button></span></div>
+        <p class="hint ay" id="ayRepaso" hidden>Señala los botones uno a uno y dice para qué son; «Gestos», las pulsaciones largas y lo que se hace deslizando el dedo. No cambia nada de la base. Si el visor lleva 30 días sin abrirse, lo ofrece él solo.</p>
         <hr>
         <button data-m="etqPP" id="btEtqPP"></button>
         <button data-m="ordenBot">Botones del mapa en su sitio de siempre</button>
@@ -1006,7 +1038,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '16/12/2026 (140)';
+const VERSION = '16/12/2026 (141)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -5239,6 +5271,7 @@ $('#menuBase').addEventListener('click', e => {
   if (m === 'ignOtraVez') ignOtraVez();
   if (m === 'actualizar') actualizarVisor();
   if (m === 'ordenBot') ordenPorDefecto();
+  if (m === 'repaso') verRepaso(bt.dataset.v);
   if (m === 'camara') medirCamara();
   if (m === 'etqPP') { S.ajustes.etqPP = S.ajustes.etqPP === false; guardar(); rotuloEtqPP(); pintarMapa(); toast(S.ajustes.etqPP ? 'Bajo cada número se ve polígono:parcela (y :recinto), también en el plano impreso.' : 'Ya no se ve polígono:parcela bajo los números.'); }
 });
@@ -5772,7 +5805,7 @@ base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS, VOZ, SIM, geoVoz, mirarLindes, pasoVoz, vozACero, vozAdelanto, simularVoz, ponerVoz };
 const numVersion = v => +(/[(]([0-9]+)[)]/.exec(v || '') || [])[1] || 0;
 function avisarVersion() {
@@ -5810,6 +5843,73 @@ async function actualizarVisor() {
 }
 $('#btActualizar').hidden = !PUBLICADO;
 document.addEventListener('visibilitychange', versionAlVolver);
+const DIAS_REPASO = 30, K_USO = 'bts.uso.v1';
+const REPASOS = {
+  basico: [
+    { en: ['#selBase', '#asaCab'], g: 'toque', t: 'Elegir la base', x: { movil: 'Arriba está el nombre de la base: tóquelo para cambiar a otra. A su lado, «Opciones»: base nueva, guardar y abrir. Si la barra está escondida, sale tocando la esquina de arriba a la derecha.', pc: 'Arriba está el nombre de la base: púlselo para cambiar a otra. A su lado, «Opciones»: base nueva, guardar y abrir.' } },
+    { en: '#btCandado', g: 'toque', t: 'Quitar el candado', x: 'El visor se abre con el candado echado, para no cambiar nada sin querer. Antes de añadir o quitar parcelas, quítelo con un toque.' },
+    { en: '#btElegir', g: 'toque', t: 'Añadir y quitar parcelas', x: { movil: 'Un toque y cada parcela que toque en el mapa se añade; otro toque y se quitan; otro más y termina.', pc: 'Con este botón, cada parcela que pulse en el mapa se añade; con el de debajo, se quita. Se termina pulsándolo otra vez.' } },
+    { en: '#btEncuadre', g: 'toque', t: 'Ver la base entera', x: 'Un toque y el mapa se ajusta a todas las parcelas de la base.' },
+    { en: ['.tabs button[data-t="imp"]', '.leaflet-control-scale'], g: 'toque', t: 'Imprimir el plano', x: { movil: 'En la barra de abajo, la impresora: plano y relación de parcelas. Si la barra está escondida, sale tocando la escala del mapa.', pc: 'En la pestaña «Imprimir»: plano y relación de parcelas.' } }
+  ],
+  gestos: [
+    { en: 'mapa', g: 'larga', t: 'Guardar una ubicación', x: 'Mantenga el dedo en el mapa: se clava una chincheta para guardar el sitio, abrirlo en Google Maps o ir hasta él.' },
+    { en: '#btLoc', g: 'larga', t: 'Ubicación y avisos de voz', x: 'Un toque, dónde está; otro, el mapa gira con usted; otro, se apaga. Con el mapa girando, manténgalo pulsado para oír por qué lado empieza y termina la linde.' },
+    { en: '#btResaltar', g: 'larga', t: 'Resaltar y dibujar', x: 'Un toque, resaltar parcelas. Manténgalo pulsado para dibujar sobre el mapa; con otro toque se termina.' },
+    { en: '#btBrujula', g: 'vert', t: 'Girar el mapa', x: 'Deslice sobre la brújula hacia arriba o hacia abajo y el mapa gira. Un toque vuelve a poner el norte arriba.' },
+    { en: '#btZoomDedo', g: 'vert', t: 'Zoom con un dedo', x: 'Deslice sobre la lupa: hacia arriba acerca y hacia abajo aleja.' },
+    { en: '#btEncuadre', g: 'izq', t: 'Esconder los botones', x: 'Deslice los botones hacia el borde de la pantalla y se esconden. Vuelven deslizando desde ese borde hacia dentro.' },
+    { en: '#btFull', g: 'larga', t: 'Cambiar los botones de sitio', x: 'Mantenga pulsado un botón hasta que tiemblen y arrástrelo a donde quiera. «Hecho» lo guarda.' }
+  ]
+};
+const REP = { on: false, r: '', pasos: [], i: 0, quitar: null };
+function verRepaso(cual) {
+  if (!REPASOS[cual] || !map) return; if (REP.on) cerrarRepaso();
+  cerrarTodo(); if (ORD.on) salirOrden();
+  const movil = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches), C = map.getContainer();
+  const iz = C.classList.contains('sin-botones'), de = C.classList.contains('sin-botones-der'); if (iz) ponerBotonesOcultos(false, true); if (de) ponerBotonesDerOcultos(false, true);
+  Object.assign(REP, { on: true, r: cual, i: 0, pasos: REPASOS[cual].filter(q => !q.solo || q.solo === (movil ? 'movil' : 'pc')).map(q => ({ ...q, x: typeof q.x === 'string' ? q.x : movil ? q.x.movil : q.x.pc })) });
+  document.body.insertAdjacentHTML('beforeend', `<div id="repaso" role="dialog" aria-modal="true" aria-labelledby="rpT" aria-describedby="rpX"><div class="foco"></div><div class="dedo"><i></i><svg viewBox="0 0 24 24" fill="#fff" stroke="#1d2329" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 2.2c.9-.6 2-.3 2.6.6l4.3 6.6 1.2-.5c.8-.3 1.5-.1 2 .5l.3.4.9-.3c.8-.3 1.6 0 2 .6l.3.5.6-.1c.9-.1 1.6.3 2 1.100l1.300 2.900c.8 1.900.2 4.100-1.500 5.300l-3 2c-1.500 1-3.500 1.100-5 .200l-5.700-3.200c-.9-.5-1.200-1.500-.8-2.300.4-.8 1.300-1.100 2.200-.8l1.800.6L4 4.800c-.6-.9-.3-2 .6-2.600z"/></svg></div><div class="tj"><h2 id="rpT"></h2><p id="rpX"></p><div><small></small><button type="button" class="salta" data-k="salta">Saltar</button><button type="button" data-k="atras">Atrás</button><button type="button" class="ok" data-k="sig">Siguiente</button></div></div></div>`);
+  const v = $('#repaso'), luego = () => { clearTimeout(REP.t); REP.t = setTimeout(pintarRepaso, 180); };
+  const tecla = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarRepaso(); } else if (e.key === 'ArrowRight') pasoRepaso(1); else if (e.key === 'ArrowLeft') pasoRepaso(-1);
+    else if (e.key === 'Tab') { const bs = [...v.querySelectorAll('button:not([hidden])')], k = bs.indexOf(document.activeElement); e.preventDefault(); bs[(k + (e.shiftKey ? -1 : 1) + bs.length) % bs.length].focus(); } };
+  v.onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; if (k === 'salta') cerrarRepaso(); else if (k === 'gestos') verRepaso('gestos'); else pasoRepaso(k === 'sig' ? 1 : -1); };
+  window.addEventListener('resize', luego); document.addEventListener('keydown', tecla, true);
+  REP.quitar = () => { window.removeEventListener('resize', luego); document.removeEventListener('keydown', tecla, true); clearTimeout(REP.t); v.remove(); if (iz) ponerBotonesOcultos(true, true); if (de) ponerBotonesDerOcultos(true, true); };
+  pintarRepaso(); if (iz || de) setTimeout(() => { if (REP.on) pintarRepaso(); }, 320);
+  $('#repaso .ok').focus({ preventScroll: true });
+}
+function cerrarRepaso() { if (!REP.on) return; REP.on = false; const f = REP.quitar; REP.quitar = null; if (f) f(); }
+function pasoRepaso(d) { const n = REP.i + d; if (n < 0) return; if (n >= REP.pasos.length) { cerrarRepaso(); return; } REP.i = n; pintarRepaso(); }
+function sitioRepaso(q) {
+  const W = window.innerWidth, H = window.innerHeight;
+  if (q.en === 'mapa') { const r = map.getContainer().getBoundingClientRect(); return { l: r.left + r.width / 2 - 45, t: r.top + r.height / 2 - 45, w: 90, h: 90, red: true }; }
+  for (const sel of [].concat(q.en)) { const e = $(sel), k = e && e.closest('.leaflet-control') && /^#bt/.test(sel) ? (e.closest('.leaflet-control').querySelectorAll('button').length > 1 ? e : e.closest('.leaflet-control')) : e; if (!k) continue;
+    const r = k.getBoundingClientRect(), cs = getComputedStyle(k); if (r.width < 4 || r.height < 4 || cs.visibility === 'hidden' || r.left < -2 || r.top < -2 || r.right > W + 2 || r.bottom > H + 2) continue;
+    return { l: r.left - 5, t: r.top - 5, w: r.width + 10, h: r.height + 10 }; }
+  return null;
+}
+function pintarRepaso() {
+  const v = $('#repaso'), q = REP.pasos[REP.i]; if (!v || !q) return; const s = sitioRepaso(q), ult = REP.i === REP.pasos.length - 1, H = window.innerHeight;
+  v.classList.toggle('sin-foco', !s); v.dataset.paso = REP.i + 1;
+  $('h2', v).textContent = q.t; $('p', v).textContent = q.x + (s ? '' : ' (Ahora ese botón no cabe en la pantalla: arrastre su columna hacia arriba o hacia abajo para verlo.)');
+  $('small', v).textContent = `${REP.i + 1} de ${REP.pasos.length}`; $('[data-k=atras]', v).hidden = !REP.i;
+  const ok = $('.ok', v), sa = $('.salta', v); ok.textContent = ult ? 'Entendido' : 'Siguiente';
+  const mas = ult && REP.r === 'basico' && matchMedia('(pointer:coarse)').matches; sa.dataset.k = mas ? 'gestos' : 'salta'; sa.textContent = mas ? 'Ver los gestos' : 'Saltar'; sa.hidden = ult && !mas;
+  const tj = $('.tj', v), cam = CAM.b && CAM.b.t < 40 ? CAM.b.b : 0;
+  if (s) { const f = $('.foco', v); f.classList.toggle('red', !!s.red); Object.assign(f.style, { left: s.l + 'px', top: s.t + 'px', width: s.w + 'px', height: s.h + 'px' });
+    const d = $('.dedo', v); d.className = 'dedo g-' + q.g; d.style.left = s.l + Math.min(s.w / 2, 60) + 'px'; d.style.top = s.t + s.h / 2 + 'px'; }
+  const abajo = !s || s.t + s.h / 2 < H / 2; tj.style.top = abajo ? 'auto' : Math.max(12, cam + 6) + 'px'; tj.style.bottom = abajo ? '16px' : 'auto';
+  const W = window.innerWidth, lado = s && H < 540, der = lado && s.l + s.w / 2 < W / 2, hueco = lado ? (der ? W - s.l - s.w : s.l) - 24 : 0;
+  Object.assign(tj.style, lado ? { left: der ? s.l + s.w + 12 + 'px' : 'auto', right: der ? 'auto' : W - s.l + 12 + 'px', transform: 'none', width: Math.min(420, hueco) + 'px', top: '12px', bottom: 'auto' } : { left: '', right: '', transform: '', width: '' });
+}
+function ofrecerRepaso() {
+  if (document.hidden) return; let ant = 0; try { ant = +localStorage.getItem(K_USO) || 0; localStorage.setItem(K_USO, String(Date.now())); } catch (e) { return; }
+  const dias = Math.floor((Date.now() - ant) / 864e5); if (!ant || dias < DIAS_REPASO || REP.on) return;
+  const sp = toast(`Hace ${dias} días que no abre el visor. ¿Un repaso rápido?`, '', 30000), bt = document.createElement('button'); bt.type = 'button'; bt.className = 'acc'; bt.textContent = 'Verlo'; bt.onclick = () => { sp.parentNode.remove(); verRepaso('basico'); }; sp.after(bt);
+}
+{ const g = $('#segRepaso [data-v=gestos]'); if (g) g.hidden = !(window.matchMedia && matchMedia('(pointer:coarse)').matches); }
+ofrecerRepaso(); document.addEventListener('visibilitychange', ofrecerRepaso);
 vozACero(); rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash();
 })();

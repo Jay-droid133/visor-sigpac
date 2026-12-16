@@ -1058,7 +1058,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '16/12/2026 (145)';
+const VERSION = '16/12/2026 (146)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -5880,8 +5880,9 @@ const REPASOS = {
     { en: '#btResaltar', g: 'larga', t: 'Resaltar y dibujar', x: 'Un toque, resaltar parcelas. Manténgalo pulsado para dibujar sobre el mapa; con otro toque se termina.' },
     { en: '#btBrujula', g: 'vert', t: 'Girar el mapa', x: 'Deslice sobre la brújula hacia arriba o hacia abajo y el mapa gira. Un toque vuelve a poner el norte arriba.' },
     { en: '#btZoomDedo', g: 'vert', t: 'Zoom con un dedo', x: 'Deslice sobre la lupa: hacia arriba acerca y hacia abajo aleja.' },
-    { en: '#btModo', g: 'vert', t: 'Subir y bajar los botones', x: 'Deslice sobre un botón hacia arriba o hacia abajo y se mueve toda su columna, para dejar el que quiera a mano. En la brújula y en la lupa no: ahí giran y acercan el mapa.' },
+    { en: '#btModo', g: 'vert', col: true, t: 'Subir y bajar los botones', x: 'Deslice sobre un botón hacia arriba o hacia abajo y se mueve toda su columna, para dejar el que quiera a mano. En la brújula y en la lupa no: ahí giran y acercan el mapa.' },
     { en: '#btEncuadre', g: 'izq', t: 'Esconder los botones', x: 'Deslice los botones hacia el borde de la pantalla y se esconden. Vuelven deslizando desde ese borde hacia dentro.' },
+    { en: '#btMano', g: 'toque', t: 'Mano izquierda o derecha', x: 'Un toque en la mano y los botones pasan al otro lado de la pantalla, para usar el pulgar de la mano que prefiera. La letra dice cuál está puesta: I, izquierda; D, derecha.' },
     { en: '#btFull', g: 'larga', t: 'Cambiar los botones de sitio', x: 'Mantenga pulsado un botón hasta que tiemblen y arrástrelo a donde quiera. «Hecho» lo guarda.' }
   ]
 };
@@ -5922,18 +5923,30 @@ function deslizarRepaso(v) {
   };
   v.addEventListener('pointerup', fin); v.addEventListener('pointercancel', fin);
 }
-function cerrarRepaso() { if (!REP.on) return; REP.on = false; const f = REP.quitar; REP.quitar = null; if (f) f(); }
+function columnaDe(sel) {
+  const e = $(sel), k = e && e.closest('.leaflet-control'); if (!k) return []; const M = map.getContainer().getBoundingClientRect(), x = k.getBoundingClientRect().left;
+  return [...map.getContainer().querySelectorAll('.leaflet-control.ctl')].map(c => ({ c, r: c.getBoundingClientRect() })).filter(q => q.r.width > 4 && Math.abs(q.r.left - x) < 6 && q.r.bottom > M.top && q.r.top < M.bottom).sort((a, b) => a.r.top - b.r.top);
+}
+function quitarDemo() { for (const a of REP.demo || []) a.cancel(); REP.demo = []; }
+function ponerDemo(q) {
+  if (!q.col || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const dedo = $('#repaso .dedo svg').getAnimations()[0], t0 = dedo && dedo.startTime != null ? dedo.startTime : document.timeline.currentTime;
+  REP.demo = [...columnaDe(q.en).map(x => x.c), $('#repaso .foco')].map(e => { const a = e.animate([{ translate: '0 0', easing: 'ease-in-out' }, { translate: '0 -38px', offset: 0.25, easing: 'ease-in-out' }, { translate: '0 38px', offset: 0.75, easing: 'ease-in-out' }, { translate: '0 0' }], { duration: 2400, iterations: Infinity }); a.startTime = t0; return a; });
+}
+function cerrarRepaso() { if (!REP.on) return; REP.on = false; quitarDemo(); const f = REP.quitar; REP.quitar = null; if (f) f(); }
 function pasoRepaso(d) { const n = REP.i + d; if (n < 0) return; if (n >= REP.pasos.length) { cerrarRepaso(); return; } REP.i = n; pintarRepaso(); }
 function sitioRepaso(q) {
   const W = window.innerWidth, H = window.innerHeight;
   if (q.en === 'mapa') { const r = map.getContainer().getBoundingClientRect(); return { l: r.left + r.width / 2 - 45, t: r.top + r.height / 2 - 45, w: 90, h: 90, red: true }; }
+  if (q.col) {
+    const b = columnaDe(q.en).filter(x => x.r.top >= 0 && x.r.bottom <= H), e = $(q.en), i = b.findIndex(x => x.c.contains(e)); if (i >= 0) { const d = Math.max(0, Math.min(i - 1, b.length - 4)), u = b.slice(d, d + 4), t = u[0].r.top, f = u[u.length - 1].r.bottom; return { l: u[0].r.left - 5, t: t - 5, w: u[0].r.width + 10, h: f - t + 10 }; } }
   for (const sel of [].concat(q.en)) { const e = $(sel), k = e && e.closest('.leaflet-control') && /^#bt/.test(sel) ? (e.closest('.leaflet-control').querySelectorAll('button').length > 1 ? e : e.closest('.leaflet-control')) : e; if (!k) continue;
     const r = k.getBoundingClientRect(), cs = getComputedStyle(k); if (r.width < 4 || r.height < 4 || cs.visibility === 'hidden' || r.left < -2 || r.top < -2 || r.right > W + 2 || r.bottom > H + 2) continue;
     return { l: r.left - 5, t: r.top - 5, w: r.width + 10, h: r.height + 10 }; }
   return null;
 }
 function pintarRepaso() {
-  const v = $('#repaso'), q = REP.pasos[REP.i]; if (!v || !q) return; const s = sitioRepaso(q), ult = REP.i === REP.pasos.length - 1, H = window.innerHeight;
+  const v = $('#repaso'), q = REP.pasos[REP.i]; if (!v || !q) return; quitarDemo(); const s = sitioRepaso(q), ult = REP.i === REP.pasos.length - 1, H = window.innerHeight;
   v.classList.toggle('sin-foco', !s); v.dataset.paso = REP.i + 1;
   $('h2', v).textContent = q.t; $('p', v).textContent = q.x + (s ? '' : ' (Ahora ese botón no cabe en la pantalla: arrastre su columna hacia arriba o hacia abajo para verlo.)');
   $('small', v).textContent = `${REP.i + 1} de ${REP.pasos.length}`; $('[data-k=atras]', v).hidden = !REP.i; v.querySelectorAll('.rp-pts i').forEach((p, k) => p.classList.toggle('on', k === REP.i));
@@ -5942,7 +5955,7 @@ function pintarRepaso() {
   const tj = $('.tj', v), cam = CAM.b && CAM.b.t < 40 ? CAM.b.b : 0;
   if (s) { const f = $('.foco', v); f.classList.toggle('red', !!s.red); Object.assign(f.style, { left: s.l + 'px', top: s.t + 'px', width: s.w + 'px', height: s.h + 'px' });
     const d = $('.dedo', v); d.className = 'dedo g-' + q.g; d.style.left = s.l + Math.min(s.w / 2, 60) + 'px'; d.style.top = s.t + s.h / 2 + 'px'; }
-  colocarTarjeta(tj, s, cam);
+  colocarTarjeta(tj, s, cam); if (s) ponerDemo(q);
 }
 function colocarTarjeta(tj, s, cam) {
   const H = window.innerHeight;

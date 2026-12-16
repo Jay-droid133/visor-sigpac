@@ -260,6 +260,17 @@ body.guia-mapa #toasts{bottom:190px}
 body.guia-mapa #map .leaflet-control{pointer-events:none!important}
 body.guia-mapa #map .leaflet-control *{pointer-events:none!important}
 @media (prefers-reduced-motion:reduce){#repaso .dedo *{animation:none!important}#repaso .foco{transition:none}}
+#medFlu{position:fixed;inset:0;z-index:6000;display:flex;align-items:flex-end;justify-content:center;padding:12px;touch-action:none}
+#medFlu.res{align-items:center;background:rgba(0,0,0,.55);touch-action:pan-y}
+#medFlu .tj{width:min(430px,100%);max-height:100%;overflow:auto;background:#fff;color:var(--ink);border-radius:14px;padding:14px;font-size:15px;box-shadow:0 4px 18px rgba(0,0,0,.4)}
+#medFlu p{margin:6px 0 10px}#medFlu progress{width:100%;height:10px;accent-color:var(--acc);margin-bottom:10px}
+#medFlu table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}#medFlu caption{text-align:left;font-size:13px;color:var(--mut);padding-bottom:4px}
+#medFlu th{font-size:13px;font-weight:600;text-align:center;padding:5px 3px}#medFlu th[scope=row]{text-align:left}#medFlu td{text-align:center;font-weight:700;font-size:17px;border:2px solid #fff;border-radius:8px;padding:5px 3px}
+#medFlu .bien{background:#d6f0dc;color:#0f5325}#medFlu .justo{background:#ffeeb8;color:#5c4300}#medFlu .mal{background:#fbd5d1;color:#8a0f05}
+#medFlu .ley{font-size:13px;line-height:1.7}#medFlu .ley span{border-radius:5px;padding:2px 6px;white-space:nowrap}
+#medFlu textarea{width:100%;height:110px;font-size:12px;box-sizing:border-box;margin-bottom:8px}#medFlu .b{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+#medFlu button{min-height:44px;border:1px solid #b9c2ca;border-radius:10px;background:#fff;color:var(--ink);font-size:15px;font-weight:700;padding:6px 14px;cursor:pointer}#medFlu button.ok{background:var(--acc);border-color:var(--acc);color:#fff}
+#map.sin-numsig .leaflet-numParc-pane,#map.sin-numsig .leaflet-cortadas-pane{display:none}
 #medirCam{position:fixed;inset:0;z-index:6000;background:rgba(0,0,0,.55);touch-action:none;user-select:none;-webkit-user-select:none}
 #medirCam i{position:absolute;border-radius:50%;box-shadow:0 0 0 2px #00e5ff,0 0 0 4px #000;transform:translate(-50%,-50%);pointer-events:none}
 #medirCam div{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,calc(100% - 32px));background:#fff;color:var(--ink);border-radius:14px;padding:14px;text-align:center;font-size:15px}
@@ -751,6 +762,8 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
         <button data-m="ordenBot">Botones del mapa en su sitio de siempre</button>
         <div class="marg" id="opCamara" hidden><span>Agujero de la cámara <button type="button" class="q" data-ayuda="ayCam" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg"><button data-m="camara">Colocar…</button></span></div>
         <p class="hint ay" id="ayCam" hidden>En pantalla completa, las etiquetas del mapa y los avisos de arriba esquivan el agujero de la cámara del móvil. De fábrica se supone arriba, en el centro. Con «Colocar…» sale un redondel: arrástrelo hasta que quede justo encima del agujero y ajuste su tamaño con + y −. Si la cámara no tapa nada del mapa, pulse «No tapa nada».</p>
+        <div class="marg"><span>Fluidez del mapa <button type="button" class="q" data-ayuda="ayFlu" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg"><button data-m="fluidez">Medir…</button></span></div>
+        <p class="hint ay" id="ayFlu" hidden>Para ver cómo aguanta el mapa este aparato. Durante cerca de un minuto el mapa se mueve, se acerca y gira solo sobre la base abierta, y lo repite quitando cada vez algo más (las etiquetas quietas; además, sin los números del SIGPAC; y solo el fondo), para saber qué ayudaría en un móvil lento. No cambia nada y no envía nada: el resultado se puede copiar, y no lleva datos de la base, solo cuántas parcelas tiene. Mejor con la batería cargada y sin el ahorro de energía.</p>
         <div class="marg"><span>Margen del encuadre (pantalla y plano)</span><span class="seg" id="segMargen"><button data-m="margen" data-v="poco">Poco</button><button data-m="margen" data-v="normal">Normal</button><button data-m="margen" data-v="mucho">Mucho</button></span></div>
         <div class="marg"><span>Girar con dos dedos <button type="button" class="q" data-ayuda="ayResGiro" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segResGiro"><button data-m="resGiro" data-v="no">Al momento</button><button data-m="resGiro" data-v="poca">Poca resistencia</button><button data-m="resGiro" data-v="normal">Más resistencia</button></span></div>
         <div class="marg"><span>Probar los avisos de voz <button type="button" class="q" data-ayuda="ayVoz" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segVoz"><button data-m="simVoz" data-v="coche">En coche</button><button data-m="simVoz" data-v="pie">Andando</button></span></div>
@@ -1065,7 +1078,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '16/12/2026 (150)';
+const VERSION = '16/12/2026 (151)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -2801,6 +2814,7 @@ function medirCamara() {
 const TOQ = { capa: null };
 const ORD = { on: false }; let PERFIL_BOT = null; const REJ = { pos: null, ult: null, prio: null, ro: null, prog: 0 };
 const DIB = { on: false, h: 'mano', iman: false, c: 0, g: 0, tz: null, pl: null, cur: null, im: null, ges: null, dedos: new Set(), lineas: [], sig: [], gen: 0, H: {}, capa: null, vivo: null, rend: null, med: null };
+const MED = { on: false, quieto: false, parar: false };
 const SOLO = { on: false, etq: false };
 const GLB = { t: null, lista: [], copias: null, movidos: 0, n: 0 };
 const ENC = { c: null, z: null };
@@ -2811,7 +2825,7 @@ const GPS = { watch: null, seguir: false, girar: false, ult: null, mk: null, cir
 const VOZ = { est: null, ult: null, geo: null, lock: null, u: null, dichos: [] }, SIM = { on: false, geo: null, capa: null, s: 0, largo: 0, t: null, cada: 1000 };
 GLB.ult = 0; GLB.dur = 0; GLB.raf = 0; GLB.pasadas = 0;
 function globosEnMarcha() {
-  if (GLB.raf || !map || map._animatingZoom || !GLB.lista.length) return;
+  if (GLB.raf || !map || MED.quieto || map._animatingZoom || !GLB.lista.length) return;
   GLB.raf = requestAnimationFrame(() => {
     GLB.raf = 0; const t0 = performance.now();
     if (map._animatingZoom || t0 - GLB.ult < Math.max(50, GLB.dur * 5)) return;
@@ -5347,6 +5361,7 @@ $('#menuBase').addEventListener('click', e => {
   if (m === 'ordenBot') ordenPorDefecto();
   if (m === 'repaso') verRepaso(bt.dataset.v);
   if (m === 'camara') medirCamara();
+  if (m === 'fluidez') medirFluidez();
   if (m === 'etqPP') { S.ajustes.etqPP = S.ajustes.etqPP === false; guardar(); rotuloEtqPP(); pintarMapa(); toast(S.ajustes.etqPP ? 'Bajo cada número se ve polígono:parcela (y :recinto), también en el plano impreso.' : 'Ya no se ve polígono:parcela bajo los números.'); }
 });
 document.addEventListener('click', e => { const mb = $('#menuBase'); if (mb.open && !mb.contains(e.target)) mb.open = false; });
@@ -5879,7 +5894,7 @@ base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { get GUIA() { return GUIA; }, get GUIA_PASOS() { return GUIA_PASOS; }, crearJuntos: () => crearJuntos(), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIA_PASOS() { return GUIA_PASOS; }, crearJuntos: () => crearJuntos(), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS, VOZ, SIM, geoVoz, mirarLindes, pasoVoz, vozACero, vozAdelanto, simularVoz, ponerVoz };
 const numVersion = v => +(/[(]([0-9]+)[)]/.exec(v || '') || [])[1] || 0;
 function avisarVersion() {
@@ -5917,6 +5932,89 @@ async function actualizarVisor() {
 }
 $('#btActualizar').hidden = !PUBLICADO;
 document.addEventListener('visibilitychange', versionAlVolver);
+const K_FLU = 'bts.medida.v1', GESTOS_FLU = [['arrastrar', 'Arrastrar'], ['acercar', 'Acercar'], ['girar', 'Girar']];
+const VAR_FLU = { todo: 'Tal como está', quietas: 'Etiquetas quietas', sinnum: 'Sin números del SIGPAC', fondo: 'Solo el fondo' };
+const AYUDA_FLU = { quietas: 'que los globitos y los números no se recoloquen mientras se mueve el mapa', sinnum: 'quitar los números del SIGPAC', fondo: 'quitar todo menos el fondo' };
+const nivelFlu = f => f >= 40 ? 'bien' : f >= 20 ? 'justo' : 'mal';
+function resumenFlu(ms) {
+  const t = ms.reduce((a, x) => a + x, 0); if (!ms.length || !t) return { f: 0, p: 0, a: 0 };
+  return { f: Math.round(ms.length * 1000 / t), p: Math.round(Math.max(...ms)), a: Math.round(ms.reduce((a, x) => a + Math.max(0, x - 50), 0) * 100 / t) };
+}
+function conclusionFlu(r) {
+  const med = v => GESTOS_FLU.reduce((a, [g]) => a + r[v][g].f, 0) / GESTOS_FLU.length, b = med('todo'), peor = GESTOS_FLU.reduce((a, g) => r.todo[g[0]].f < r.todo[a[0]].f ? g : a), f = r.todo[peor[0]].f;
+  if (f >= 40) return 'Va fluido: en este aparato no hace falta rebajar nada.';
+  const t = `${f < 20 ? 'Va a tirones' : 'Va justo'}: lo peor, ${peor[1].toLowerCase()}, a ${f} imágenes por segundo.`;
+  for (const v of ['quietas', 'sinnum', 'fondo']) if (r[v] && med(v) >= b * 1.25 && med(v) >= b + 4) return `${t} Lo que más ayudaría sin quitar de más: ${AYUDA_FLU[v]} (de ${Math.round(b)} a ${Math.round(med(v))} de media).`;
+  return t + ' Quitar cosas del mapa apenas lo mejora: lo que pesa es mover el propio fondo.';
+}
+function textoFlu(m) {
+  return [`Fluidez del visor · versión ${m.v} · ${m.f}`, `${m.n} parcelas · capa: ${m.capa} · zoom 16,5`, ...Object.keys(m.r).map(v => `${VAR_FLU[v]}: ` + GESTOS_FLU.map(([g, t]) => `${t.toLowerCase()} ${m.r[v][g].f} (peor parón ${m.r[v][g].p} ms, parado ${m.r[v][g].a} %)`).join(' · ')), conclusionFlu(m.r), m.ap].join('\n');
+}
+async function aparatoFlu() {
+  let mod = ''; try { const h = await navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']); mod = [h.model, navigator.userAgentData.platform, h.platformVersion].filter(Boolean).join(' ') + ' · '; } catch (e) { }
+  return `${mod}pantalla ${innerWidth} × ${innerHeight} (× ${Math.round(devicePixelRatio * 100) / 100})${navigator.hardwareConcurrency ? ' · ' + navigator.hardwareConcurrency + ' núcleos' : ''}${navigator.deviceMemory ? ' · ' + navigator.deviceMemory + ' GB' : ''} · ${navigator.userAgent}`;
+}
+async function medirFluidez(op = {}) {
+  if (!map || MED.on || REP.on || GUIA.on || SIM.on) return null;
+  cerrarTodo(); if (ORD.on) salirOrden(); if (DIB.on) ponerDibujo(false); if (GPS.seguir) dejarDeSeguir('encuadrar');
+  const k = op.k || 1, esp = ms => new Promise(r => setTimeout(r, ms * k)), C = map.getContainer(), T = 2200 * k;
+  const antes = { c: map.getCenter(), z: map.getZoom(), g: GIRO.b, ojo: SOLO.on ? 'fondo' : SOLO.etq ? 'etq' : 'todo', open: $('#side').classList.contains('open'), enc: enEncuadre() };
+  Object.assign(MED, { on: true, quieto: false, parar: false });
+  document.body.insertAdjacentHTML('beforeend', '<div id="medFlu" role="dialog" aria-label="Medir la fluidez"><div class="tj"><b>Midiendo la fluidez…</b><p class="fase" aria-live="polite">Preparando el mapa</p><progress max="1" value="0"></progress><button type="button" data-k="no">Cancelar</button></div></div>');
+  const d = $('#medFlu'), fase = $('.fase', d), bar = $('progress', d), parar = () => { MED.parar = true; };
+  d.onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.k === 'no') parar(); };
+  const tecla = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); parar(); } }, oculta = () => { if (document.hidden) parar(); };
+  document.addEventListener('keydown', tecla, true); document.addEventListener('visibilitychange', oculta);
+  const sigue = () => { if (MED.parar) throw new Error('parado'); };
+  const gesto = (cual, ms) => new Promise(ok => {
+    const c = map.getCenter(), z = map.getZoom(), o = []; let t0 = 0, u = 0, px = 0, py = 0;
+    if (cual === 'arrastrar') map.fire('movestart'); else if (cual === 'acercar') map._moveStart(true, false);
+    const paso = t => {
+      if (!t0) t0 = u = t; else { o.push(t - u); u = t; }
+      const q = (t - t0) / ms;
+      if (q >= 1 || MED.parar) { if (cual === 'arrastrar') map.fire('moveend'); else if (cual === 'acercar') map._resetView(c, z); else ponerGiro(0); ok(o); return; }
+      const s = Math.sin(q * 4 * Math.PI);
+      if (cual === 'arrastrar') { const x = Math.round(s * 130), y = Math.round(s * 260); map._rawPanBy(L.point(x - px, y - py)); px = x; py = y; map.fire('move'); }
+      else if (cual === 'acercar') map._move(c, z + s, { pinch: true, round: false }); else ponerGiro(s * 50 || 0.02);
+      requestAnimationFrame(paso);
+    };
+    requestAnimationFrame(paso);
+  });
+  const poner = async v => { MED.quieto = v === 'quietas' || v === 'sinnum'; C.classList.toggle('sin-numsig', v === 'sinnum'); ponerOjo(v === 'fondo' ? 'fondo' : 'todo'); await esp(700); };
+  let m = null;
+  try {
+    despejar(false); ponerGiro(0); ponerOjo('todo'); await esp(350); map.invalidateSize();
+    const n = GLB.lista.length; let c = antes.c; if (n) { const cb = L.latLngBounds(GLB.lista.map(G => G.pe)).getCenter(); c = GLB.lista.reduce((a, G) => cb.distanceTo(G.pe) < cb.distanceTo(a.pe) ? G : a).pe; }
+    map.setView(c, 16.5, { animate: false });
+    const cargando = () => { let si = false; map.eachLayer(l => { if (l.isLoading && l.isLoading()) si = true; }); return si; };
+    for (let i = 0; i < 24; i++) { await esp(250); sigue(); if (i > 5 && !cargando()) break; }
+    for (const [g] of GESTOS_FLU) { await gesto(g, T * 0.6); sigue(); await esp(500); }
+    const vs = Object.keys(VAR_FLU).filter(v => v !== 'sinnum' || /^(parc|parcn|sigpac)$/.test(S.ajustes.capa)), r = {}; let h = 0;
+    for (const v of vs) { await poner(v); r[v] = {};
+      for (const [g, t] of GESTOS_FLU) { fase.textContent = `${VAR_FLU[v]}: ${t.toLowerCase()}`; bar.value = h++ / (vs.length * GESTOS_FLU.length); await esp(250); r[v][g] = resumenFlu((await gesto(g, T)).slice(1)); sigue(); } }
+    const s = $('#selCapa'); m = { v: VERSION, f: new Date().toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }), n, capa: s.options[s.selectedIndex].textContent, r, ap: await aparatoFlu() };
+  } catch (e) { if (e.message !== 'parado') { console.warn('medirFluidez', e); toast('No se ha podido medir la fluidez.', 'err'); } }
+  MED.on = MED.quieto = false; C.classList.remove('sin-numsig'); ponerOjo(antes.ojo); ponerGiro(antes.g);
+  document.body.classList.toggle('sin-panel', !!S.ajustes.sinPanel); $('#side').classList.toggle('open', antes.open); $('#tgSide').setAttribute('aria-expanded', antes.open); ponerBarraOculta(!!S.ajustes.sinBarra, true);
+  map.invalidateSize({ pan: false }); map.setView(antes.c, antes.z, { animate: false }); if (antes.enc) setTimeout(() => { if (!MED.on) encuadrar(); }, 320);
+  document.removeEventListener('keydown', tecla, true); document.removeEventListener('visibilitychange', oculta); d.remove();
+  if (!m) return null;
+  let ant = null; try { const l = JSON.parse(localStorage.getItem(K_FLU) || '[]'); ant = l[0] || null; localStorage.setItem(K_FLU, JSON.stringify([m, ...l].slice(0, 5))); } catch (e) { }
+  verFluidez(m, ant); return m;
+}
+function verFluidez(m, ant) {
+  const v = $('#medFlu'); if (v) v.remove(); const c = x => `<td class="${nivelFlu(x.f)}">${x.f}</td>`;
+  document.body.insertAdjacentHTML('beforeend', `<div id="medFlu" class="res" role="dialog" aria-modal="true" aria-label="Fluidez del mapa"><div class="tj"><b>Fluidez del mapa</b><p>${esc(conclusionFlu(m.r))}</p>
+    <table><caption>Imágenes por segundo (cuantas más, mejor)</caption><tr><th></th>${GESTOS_FLU.map(g => `<th scope="col">${g[1]}</th>`).join('')}</tr>${Object.keys(m.r).map(k => `<tr><th scope="row">${VAR_FLU[k]}</th>${GESTOS_FLU.map(([g]) => c(m.r[k][g])).join('')}</tr>`).join('')}</table>
+    <p class="ley"><span class="bien">40 o más: fluido</span> <span class="justo">de 20 a 39: justo</span> <span class="mal">menos de 20: a tirones</span></p>
+    <p class="ley">Peor parón, tal como está: ${GESTOS_FLU.map(([g, t]) => t.toLowerCase() + ' ' + (m.r.todo[g].p / 1000).toLocaleString('es-ES', { maximumFractionDigits: 2 }) + ' s').join(' · ')}.${ant && ant.r && ant.r.todo ? ` La vez anterior (versión ${esc((/\((\d+)\)/.exec(ant.v) || [])[1] || ant.v)}, ${ant.n} parcelas): ${GESTOS_FLU.map(([g]) => ant.r.todo[g].f).join(' · ')}.` : ''}</p>
+    <div class="b"><button type="button" data-k="copiar">Copiar el resultado</button><button type="button" class="ok" data-k="no">Cerrar</button></div></div></div>`);
+  const d = $('#medFlu'), cerrar = () => { document.removeEventListener('keydown', tecla, true); d.remove(); }, tecla = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrar(); } };
+  document.addEventListener('keydown', tecla, true);
+  d.onclick = async e => { const b = e.target.closest('button'); if (e.target === d || (b && b.dataset.k === 'no')) { cerrar(); return; } if (!b) return;
+    try { await navigator.clipboard.writeText(textoFlu(m)); b.textContent = 'Copiado'; } catch (_) { const t = document.createElement('textarea'); t.value = textoFlu(m); t.readOnly = true; t.setAttribute('aria-label', 'Resultado para copiar'); b.parentNode.before(t); t.focus(); t.select(); b.hidden = true; } };
+  $('.ok', d).focus({ preventScroll: true });
+}
 const DIAS_REPASO = 30, K_USO = 'bts.uso.v1';
 const REPASOS = {
   basico: [

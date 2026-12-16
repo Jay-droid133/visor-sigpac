@@ -272,9 +272,9 @@ body.guia-mapa #map .leaflet-control *{pointer-events:none!important}
 #medFlu button{min-height:44px;border:1px solid #b9c2ca;border-radius:10px;background:#fff;color:var(--ink);font-size:15px;font-weight:700;padding:6px 14px;cursor:pointer}#medFlu button.ok{background:var(--acc);border-color:var(--acc);color:#fff}
 #map.sin-numsig .leaflet-numParc-pane,#map.sin-numsig .leaflet-cortadas-pane{display:none}
 #medirCam{position:fixed;inset:0;z-index:6000;background:rgba(0,0,0,.55);touch-action:none;user-select:none;-webkit-user-select:none}
-#medirCam i{position:absolute;border-radius:50%;box-shadow:0 0 0 2px #00e5ff,0 0 0 4px #000;transform:translate(-50%,-50%);pointer-events:none}
+#medirCam i{position:absolute;border-radius:999px;box-shadow:0 0 0 2px #00e5ff,0 0 0 4px #000;transform:translate(-50%,-50%);pointer-events:none}
 #medirCam div{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,calc(100% - 32px));background:#fff;color:var(--ink);border-radius:14px;padding:14px;text-align:center;font-size:15px}
-#medirCam p{margin:0 0 12px}
+#medirCam p{margin:0 0 12px}#medirCam em{font-style:normal;font-size:14px;align-self:center;min-width:56px;text-align:right}#medirCam .lar{display:none;margin-bottom:8px}#medirCam.isla .lar{display:flex}#medirCam button[aria-pressed=true]{background:#dcecf1;border-color:var(--acc)}
 #medirCam span{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 #medirCam button{min-width:48px;min-height:44px;border:1px solid #b9c2ca;border-radius:10px;background:#fff;color:var(--ink);font-size:15px;font-weight:700;padding:6px 12px;cursor:pointer}
 #medirCam button.ok{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -761,7 +761,7 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
         <button data-m="etqPP" id="btEtqPP"></button>
         <button data-m="ordenBot">Botones del mapa en su sitio de siempre</button>
         <div class="marg" id="opCamara" hidden><span>Agujero de la cámara <button type="button" class="q" data-ayuda="ayCam" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg"><button data-m="camara">Colocar…</button></span></div>
-        <p class="hint ay" id="ayCam" hidden>En pantalla completa, las etiquetas del mapa y los avisos de arriba esquivan el agujero de la cámara del móvil. De fábrica se supone arriba, en el centro. Con «Colocar…» sale un redondel: arrástrelo hasta que quede justo encima del agujero y ajuste su tamaño con + y −. Si la cámara no tapa nada del mapa, pulse «No tapa nada».</p>
+        <p class="hint ay" id="ayCam" hidden>En pantalla completa, las etiquetas del mapa y los avisos de arriba esquivan el agujero de la cámara del móvil. De fábrica se supone arriba, en el centro. Con «Colocar…» sale una marca: elija si es redondo o una isla alargada, arrástrela hasta que quede justo encima y ajuste su tamaño con + y −. Si la cámara no tapa nada del mapa, pulse «No tapa nada».</p>
         <div class="marg"><span>Fluidez del mapa <button type="button" class="q" data-ayuda="ayFlu" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg"><button data-m="fluidez">Medir…</button></span></div>
         <p class="hint ay" id="ayFlu" hidden>Para ver cómo aguanta el mapa este aparato. Durante cerca de un minuto el mapa se mueve, se acerca y gira solo sobre la base abierta, y lo repite quitando cada vez algo más (las etiquetas quietas; además, sin los números del SIGPAC; y solo el fondo), para saber qué ayudaría en un móvil lento. No cambia nada y no envía nada: el resultado se puede copiar, y no lleva datos de la base, solo cuántas parcelas tiene. Mejor con la batería cargada y sin el ahorro de energía.</p>
         <div class="marg"><span>Margen del encuadre (pantalla y plano)</span><span class="seg" id="segMargen"><button data-m="margen" data-v="poco">Poco</button><button data-m="margen" data-v="normal">Normal</button><button data-m="margen" data-v="mucho">Mucho</button></span></div>
@@ -1078,7 +1078,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '16/12/2026 (151)';
+const VERSION = '16/12/2026 (152)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1211,7 +1211,10 @@ function pintarRotulo() {
   const r = $('#rotuloMapa'), sp = r && r.firstChild; if (!sp) return;
   const txt = r.dataset.t || '', b = CAM.b, C = map && map.getContainer(), baja = C && parseFloat(C.style.getPropertyValue('--cam-top')) > 0;
   const q = r.getBoundingClientRect(), LH = 15;
-  if (!b || !baja || (q.width && (b.l > q.right || b.r < q.left))) { r.classList.remove('cam'); sp.style.height = ''; if (sp.children.length || sp.textContent !== txt) sp.textContent = txt; return; }
+  if (!b || !baja || (q.width && (b.l > q.right || b.r < q.left))) { r.classList.remove('cam'); sp.style.height = ''; if (sp.children.length || sp.textContent !== txt) sp.textContent = txt;
+    if (q.width) { const cm = C.getBoundingClientRect(), m2 = (cm.left + cm.right) / 2; let i = q.left, d = q.right; for (const k of C.querySelectorAll('.leaflet-control')) { const o = k.getBoundingClientRect(); if (o.width < 8 || o.height < 8 || o.top > q.top + LH * 2 || o.bottom < q.top || o.right <= cm.left || o.left >= cm.right) continue; if ((o.left + o.right) / 2 < m2) i = Math.max(i, o.right + 5); else d = Math.min(d, o.left - 5); }
+      sp.style.marginLeft = Math.round(i - q.left) + 'px'; sp.style.maxWidth = Math.max(60, Math.round(d - i)) + 'px'; } return; }
+  sp.style.marginLeft = sp.style.maxWidth = '';
   r.classList.add('cam'); sp.style.height = LH * 2 + 'px'; if (!q.width) return;
   if (!ctxRot) ctxRot = document.createElement('canvas').getContext('2d'); ctxRot.font = '700 11px "Segoe UI",Arial,sans-serif';
   const cr = C.getBoundingClientRect(), y0 = cr.top + 3, medio = (b.l + b.r) / 2; let iz = q.left, de = q.right;
@@ -1223,9 +1226,16 @@ function pintarRotulo() {
   const pon = (ts, x, w) => { let y = 0; ts.forEach((t, i) => { const n = 2 - y - (ts.length - 1 - i); if (n < 1) return; for (const l of lineas(t, w, n)) col.push({ x: x - q.left, w, y: y++ * LH, t: l }); }); };
   if (wi < 45 || wd < 45) pon([datos[0], datos.slice(1).join(' · ')].filter(Boolean), wi > wd ? iz : b.r, Math.max(wi, wd));
   else { if (datos.length) pon([datos[0]], iz, wi); pon(datos.slice(1), b.r, wd); }
-  sp.innerHTML = col.map(s => `<b style="left:${s.x.toFixed(1)}px;top:${s.y}px;max-width:${s.w.toFixed(1)}px">${esc(s.t)}</b>`).join('');
+  if (b.r - b.l > (b.b - b.t) * 1.5 && (wi < 45 || wd < 45 || col.some(s => !cabe(s.t, s.w)))) {
+    const top = b.b + 1; let i2 = q.left, d2 = q.right;
+    for (const k of C.querySelectorAll('.leaflet-control')) { const o = k.getBoundingClientRect(); if (o.width < 8 || o.height < 8 || o.top > top + LH * 3 || o.bottom < top || o.right <= cr.left || o.left >= cr.right) continue;
+      if ((o.left + o.right) / 2 < medio) i2 = Math.max(i2, o.right + 5); else d2 = Math.min(d2, o.left - 5); }
+    const w = d2 - i2, L = datos.length ? lineas(datos[0], w, 2) : []; if (datos.length > 1) L.push(datos.slice(1).join(' · '));
+    if (w > Math.max(wi, wd)) { col.length = 0; L.forEach((t, i) => col.push({ x: i2 - q.left, w, y: top - y0 + i * LH, t, c: true })); }
+  }
+  sp.innerHTML = col.map(s => `<b style="left:${s.x.toFixed(1)}px;top:${s.y}px;max-width:${s.w.toFixed(1)}px${s.c ? `;width:${s.w.toFixed(1)}px;text-align:center` : ''}">${esc(s.t)}</b>`).join('');
 }
-function rotuloLuego() { if (CAM.b) setTimeout(pintarRotulo, 340); }
+function rotuloLuego() { setTimeout(pintarRotulo, 340); }
 function ponerCabOculta(si, sinGuardar) {
   document.body.classList.toggle('sin-cab', !!si);
   if (!sinGuardar) { S.ajustes.sinCab = !!si; guardar(); }
@@ -1257,7 +1267,7 @@ function prepararAsaCab() {
   const a = $('#asaCab'); L.DomEvent.disableClickPropagation(a); L.DomEvent.on(a, 'pointerdown touchstart', L.DomEvent.stopPropagation);
   a.onclick = () => ponerCabOculta(!document.body.classList.contains('sin-cab'));
   ponerCabOculta(!!S.ajustes.sinCab, true); prepararDeslizarCab();
-  if (window.ResizeObserver) new ResizeObserver(() => { if (CAM.b) pintarRotulo(); }).observe($('#rotuloMapa'));
+  if (window.ResizeObserver) new ResizeObserver(() => pintarRotulo()).observe($('#rotuloMapa'));
 }
 let SALIDA_QUERIDA = 0;
 const salidaQuerida = () => { SALIDA_QUERIDA = Date.now(); };
@@ -2748,6 +2758,8 @@ async function rotularCortadas() {
 }
 const CAM = { b: null, t: null };
 const CAM_FAB = { x: 0, y: 18, r: 13 };
+const CAM_ISLA = { y: 30, r: 19, a: 63 };
+const camMedio = q => { const a = Math.max(q.a || 0, q.r), g = anguloPant(); return g === 90 || g === 270 ? [q.r, a] : [a, q.r]; };
 function anguloPant() { const o = window.screen && screen.orientation; return (((o && typeof o.angle === 'number' ? o.angle : +window.orientation || 0) % 360) + 360) % 360; }
 function camVentana(q) {
   const W = window.innerWidth, H = window.innerHeight, a = anguloPant();
@@ -2766,7 +2778,7 @@ function camara() {
 }
 function colocarCamara() {
   const q = camara(), ant = JSON.stringify(CAM.b); CAM.b = null;
-  if (q) { const [x, y] = camVentana(q), r = q.r + 3; CAM.b = { l: x - r, t: y - r, r: x + r, b: y + r }; }
+  if (q) { const [x, y] = camVentana(q), [w, h] = camMedio(q).map(v => v + 3); CAM.b = { l: x - w, t: y - h, r: x + w, b: y + h }; }
   const op = $('#opCamara'); if (op) op.hidden = !esMovilTactil();
   const b = CAM.b, medio = b && (b.l + b.r) / 2, W = window.innerWidth;
   document.documentElement.style.setProperty('--cam-cab', (b && b.t < 40 && medio > W / 4 && medio < W * 3 / 4 ? Math.ceil(b.b + 2) : 0) + 'px');
@@ -2797,9 +2809,10 @@ function numCamLuego() { if (!CAM.b) return; clearTimeout(CAM.tn); CAM.tn = setT
 function medirCamara() {
   const v = $('#medirCam'); if (v) v.remove();
   const q = Object.assign({}, S.ajustes.cam && S.ajustes.cam.r > 0 ? S.ajustes.cam : CAM_FAB);
-  document.body.insertAdjacentHTML('beforeend', '<div id="medirCam" role="dialog" aria-label="Colocar el agujero de la cámara"><i></i><div><p>Arrastre el dedo por la pantalla hasta que el redondel rodee el agujero de la cámara.</p><span><button type="button" data-k="menos" aria-label="Más pequeño">−</button><button type="button" data-k="mas" aria-label="Más grande">+</button></span><p></p><span><button type="button" data-k="no">No tapa nada</button><button type="button" class="ok" data-k="ok">Hecho</button></span></div></div>');
+  document.body.insertAdjacentHTML('beforeend', '<div id="medirCam" role="dialog" aria-label="Colocar el agujero de la cámara"><i></i><div><p>Arrastre el dedo por la pantalla hasta que la marca rodee el agujero de la cámara.</p><span role="group" aria-label="Forma"><button type="button" data-k="redondo">Redondo</button><button type="button" data-k="isla">Isla alargada</button></span><p></p><span class="lar"><em>Largo</em><button type="button" data-k="corto" aria-label="Más corta">−</button><button type="button" data-k="largo" aria-label="Más larga">+</button></span><span><em>Tamaño</em><button type="button" data-k="menos" aria-label="Más pequeño">−</button><button type="button" data-k="mas" aria-label="Más grande">+</button></span><p></p><span><button type="button" data-k="no">No tapa nada</button><button type="button" class="ok" data-k="ok">Hecho</button></span></div></div>');
   const m = $('#medirCam'), i = $('i', m); let g = null;
-  const pon = () => { const [x, y] = camVentana(q); i.style.cssText = `left:${x}px;top:${y}px;width:${q.r * 2}px;height:${q.r * 2}px`; };
+  const pon = () => { const [x, y] = camVentana(q), [w, h] = camMedio(q); i.style.cssText = `left:${x}px;top:${y}px;width:${w * 2}px;height:${h * 2}px`;
+    m.classList.toggle('isla', !!q.a); $$('[data-k=redondo],[data-k=isla]', m).forEach(b => b.setAttribute('aria-pressed', (b.dataset.k === 'isla') === !!q.a)); $$('em', m)[1].textContent = q.a ? 'Grosor' : 'Tamaño'; };
   const alCambiar = () => setTimeout(pon, 150); window.addEventListener('resize', alCambiar); pon();
   const cerrar = (aj, t) => { window.removeEventListener('resize', alCambiar); m.remove(); S.ajustes.cam = aj; guardar(); colocarCamara(); toast(t, 'ok'); };
   m.addEventListener('pointerdown', e => { if (e.target.closest('div div')) return; const [x, y] = camVentana(q); g = { id: e.pointerId, dx: x - e.clientX, dy: y - e.clientY }; });
@@ -2807,8 +2820,10 @@ function medirCamara() {
     const x = Math.max(0, Math.min(window.innerWidth, e.clientX + g.dx)), y = Math.max(0, Math.min(window.innerHeight, e.clientY + g.dy)); [q.x, q.y] = camDePie(x, y).map(n => Math.round(n * 2) / 2); pon(); });
   for (const ev of ['pointerup', 'pointercancel']) m.addEventListener(ev, e => { if (g && g.id === e.pointerId) g = null; });
   m.onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k;
-    if (k === 'mas' || k === 'menos') { q.r = Math.max(5, Math.min(40, q.r + (k === 'mas' ? 1 : -1))); pon(); }
-    if (k === 'ok') cerrar({ x: q.x, y: q.y, r: q.r }, 'Agujero de la cámara colocado: las etiquetas y los avisos del mapa lo esquivan en pantalla completa.');
+    if (k === 'mas' || k === 'menos') { q.r = Math.max(5, Math.min(40, q.r + (k === 'mas' ? 1 : -1))); if (q.a) q.a = Math.max(q.a, q.r); pon(); }
+    if (k === 'largo' || k === 'corto') { q.a = Math.max(q.r, Math.min(120, (q.a || q.r) + (k === 'largo' ? 2 : -2))); pon(); }
+    if (k === 'isla' && !q.a) { Object.assign(q, CAM_ISLA); pon(); } if (k === 'redondo' && q.a) { delete q.a; q.r = CAM_FAB.r; q.y = CAM_FAB.y; pon(); }
+    if (k === 'ok') cerrar(q.a ? { x: q.x, y: q.y, r: q.r, a: q.a } : { x: q.x, y: q.y, r: q.r }, 'Agujero de la cámara colocado: las etiquetas y los avisos del mapa lo esquivan en pantalla completa.');
     if (k === 'no') cerrar({ no: true }, 'El mapa no tiene en cuenta el agujero de la cámara.'); };
 }
 const TOQ = { capa: null };
@@ -5894,7 +5909,7 @@ base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIA_PASOS() { return GUIA_PASOS; }, crearJuntos: () => crearJuntos(), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIA_PASOS() { return GUIA_PASOS; }, crearJuntos: () => crearJuntos(), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS, VOZ, SIM, geoVoz, mirarLindes, pasoVoz, vozACero, vozAdelanto, simularVoz, ponerVoz };
 const numVersion = v => +(/[(]([0-9]+)[)]/.exec(v || '') || [])[1] || 0;
 function avisarVersion() {

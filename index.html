@@ -565,6 +565,9 @@ body.candado #lista .fila input{background:transparent;border-color:transparent;
 
 #pv{display:none;position:fixed;inset:0;z-index:6000;background:#5b636b;overflow:auto}
 #pv.on{display:block}
+.rmin .fueraE{display:block;margin-top:1mm}
+#p-imp.con-est .sinest,#p-imp.con-enc #fldZonas{display:none}
+.pant{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:6px 10px 8px}.pant .tp{display:flex;align-items:center;gap:6px;font-size:14px}.pant .chk{margin:4px 0 0}
 #pvTam{color:var(--ink)}
 .pvbar{position:sticky;top:0;z-index:10;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--ink);color:#fff;padding:8px 12px}
 .pvbar .st{flex:1;font-size:14px;min-width:200px}
@@ -647,6 +650,10 @@ table.rel tr.tt2 td{font-weight:700}
 .pg.tam-p .lbl i{top:11px;font-size:9px;line-height:11px;padding:0 2px}
 .pg.tam-mp .lbl span{font-size:9.5px;line-height:12.5px;min-width:17px;height:17px;padding:0 2px;border-width:1.8px}
 .pg.tam-mp .lbl i{top:9px;font-size:8px;line-height:10px;padding:0 2px}
+.pg.tam-pan .lbl span{font-size:14px;line-height:21px;min-width:26px;height:26px;padding:0 5px;border-width:2.5px}.pg.tam-pan .lbl i{top:14px;font-size:12px;line-height:16px;padding:0 4px}
+.pg.tam-panm .lbl span{font-size:12px;line-height:18px;min-width:22px;height:22px;padding:0 4px;border-width:2px}.pg.tam-panm .lbl i{top:12px;font-size:11px;line-height:14px;padding:0 3px}
+.pg.tam-pans .lbl span{font-size:11px;line-height:15px;min-width:19px;height:19px;padding:0 3px;border-width:2px}.pg.tam-pans .lbl i{top:10px;font-size:10px;line-height:13px;padding:0 2px}
+.pmapa.sin-etq .lbl,.pmapa.sin-etq .lblr,.pmapa.sin-etq .etq-dib,.pmapa.sin-etq .bub.nota{visibility:hidden}
 .pvbar select{min-height:38px;border-radius:6px;border:0;padding:0 6px;font:inherit;font-size:14px}
 .pvbar label{display:flex;align-items:center;gap:6px;font-size:13px}
 table.rel{width:100%;border-collapse:collapse;font-size:9.5pt}
@@ -949,6 +956,10 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
     <section class="pane" id="p-imp">
       <h2>Plano para imprimir</h2>
       <label class="fld"><span>Título del plano (vacío: el nombre de la base)</span><input type="text" id="inTitulo"></label>
+      <div class="pant" role="group" aria-labelledby="hPant"><div class="tp"><b id="hPant">Imprimir como se ve en la pantalla</b><button type="button" class="q" data-ayuda="ayPant" aria-label="Ayuda" aria-expanded="false">?</button></div>
+        <label class="chk"><input type="checkbox" id="chkEncP"> Encuadre</label>
+        <label class="chk"><input type="checkbox" id="chkEstP"> Capas y estilo</label>
+        <p class="hint ay" id="ayPant" hidden><b>Encuadre:</b> el plano abarca todo lo que se ve en el mapa en ese momento, en una sola hoja y con el norte arriba aunque el mapa esté girado; si la hoja es más ancha o más alta que la pantalla, sale algo más por los lados. La relación de parcelas se aparta para no tapar nada, y dice qué parcelas quedan fuera. En el móvil vale lo que se veía antes de abrir este panel. <b>Capas y estilo:</b> en color, con los números del tamaño de la pantalla, las lindes con el mismo grosor y solo lo que esté a la vista: si el ojo esconde las etiquetas, salen escondidas; si a ese zoom no se ven los números del SIGPAC, tampoco salen. También salen los números de recinto y lo resaltado. Con cada casilla puesta, los ajustes de abajo que ya no cuentan se esconden; al quitarla, vuelven como estaban.</p></div>
       <div class="row" style="margin-top:8px">
         <label class="fld"><span>Fondo</span><select id="selFondo"><option value="pnoa">Ortofoto PNOA</option><option value="sigpac">Como el SIGPAC: mapa de lejos, ortofoto de cerca</option><option value="mtn">Mapa topográfico IGN</option><option value="ign">Cartografía IGN</option></select></label>
       </div>
@@ -960,12 +971,12 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
         <select id="selRel"><option value="plano">En el plano: una sola hoja</option><option value="aparte">En hoja aparte, con superficies y usos</option></select></label>
       <label class="fld" style="margin-top:8px" id="fldZonas" hidden><span>Zonas separadas de la base</span>
         <select id="selZonas"><option value="una">Una hoja por zona, con un croquis</option><option value="mas">Primero una con todas, y otra por zona</option><option value="junta">Todas en la misma hoja</option></select></label>
-      <label class="fld" style="margin-top:8px"><span>Impresora</span>
+      <label class="fld sinest" style="margin-top:8px"><span>Impresora</span>
         <select id="selBN"><option value="no">En color</option><option value="si">En blanco y negro (parcelas rayadas)</option></select></label>
-      <label class="fld" style="margin-top:8px"><span>Tamaño de los números (globitos, polígono:parcela y parcelario SIGPAC)</span>
+      <label class="fld sinest" style="margin-top:8px"><span>Tamaño de los números (globitos, polígono:parcela y parcelario SIGPAC)</span>
         <select id="selTam"><option value="g">Grande (como antes)</option><option value="n">Normal</option><option value="p">Pequeño</option><option value="mp">Muy pequeño</option></select></label>
-      <label class="chk"><input type="checkbox" id="chkPtsImp" checked> Incluir puerta, instalaciones de manejo y textos</label>
-      <label class="chk"><input type="checkbox" id="chkDibImp" checked> Incluir el dibujo hecho sobre el mapa</label>
+      <label class="chk sinest"><input type="checkbox" id="chkPtsImp" checked> Incluir puerta, instalaciones de manejo y textos</label>
+      <label class="chk sinest"><input type="checkbox" id="chkDibImp" checked> Incluir el dibujo hecho sobre el mapa</label>
       <div class="btns" style="align-items:center"><button class="btn pri" id="btPrint">Imprimir…</button><button type="button" class="q" data-ayuda="ayImp" aria-label="Ayuda" aria-expanded="false">?</button></div>
       <p class="hint ay" id="ayImp" hidden>Con la relación «En el plano», todo cabe en una hoja: la lista de parcelas (nº, municipio INE:polígono:parcela) va en un lado del plano, sin tapar ninguna. «En hoja aparte»: la relación con superficies y usos va en la hoja 2 y siguientes. Si la base tiene zonas separadas (más de 500 m entre parcelas), sale una hoja por zona, cada una con su escala, su superficie y un croquis con la distancia a las demás; la relación y el total siguen siendo de toda la base. Se puede añadir delante una hoja con todas las zonas a la vez y la distancia entre ellas, o ponerlas todas en una sola. Para obtener un PDF, elija «Guardar como PDF» en el diálogo de impresión.</p>
       <h2>Exportar</h2>
@@ -988,7 +999,7 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
 
 <div id="pv" aria-modal="true" role="dialog" aria-label="Vista previa de impresión">
   <div class="pvbar"><span class="st" id="pvSt">Preparando…</span>
-    <label title="Globitos, polígono:parcela y números del parcelario SIGPAC">Números <select id="pvTam"><option value="g">Grande (como antes)</option><option value="n">Normal</option><option value="p">Pequeño</option><option value="mp">Muy pequeño</option></select></label>
+    <label id="pvTamL" title="Globitos, polígono:parcela y números del parcelario SIGPAC">Números <select id="pvTam"><option value="g">Grande (como antes)</option><option value="n">Normal</option><option value="p">Pequeño</option><option value="mp">Muy pequeño</option></select></label>
     <button class="btn" id="pvPrint" disabled>Imprimir</button><button class="btn" id="pvClose">Cerrar</button></div>
   <div class="pvhold" id="pvHold"><div class="pvsc" id="pvSc"></div></div>
 </div>
@@ -1156,7 +1167,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '17/12/2026 (183)';
+const VERSION = '17/12/2026 (184)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -2845,7 +2856,7 @@ const capaParc = (op) => {
       return t;
     },
     _objetos() { return this._map === map && !this.options.sinNum; },
-    _fino(z) { if (this.options.fino && this._map) { const q = this._map.getZoom(); return finLin(q) / 2 ** (q - z); } return this._objetos() ? finLin(zoomYa()) / 2 ** (zoomYa() - z) : 1; },
+    _fino(z) { if (this.options.fino && this._map) { const q = this._map.getZoom(), f = this.options.fino; return (f === true ? finLin(q) : f) / 2 ** (q - z); } return this._objetos() ? finLin(zoomYa()) / 2 ** (zoomYa() - z) : 1; },
     _pintar(t, c) {
       const s = this.getTileSize(), dpr = t.width / s.x, obj = this._objetos();
       const zd = Math.min(15, c.z), k = 2 ** (c.z - zd), X = Math.floor(c.x / k), Y = Math.floor(c.y / k);
@@ -2886,6 +2897,10 @@ function recintosConNumero() {
   return s;
 }
 function firmaNumRec() { const f = [...recintosConNumero()].sort().join(' '); if (f === NREC.firma) return; NREC.firma = f; if (numRec && map && map.hasLayer(numRec)) numRec.redraw(); }
+function puntosRec(d) {
+  if (!d._rpts) { d._rpts = []; for (const pc of d.parcs) for (const [rk, rings] of pc.recs) { if (!/^\d+$/.test(rk)) continue; const pt = interiorAnillo(rings[0]); if (pt) d._rpts.push({ k: pc.k, rk, x: pt[0], y: pt[1] }); } }
+  return d._rpts;
+}
 const capaNumRec = () => {
   if (!CapaNumRec) CapaNumRec = L.GridLayer.extend({
     options: { minZoom: 15.5, maxZoom: 20, pane: 'overlayPane' },
@@ -2899,8 +2914,7 @@ const capaNumRec = () => {
       if (!NUMP.capa) { const pane = map.getPane('numParc') || map.createPane('numParc'); pane.style.zIndex = 390; pane.style.pointerEvents = 'none'; escalaNumP(map.getZoom()); NUMP.capa = L.layerGroup().addTo(map); }
       const T = 256, k = 2 ** (c.z - 15), X = Math.floor(c.x / k), Y = Math.floor(c.y / k), x0 = c.x * T, y0 = c.y * T, fs = c.z >= 17 ? 12 : 11, kk = 2 ** (15 - c.z), lista = [];
       const ya = recintosConNumero();
-      if (!d._rpts) { d._rpts = []; for (const pc of d.parcs) for (const [rk, rings] of pc.recs) { if (!/^\d+$/.test(rk)) continue; const pt = interiorAnillo(rings[0]); if (pt) d._rpts.push({ k: pc.k, rk, x: pt[0], y: pt[1] }); } }
-      for (const e of d._rpts) {
+      for (const e of puntosRec(d)) {
         if (ya.has(e.k) || ya.has(e.k + '/' + e.rk)) continue;
         const gx = (X * T + e.x * T / d.E) * k, gy = (Y * T + e.y * T / d.E) * k;
         if (gx < x0 || gx >= x0 + T || gy < y0 || gy >= y0 + T) continue;
@@ -3819,13 +3833,13 @@ function pintarDibujo() {
   if (DIB.on && DIB.iman && !DIB.ed) { clearTimeout(DIB.tIman); DIB.tIman = setTimeout(cargarIman, 120); }
   if (s) pintarVivo(); else if (DIB.sel) { DIB.sel = null; pintarVivo(); estadoDib(); } else if (DIB.ult) pintarVivo();
 }
-function apartarEtqDib(mapa) {
-  const C = mapa.getContainer(), es = [...C.querySelectorAll('.etq-dib:not(.med) span')]; if (!es.length) return;
+function apartarEtqDib(mapa, sel = '.etq-dib:not(.med) span', quita = false) {
+  const C = mapa.getContainer(), es = [...C.querySelectorAll(sel)]; if (!es.length) return;
   for (const e of es) e.style.margin = '';
-  const oc = [...C.querySelectorAll('.lbl > *, .bub')].map(x => x.getBoundingClientRect()).filter(q => q.width && q.height); if (mapa === map && CAM.b) oc.push({ left: CAM.b.l, right: CAM.b.r, top: CAM.b.t, bottom: CAM.b.b });
+  const oc = [...C.querySelectorAll('.lbl > *, .bub' + (quita ? ', .etq-dib span' : '') + (sel === '.etq-rnum svg' ? ', .lblr span' : ''))].map(x => x.getBoundingClientRect()).filter(q => q.width && q.height); if (mapa === map && CAM.b) oc.push({ left: CAM.b.l, right: CAM.b.r, top: CAM.b.t, bottom: CAM.b.b });
   for (const e of es) {
     const q = e.getBoundingClientRect(); if (!q.width) continue; const f = q.width / e.offsetWidth || 1, libre = (x, y) => !oc.some(o => q.left + x < o.right + 1 && q.right + x > o.left - 1 && q.top + y < o.bottom + 1 && q.bottom + y > o.top - 1);
-    let m = [0, 0]; if (!libre(0, 0)) { busca: for (let n = 1; n <= 12; n++) for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) { const x = a * n * q.height * 0.5, y = b * n * q.height * 0.5; if (libre(x, y)) { m = [x, y]; break busca; } } }
+    let m = [0, 0]; if (!libre(0, 0)) { let sitio = false; busca: for (let n = 1; n <= (quita ? 4 : 12); n++) for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) { const x = a * n * q.height * 0.5, y = b * n * q.height * 0.5; if (libre(x, y)) { m = [x, y]; sitio = true; break busca; } } if (quita && !sitio) { e.style.display = 'none'; continue; } }
     if (m[0] || m[1]) e.style.margin = `${m[1] / f}px 0 0 ${m[0] / f}px`;
     oc.push({ left: q.left + m[0], right: q.right + m[0], top: q.top + m[1], bottom: q.bottom + m[1] });
   }
@@ -5487,15 +5501,19 @@ async function resaltar(q, lat, lon, rec, si) {
   const recs = await recintosToque(q, lat, lon, rec);
   if (!recs.length) { toast('No se ha podido encontrar el contorno en las parcelas SIGPAC.', 'warn'); return false; }
   if (RES.m.has(k)) return true;
-  const col = colorEnBase(q, rec), g = L.featureGroup();
-  g.addLayer(L.geoJSON({ type: 'FeatureCollection', features: recs.map(r => ({ type: 'Feature', geometry: r.g, properties: {} })) },
-    { style: { stroke: false, fillColor: col ? aclarar(col, 0.55) : '#ffffff', fillOpacity: col ? 0.6 : 0.45 }, interactive: false, renderer: RES.rend, pane: 'resalte' }));
-  const segs = contorno(recs);
-  g.addLayer(L.polyline(segs, { color: '#1b1b00', weight: 8, opacity: 0.35, interactive: false, lineCap: 'round', renderer: RES.rend, pane: 'resalte' }));
-  g.addLayer(L.polyline(segs, { color: '#e8ff00', weight: 4.5, opacity: 1, interactive: false, lineCap: 'round', renderer: RES.rend, pane: 'resalte' }));
+  const g = capaResalte(q, rec, recs, { renderer: RES.rend, pane: 'resalte' }); g.recs = recs;
   g.bb = L.latLngBounds([]); for (const r of recs) g.bb.extend(L.geoJSON(r.g).getBounds());
   g.q = q; g.rec = rec; RES.m.set(k, g); RES.capa.addLayer(g); pintarBotonesRes();
   return true;
+}
+function capaResalte(q, rec, recs, op) {
+  const col = colorEnBase(q, rec), g = L.featureGroup();
+  g.addLayer(L.geoJSON({ type: 'FeatureCollection', features: recs.map(r => ({ type: 'Feature', geometry: r.g, properties: {} })) },
+    Object.assign({ style: { stroke: false, fillColor: col ? aclarar(col, 0.55) : '#ffffff', fillOpacity: col ? 0.6 : 0.45 }, interactive: false }, op)));
+  const segs = contorno(recs);
+  g.addLayer(L.polyline(segs, Object.assign({ color: '#1b1b00', weight: 8, opacity: 0.35, interactive: false, lineCap: 'round' }, op)));
+  g.addLayer(L.polyline(segs, Object.assign({ color: '#e8ff00', weight: 4.5, opacity: 1, interactive: false, lineCap: 'round' }, op)));
+  return g;
 }
 async function anadirResaltadas() {
   if (conCandado()) return; const gs = [...RES.m.values()]; if (!gs.length) { toast('No hay nada resaltado.', 'warn'); return; }
@@ -6440,7 +6458,7 @@ function prepararDeslizarBarra() {
   if (S.ajustes.sinBarra) ponerBarraOculta(true, true); else setTimeout(() => ponerBarraOculta(false, true), 0);
 }
 function abrirPanel(abrir) {
-  const s = $('#side'), estaba = s.classList.contains('open'); s.classList.toggle('open', abrir); $('#tgSide').setAttribute('aria-expanded', abrir);
+  const s = $('#side'), estaba = s.classList.contains('open'); if (abrir && !estaba) notarVista(); s.classList.toggle('open', abrir); $('#tgSide').setAttribute('aria-expanded', abrir);
   if (!abrir && estaba && esMovil() && !apaisadoMovil()) ponerBarraOculta(true);
   if (map) setTimeout(() => map.invalidateSize(), 260);
 }
@@ -6551,15 +6569,61 @@ $('#pvTam').onchange = e => { S.ajustes.tamImp = e.target.value; $('#selTam').va
 $('#chkPtsImp').checked = S.ajustes.ptsImp !== false; $('#chkPtsImp').onchange = e => { S.ajustes.ptsImp = e.target.checked; guardar(); };
 $('#chkDibImp').checked = S.ajustes.dibImp !== false; $('#chkDibImp').onchange = e => { S.ajustes.dibImp = e.target.checked; guardar(); };
 
+const encP = () => !!S.ajustes.impEnc && !GUIA.on && !!map, estP = () => !!S.ajustes.impEst && !GUIA.on && !!map;
+function ajImp() {
+  if (!estP()) return { bn: !!S.ajustes.bn, tam: tamImp(), letra: TAM_IMP[tamImp()], pts: $('#chkPtsImp').checked, dib: S.ajustes.dibImp !== false, base: true, etq: true, lin: true, num: true, rec: false, pan: false };
+  const z = map.getZoom(), K = map.getContainer().classList, v = !SOLO.on, parc = esParc(S.ajustes.capa);
+  return { bn: false, tam: z >= 16 ? 'pan' : z >= 14 ? 'panm' : 'pans', letra: 1, pts: v, dib: v, base: v, etq: v && !SOLO.etq, pan: true,
+    lin: v && (parc ? z >= 12.5 && !K.contains('sin-lin') : z >= 13), num: v && !SOLO.etq && (parc ? z >= 15 && !K.contains('sin-nz') : S.ajustes.capa === 'sigpac' && z >= 15.5), rec: v && !!grpRec && map.hasLayer(grpRec) };
+}
+const faltaImp = a => !a.pan ? '' : !a.base ? 'solo el fondo, como deja el ojo' : [a.etq ? '' : 'sin etiquetas, como deja el ojo', S.ajustes.capa !== 'no' && !a.lin ? 'sin el parcelario: a este zoom no se ve' : esParc(S.ajustes.capa) && a.etq && !a.num ? 'sin los números del SIGPAC: a este zoom no se ven' : ''].filter(Boolean).join('; ');
+let VISTA = null;
+function notarVista() { if (map) VISTA = { t: Date.now(), bb: vistaVisible() }; }
+const vistaImp = () => esMovil() && VISTA && $('#side').classList.contains('open') && TOQUE_MAPA <= VISTA.t ? VISTA.bb : vistaVisible();
+function verComoPantalla() { $('#chkEncP').checked = !!S.ajustes.impEnc; $('#chkEstP').checked = !!S.ajustes.impEst; $('#p-imp').classList.toggle('con-enc', !!S.ajustes.impEnc); $('#p-imp').classList.toggle('con-est', !!S.ajustes.impEst); }
+$('#chkEncP').onchange = e => { S.ajustes.impEnc = e.target.checked; guardar(); verComoPantalla(); };
+$('#chkEstP').onchange = e => { S.ajustes.impEst = e.target.checked; guardar(); verComoPantalla(); };
+verComoPantalla();
+function globosEnMarco(pm, gl) {
+  const C = pm.getContainer(), W = C.clientWidth, H = C.clientHeight, M = 4, cr = C.getBoundingClientRect(), es = cr.width / W || 1;
+  const caja = el => { const r = el.getBoundingClientRect(); return { l: (r.left - cr.left) / es, t: (r.top - cr.top) / es, r: (r.right - cr.left) / es, b: (r.bottom - cr.top) / es }; };
+  const ocup = [...C.parentNode.querySelectorAll('.rmin, .north, .leaflet-control-scale, .leaflet-control-attribution, .pmk .bub')].map(caja), puestos = [], pisa = (a, b) => a.l < b.r + 2 && a.r > b.l - 2 && a.t < b.b + 2 && a.b > b.t - 2, cortadas = [];
+  for (const { it, d, mk } of gl) {
+    const R = []; for (const r of d.rec) for (const pol of r.g.type === 'Polygon' ? [r.g.coordinates] : r.g.type === 'MultiPolygon' ? r.g.coordinates : []) for (const a of pol) R.push(a.flatMap(q => { const x = pm.latLngToContainerPoint([q[1], q[0]]); return [x.x, x.y]; }));
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const r of R) for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); y0 = Math.min(y0, r[i + 1]); y1 = Math.max(y1, r[i + 1]); }
+    if (x1 < 0 || y1 < 0 || x0 > W || y0 > H) continue;
+    const p = pm.latLngToContainerPoint(mk.getLatLng()); let b = null; for (const h of mk.getElement().children) { const q = caja(h); b = b ? { l: Math.min(b.l, q.l), t: Math.min(b.t, q.t), r: Math.max(b.r, q.r), b: Math.max(b.b, q.b) } : q; } if (!b) continue;
+    if (x0 >= M && y0 >= M && x1 <= W - M && y1 <= H - M && !ocup.some(o => pisa(b, o))) { puestos.push(b); continue; }
+    cortadas.push({ it, mk, R, off: { l: b.l - p.x, t: b.t - p.y, r: b.r - p.x, b: b.b - p.y } });
+  }
+  for (const { it, mk, R, off } of cortadas) {
+    const pp = partesParcela(R, M, W, H, true), en = c => ({ l: c.x + off.l, t: c.y + off.t, r: c.x + off.r, b: c.y + off.b });
+    const vale = c => { const q = en(c); return q.l >= M && q.t >= M && q.r <= W - M && q.b <= H - M && !ocup.some(o => pisa(q, o)) && !puestos.some(o => pisa(q, o)) ? q : null; };
+    pp.trozos.forEach((tz, i) => { if (!tz.cand.length) return; let m = sitioMedio(tz, 0, 80, vale); if (!m) for (const c of tz.cand) { const q = vale(c); if (q) { m = { x: c.x, y: c.y, q }; break; } }
+      if (!m && !i) { const c = tz.cand[0], x = Math.min(W - M - off.r, Math.max(M - off.l, c.x)), y = Math.min(H - M - off.b, Math.max(M - off.t, c.y)); m = { x, y, q: en({ x, y }) }; } if (!m) return;
+      puestos.push(m.q); const ll = pm.containerPointToLatLng([m.x, m.y]); if (!i) mk.setLatLng(ll); else L.marker(ll, { icon: iconoNum(it), interactive: false, keyboard: false }).addTo(pm); });
+  }
+}
+async function numerosRecPlano(pm, pares, hs, a) {
+  const pon = (ll, txt) => L.marker(ll, { icon: L.divIcon({ className: 'lblr', html: `<span>${txt}</span>`, iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(pm), v = pm.getBounds();
+  if (a.rec) { for (const h of hs) { const pe = puntoEtiqueta([h.r]); if (pe && v.contains(pe)) pon(pe, 'r' + h.r.r); } for (const { it, d } of pares) if (!it.rec) for (const r of d.rec) { const pe = puntoEtiqueta([r]); if (pe && v.contains(pe)) pon(pe, 'r' + r.r); } }
+  if (S.ajustes.capa === 'sigpac' && a.num) {
+    const k = 2 ** (15 - pm.getZoom()), B = pm.getPixelBounds(), T = 256, pide = [], vistos = new Set(), ya = recintosConNumero();
+    for (let x = Math.floor(B.min.x * k / T); x <= Math.floor(B.max.x * k / T); x++) for (let y = Math.floor(B.min.y * k / T); y <= Math.floor(B.max.y * k / T); y++) if (pide.length < 60) pide.push(teselaMVT(15, x, y).then(d => ({ d, x, y }), () => null));
+    for (const t of await Promise.all(pide)) if (t && t.d && t.d.parcs) for (const e of puntosRec(t.d)) { const id = e.k + '/' + e.rk; if (vistos.has(id) || ya.has(e.k) || ya.has(id)) continue; vistos.add(id);
+      const ll = pm.unproject([(t.x + e.x / t.d.E) * T, (t.y + e.y / t.d.E) * T], 15); if (!v.contains(ll)) continue; const n = svgNumero(e.rk, 11); L.marker(ll, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'etq-num etq-rnum', html: n.html, iconSize: [n.w, n.h], iconAnchor: [n.w / 2, n.h / 2] }) }).addTo(pm); }
+  }
+  apartarEtqDib(pm, '.lblr span', true); apartarEtqDib(pm, '.etq-rnum svg', true);
+}
 let pmap = null, pvEstado = { listo: false }; const PMS = [];
 function quitarPlanos() { for (const m of PMS.splice(0)) m.remove(); pmap = null; }
 function orientPlano(b, puntos) {
   const o = S.ajustes.orient; if (o === 'h' || o === 'v') return o;
-  const bb = L.latLngBounds([]);
+  const bb = L.latLngBounds([]), vP = encP() ? vistaImp() : null;
   for (const it of b.items) { const d = datos(it); if (d && d.st === 'ok') for (const r of d.rec) bb.extend(L.geoJSON(r.g).getBounds()); }
   for (const [p] of puntos || []) bb.extend([p.lat, p.lon]); for (const t of trazosDe(b)) if (t.e === 'n') for (const q of t.p) bb.extend(q);
-  if (!bb.isValid()) return 'h';
-  const z = margenBB(bb), a = L.CRS.EPSG3857.project(z.getSouthWest()), c = L.CRS.EPSG3857.project(z.getNorthEast());
+  if (!bb.isValid() && !vP) return 'h';
+  const z = vP || margenBB(bb), a = L.CRS.EPSG3857.project(z.getSouthWest()), c = L.CRS.EPSG3857.project(z.getNorthEast());
   const w = Math.max(Math.abs(c.x - a.x), 1), h = Math.max(Math.abs(c.y - a.y), 1);
   return Math.min(198 / w, 277 / h) > Math.min(285 / w, 190 / h) * 1.02 ? 'v' : 'h';
 }
@@ -6590,15 +6654,15 @@ function htmlPlano(b, t, puntos, aparte, B, z) {
   const varias = new Set(b.items.map(it => +it.p)).size > 1;
   const lista = z && z.sit ? `<b class="rt">Zonas separadas</b><div class="rz">${z.Z.z.map((_, i) => { const x = textoZonaImp(z.Z, i, b); return `<div><b>Zona ${i + 1}</b> (hoja ${i + 2}): ${x.sup} · ${x.n}</div>`; }).join('')}</div><small>La línea a trazos, la distancia mínima entre lindes.</small>` : aparte || !b.items.length ? '' : `<b class="rt">Parcelas <small>(municipio INE:polígono:parcela${b.items.some(it => it.rec) ? ':recinto' : ''})</small></b><div class="rl">${b.items.map(it => { const d = datos(it), sd = !d || d.st !== 'ok';
     return `<span${it.est === 'quitada' ? ' class="qui"' : ''}><b>${it.ord}</b>${varias ? String(it.p).padStart(2, '0') : ''}${codIne(it)}:${it.pol}:${it.par}${it.rec ? ':' + it.rec : ''}${it.est === 'nueva' ? ' (nueva)' : ''}${sd ? ' (sin datos)' : ''}</span>`; }).join('')}</div>`;
-  const ley = (t.campo && b.items.some(it => !it.rec && !it.est) ? '<span><i></i>Parcela SIGPAC declarada (nº de orden)</span>' : '') + (b.items.some(it => it.rec && !it.est) ? '<span><i class="mor"></i>Recinto suelto (nº de orden)</span>' : '') + (b.items.some(it => it.est === 'nueva') ? '<span><i class="azu"></i>Parcela nueva</span>' : '') + (b.items.some(it => it.est === 'quitada') ? '<span><i class="ama"></i>Parcela quitada</span>' : '') + (t.dan ? '<span><i class="azu dib"></i>Dibujo añadido a la base *</span>' : '') + (t.dqu ? '<span><i class="ama"></i>Dibujo quitado de la base *</span>' : '') + leyPts + (t.dib || (S.ajustes.dibImp !== false && medidasDib(b).length) ? '<span>* Superficie de lo dibujado: calculada, no oficial</span>' : '');
+  const ley = (t.campo && b.items.some(it => !it.rec && !it.est) ? '<span><i></i>Parcela SIGPAC declarada (nº de orden)</span>' : '') + (b.items.some(it => it.rec && !it.est) ? '<span><i class="mor"></i>Recinto suelto (nº de orden)</span>' : '') + (b.items.some(it => it.est === 'nueva') ? '<span><i class="azu"></i>Parcela nueva</span>' : '') + (b.items.some(it => it.est === 'quitada') ? '<span><i class="ama"></i>Parcela quitada</span>' : '') + (t.dan ? '<span><i class="azu dib"></i>Dibujo añadido a la base *</span>' : '') + (t.dqu ? '<span><i class="ama"></i>Dibujo quitado de la base *</span>' : '') + leyPts + (t.dib || (ajImp().dib && medidasDib(b).length) ? '<span>* Superficie de lo dibujado: calculada, no oficial</span>' : '');
   const desg = [t.campo ? `declarada ${ha(t.dec)} − quitadas ${ha(t.qui)} + nuevas ${ha(t.nue)}` : `parcelas ${ha(t.par)}`, t.dan ? `+ dibujo añadido ${ha(t.dan)}*` : '', t.dqu ? `− dibujo quitado ${ha(t.dqu)}*` : ''].filter(Boolean).join(' ') + ' ha';
   const tot = b.items.length || t.dib ? `<div class="tot2">${z && !z.sit ? `Zona ${z.i + 1}` : `Superficie ${t.campo || t.dib ? 'resultante' : 'total'}`}: ${ha(t.sup)} ha${t.dib ? '*' : ''} · ${nomCuenta(t.ok, b.items)}${t.campo || t.dib ? `<small>${desg}</small>` : ''}${z && !z.sit ? `<small>Toda la base: ${ha(z.tot.sup)} ha${z.tot.dib ? '*' : ''} en ${z.Z.z.length} zonas</small>` : ''}</div>` : '';
   const caja = `${lista}${ley ? `<div class="leg">${ley}</div>` : ''}${tot}`;
   const nh = z && z.n ? z.n + 1 : '', rmin = z && !z.sit ? `<div class="rmin zon" id="rmin${nh}"><div class="rm1">${caja}</div>${croquisZonas(z.Z, z.i)}</div>` : caja ? `<div class="rmin" id="rmin">${caja}</div>` : '';
   const lineaPlano = esc(B.titulo || [String(B.tit || '').trim(), String(B.rega || '').trim(), finQ(B.fin), munis.join(', ')].filter(Boolean).join(' · ') || B.nombre);
-  const bn = !!S.ajustes.bn;
+  const { bn, tam } = ajImp();
   const rayas = (id, a) => `<pattern id="${id}" patternUnits="userSpaceOnUse" width="${RAYA.sep}" height="${RAYA.sep}" patternTransform="rotate(${a})"><line x1="${RAYA.sep / 2}" y1="0" x2="${RAYA.sep / 2}" y2="${RAYA.sep}" stroke="#000" stroke-width="${RAYA.grueso}"/></pattern>`;
-  return `<section class="pg pg-map${orientPlano(b, puntos) === 'v' ? ' vert' : ''}${bn ? ' bn' : ''}${tamImp() !== 'n' ? ' tam-' + tamImp() : ''}">
+  return `<section class="pg pg-map${orientPlano(b, puntos) === 'v' ? ' vert' : ''}${bn ? ' bn' : ''}${tam !== 'n' ? ' tam-' + tam : ''}">
     ${bn && !nh ? `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${rayas('bnPar', 45)}${rayas('bnRec', -45)}</defs></svg>` : ''}
     <div class="ph ph1"><h1>${lineaPlano}</h1><div class="dt">Fecha: ${hoy()} ${z ? z.sit ? ` · Las ${z.Z.z.length} zonas` : ` · Zona ${z.i + 1} de ${z.Z.z.length}` : ''} · Hoja ${nh || 1}</div></div>
     <div class="pmapbox"><div class="pmapa" id="pmap${nh}"></div>${rmin}
@@ -6671,16 +6735,16 @@ function colocarRelMin(pm, bb) {
 async function imprimir(sinDialogo) {
   if (!HAY_MAPA) { toast('Sin la librería del mapa no se puede preparar el plano. Compruebe la conexión y recargue la página.', 'err'); return; }
   const b = base(), t = totales();
-  const puntos = $('#chkPtsImp').checked ? refsPuntos(b.puntos) : [];
-  if (!t.ok && !puntos.length) { toast('No hay ninguna parcela con datos que imprimir.', 'err'); return; }
+  const A = ajImp(), vP = encP() ? vistaImp() : null, puntos = A.pts ? refsPuntos(b.puntos) : [];
+  if (!t.ok && !puntos.length && !vP) { toast('No hay ninguna parcela con datos que imprimir.', 'err'); return; }
   if (t.carg) toast(`Aún se están consultando ${t.carg} parcela(s); saldrán como «pendientes». Espere si las necesita.`, 'warn', 9000);
   const pv = $('#pv'), st = $('#pvSt'), btP = $('#pvPrint');
   quitarPlanos();
-  const Z = S.ajustes.zonasImp === 'junta' && !GUIA.on ? null : zonasBase(b), enZonas = Z && Z.z.length > 1;
+  const Z = vP || (S.ajustes.zonasImp === 'junta' && !GUIA.on) ? null : zonasBase(b), enZonas = Z && Z.z.length > 1;
   const hojas = enZonas ? Z.z.map((_, i) => { const s = subBase(b, Z, i); return { i, b: s, t: totales(s), puntos: puntos.filter(([p]) => Z.z[i].puntos.includes(p.id)) }; }) : [{ b, t, puntos }];
   if (enZonas && S.ajustes.zonasImp === 'mas' && !GUIA.on) hojas.unshift({ sit: true, b, t, puntos: [] });
   $('#pvSc').innerHTML = htmlPaginas(b, t, puntos, undefined, hojas, Z);
-  pv.classList.add('on'); btP.disabled = true; pvEstado.listo = false; const gen = pvEstado.gen = (pvEstado.gen || 0) + 1;
+  pv.classList.add('on'); $('#pvTamL').hidden = A.pan; btP.disabled = true; pvEstado.listo = false; const gen = pvEstado.gen = (pvEstado.gen || 0) + 1;
   ajustarVista();
   st.textContent = 'Cargando el fondo del mapa…';
   const todas = [];
@@ -6690,27 +6754,35 @@ async function imprimir(sinDialogo) {
     pm.attributionControl.setPrefix(false);
     pm.attributionControl.addAttribution('Recintos y superficies: SIGPAC (FEGA), consulta del ' + hoy() + ' · ETRS89');
     const grp = L.featureGroup().addTo(pm);
-    { const hs = recintosHermanos(b); if (hs.length) capaHermanos(hs, !!S.ajustes.bn).addTo(pm);
-      const pares = b.items.map(it => ({ it, d: datos(it) })).filter(x => x.d && x.d.st === 'ok' && x.d.rec.length), lados = ladosCompartidos(pares);
-      for (const { it, d } of pares) { const cp = capaParcela(it, d, false, !!S.ajustes.bn, lados.get(it.id)); if (sit && cp.globo) cp.removeLayer(cp.globo.mk); grp.addLayer(cp); } }
+    const gl = [], hs = A.base ? recintosHermanos(b) : []; let pares = [];
+    { if (hs.length) capaHermanos(hs, A.bn).addTo(pm);
+      pares = b.items.map(it => ({ it, d: datos(it) })).filter(x => A.base && x.d && x.d.st === 'ok' && x.d.rec.length); const lados = ladosCompartidos(pares);
+      for (const { it, d } of pares) { const cp = capaParcela(it, d, false, A.bn, lados.get(it.id)); if (cp.globo) gl.push({ it, d, mk: cp.globo.mk }); if (sit && cp.globo) cp.removeLayer(cp.globo.mk); grp.addLayer(cp); } }
     if (!sit) for (const [p, ref] of puntos) grp.addLayer(L.marker([p.lat, p.lon], { icon: iconoPunto(p.tipo, ref, p.desc), interactive: false }));
     const bb = sit ? Z.z.reduce((q, _, i) => q.extend(limitesZona(Z, i, b)), L.latLngBounds([])) : enZonas ? limitesZona(Z, hj.i, b) : grp.getBounds(); if (!enZonas) for (const t of trazosDe(b)) if (t.e === 'n') for (const q of t.p) bb.extend(q);
-    if (!bb.isValid() && S.ajustes.dibImp !== false) for (const t of trazosDe(b)) for (const q of t.p) bb.extend(q);
-    const padRel = colocarRelMin(pm, margenBB(bb)), mg = sit ? 56 : 24; if (sit) { padRel[0] += 32; padRel[1] += 32; }
-    if (bb.isValid()) pm.fitBounds(margenBB(bb), { paddingTopLeft: [mg, mg], paddingBottomRight: padRel, maxZoom: 19 }); else pm.setView([39.2, -6.15], 8);
-    if (bb.isValid() && bb.getNorthEast().equals(bb.getSouthWest())) pm.setView(bb.getCenter(), 17);
+    if (A.pan && A.base) for (const g of RES.m.values()) if (g.recs) capaResalte(g.q, g.rec, g.recs, {}).addTo(pm);
+    if (!bb.isValid() && A.dib) for (const t of trazosDe(b)) for (const q of t.p) bb.extend(q);
+    const padRel = colocarRelMin(pm, vP || margenBB(bb)), mg = sit ? 56 : 24; if (sit) { padRel[0] += 32; padRel[1] += 32; }
+    if (vP) {
+      const ajusta = q => pm.fitBounds(vP, { paddingBottomRight: [Math.max(0, q[0] - 24), Math.max(0, q[1] - 24)], maxZoom: 20 }); ajusta(padRel);
+      const v = pm.getBounds(), fuera = pares.filter(({ d }) => !d.rec.some(r => v.intersects(L.geoJSON(r.g).getBounds()))).map(x => x.it.ord), rm = pm.getContainer().parentNode.querySelector('.rmin');
+      if (fuera.length && rm) { rm.insertAdjacentHTML('beforeend', `<small class='fueraE'>Fuera de este encuadre: ${fuera.length > 12 ? fuera.length + ' parcelas' : 'nº ' + fuera.join(', ')}</small>`); ajusta(colocarRelMin(pm, vP)); }
+    } else if (bb.isValid()) pm.fitBounds(margenBB(bb), { paddingTopLeft: [mg, mg], paddingBottomRight: padRel, maxZoom: 19 }); else pm.setView([39.2, -6.15], 8);
+    if (!vP && bb.isValid() && bb.getNorthEast().equals(bb.getSouthWest())) pm.setView(bb.getCenter(), 17);
     L.control.scale({ imperial: false, position: 'bottomleft', maxWidth: 220 }).addTo(pm);
-    { const todo = S.ajustes.dibImp !== false;
-      for (const t of trazosDe(b)) if (todo || marcada(t)) for (const l of capaTrazo(t, pm.getZoom(), { bn: !!S.ajustes.bn })) l.addTo(pm);
-      if (!sit) for (const e of medidasDib(b)) if (todo || e.e) etiquetaDib(pm, e, pm); }
+    { const todo = A.dib;
+      for (const t of trazosDe(b)) if (todo || (A.base && marcada(t))) for (const l of capaTrazo(t, pm.getZoom(), { bn: A.bn })) l.addTo(pm);
+      if (!sit) for (const e of medidasDib(b)) if ((todo || (A.base && e.e)) && !(A.pan && map.getContainer().classList.contains('sin-nz'))) etiquetaDib(pm, e, pm); }
+    if (!A.etq) pm.getContainer().classList.add('sin-etq');
     if (sit) { capaSepZonas(Z).addTo(pm); rotularZonas(pm, Z, b); pm._sit = true; }
     colocarBocadillos(pm);
+    if (vP && A.etq) globosEnMarco(pm, gl);
     apartarEtqDib(pm);
     const capas = FONDOS[S.ajustes.fondo].capas();
-    if (S.ajustes.capa === 'cat') capas.push(capaCat());
-    if (S.ajustes.capa === 'sigpac') capas.push(capaSig());
-    if (esParc(S.ajustes.capa)) capas.push(capaParc({ letra: TAM_IMP[tamImp()], fino: sit, sinNum: true, negro: S.ajustes.capa === 'parcn' }));
-    if (!n) pmap = pm; PMS.push(pm); todas.push({ pm, capas });
+    if (S.ajustes.capa === 'cat' && A.lin) capas.push(capaCat());
+    if (S.ajustes.capa === 'sigpac' && A.lin) capas.push(capaSig());
+    if (esParc(S.ajustes.capa) && A.lin) capas.push(capaParc({ letra: A.letra, fino: A.pan ? finLin(map.getZoom()) : sit, sinNum: true, negro: S.ajustes.capa === 'parcn' }));
+    if (!n) pmap = pm; PMS.push(pm); todas.push({ pm, capas, pares, hs });
   });
   const capas = todas.flatMap(x => x.capas);
   let total = 0, hechas = 0, fallos = 0, reint = 0;
@@ -6731,7 +6803,8 @@ async function imprimir(sinDialogo) {
   for (let i = 0; reint > 0 && i < 50; i++) await sleep(200);
   if (!pmap || gen !== pvEstado.gen) return;
   pvEstado.vecinas = null;
-  if (esParc(S.ajustes.capa)) { try { const v = { dentro: 0, raya: 0 }; for (const pm of PMS.slice()) { if (pm._sit) continue; const q = await rotularVecinas(pm, TAM_IMP[tamImp()]); v.dentro += q.dentro; v.raya += q.raya; if (gen !== pvEstado.gen) return; } pvEstado.vecinas = v; } catch (e) { console.warn('rotularVecinas', e); } }
+  if (A.pan && A.etq) { try { for (const x of todas) if (!x.pm._sit) { await numerosRecPlano(x.pm, x.pares, x.hs, A); if (gen !== pvEstado.gen) return; } } catch (e) { console.warn('numerosRecPlano', e); } }
+  if (esParc(S.ajustes.capa) && A.num) { try { const v = { dentro: 0, raya: 0 }; for (const pm of PMS.slice()) { if (pm._sit) continue; const q = await rotularVecinas(pm, A.letra); v.dentro += q.dentro; v.raya += q.raya; if (gen !== pvEstado.gen) return; } pvEstado.vecinas = v; } catch (e) { console.warn('rotularVecinas', e); } }
   if (!pmap || gen !== pvEstado.gen) return;
   await sleep(500);
   if (gen !== pvEstado.gen) return;
@@ -6739,6 +6812,7 @@ async function imprimir(sinDialogo) {
   if (res.includes('tarde') || fallos) {
     st.textContent = `Atención: ${fallos ? fallos + ' tesela(s) del fondo no han cargado' : 'el fondo no ha terminado de cargar'}. Puede imprimir igualmente o cerrar y reintentar.`;
   } else if (sinDialogo) st.textContent = 'Listo. Pruebe otro tamaño de números o pulse «Imprimir».';
+  else if (faltaImp(A)) { st.textContent = `Listo, como en la pantalla: ${faltaImp(A)}.`; window.print(); }
   else {
     st.textContent = 'Listo. Si no se abre el diálogo de impresión, pulse «Imprimir».';
     window.print();

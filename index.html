@@ -471,6 +471,7 @@ body.sin-cab #map.dibujando #rotuloMapa{display:none}
 .ctl button#btOjo .tachado,.ctl button#btOjo .sinet{display:none}
 .ctl button#btOjo.on,.ctl button#btOjo.et{background:#3b4650;color:#fff}
 .ctl button#btOjo.on .tachado,.ctl button#btOjo.et .sinet{display:inline}
+#map.sin-lin .capa-parc,#map.sin-nz .etq-num:not(.etq-rnum),#map.sin-nz .etq-cortada{visibility:hidden}
 #map.sin-etq .lbl,#map.sin-etq .lblr,#map.sin-etq .etq-num,#map.sin-etq .etq-cortada{visibility:hidden}
 .ctl button#btCandado .ce{display:none}
 .ctl button#btCandado.on{background:#3b4650;color:#fff}
@@ -805,6 +806,9 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
           <p class="hint ay" id="ayLadosC" hidden>Cómo se dibuja el lado que comparten dos parcelas de la base, para que destaque el contorno de fuera: más fino o de puntos, del color de la parcela (si una es nueva o quitada, de su color). En la pantalla y en el plano impreso.</p>
           <div class="marg"><span>Borde de las lindes del SIGPAC <button type="button" class="q" data-ayuda="ayHalo" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segHalo"><button data-m="halo" data-v="si">Con borde</button><button data-m="halo" data-v="no">Sin borde</button></span></div>
           <p class="hint ay" id="ayHalo" hidden>Las lindes de las capas «Parcelas SIGPAC» (blancas) y «Parcelas SIGPAC, lindes negras» llevan un borde del color contrario para que se vean sobre cualquier fondo. «Sin borde»: solo la línea blanca o negra, más limpia sobre la ortofoto. En la pantalla y en el plano impreso.</p>
+          <div class="marg"><span>Lindes del SIGPAC<span id="estZLin"></span> <button type="button" class="q" data-ayuda="ayZParc" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segZLin"><button data-m="zLin" data-v="si">Siempre</button><button data-m="zLin" data-v="aqui">Desde este zoom</button></span></div>
+          <p class="hint ay" id="ayZParc" hidden>Para limpiar el mapa de lejos. Acerque o aleje el mapa hasta donde quiera que empiecen a verse, y pulse «Desde este zoom»: más lejos, no se ven. Las lindes y los números se eligen por separado, y valen para las capas «Parcelas SIGPAC». Aun con «Siempre», el SIGPAC no da las lindes más lejos del zoom 13, y los números salen hacia el 15. Las parcelas de la base se ven siempre. El plano impreso no cambia.</p>
+          <div class="marg"><span>Números de las parcelas del SIGPAC<span id="estZNum"></span></span><span class="seg" id="segZNum"><button data-m="zNum" data-v="si">Siempre</button><button data-m="zNum" data-v="aqui">Desde este zoom</button></span></div>
           <div class="marg"><span>Margen del encuadre (pantalla y plano)</span><span class="seg" id="segMargen"><button data-m="margen" data-v="poco">Poco</button><button data-m="margen" data-v="normal">Normal</button><button data-m="margen" data-v="mucho">Mucho</button></span></div>
         </div></details>
         <details class="gr" data-g="manejo"><summary>Manejo</summary><div class="gd">
@@ -1138,7 +1142,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '17/12/2026 (164)';
+const VERSION = '17/12/2026 (165)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1213,9 +1217,10 @@ for (const b of Object.values(S.bases)) { b.items = Array.isArray(b.items) ? b.i
 for (const b of Object.values(S.bases)) if (!b.fij && b.items.some(x => x.est)) b.fij = b.modificada || Date.now();
 const base = () => S.bases[S.cur];
 let tGuardar = null;
-const huella = b => JSON.stringify([b.nombre, b.titulo, b.sol || '', b.tit || '', b.rega || '', b.fin || '', b.etq || '', b.fij || 0, b.items.map(x => [x.ord, x.p, x.m, x.a, x.z, x.pol, x.par, x.rec || 0, x.est || '']), b.puntos, b.dib || 0]);
+const huella = b => JSON.stringify([b.nombre, b.titulo, b.sol || '', b.tit || '', b.rega || '', b.fin || '', b.etq || '', b.fij || 0, b.items.map(x => [x.ord, x.p, x.m, x.a, x.z, x.pol, x.par, x.rec || 0, x.est || '']), b.puntos, b.dib || 0].concat(b.dib && b.dibSb ? [1] : []));
 const HUELLAS = {};
 for (const b of Object.values(S.bases)) { if (!b.modificada) b.modificada = b.creada || Date.now(); HUELLAS[b.id] = huella(b); }
+if (!S.ajustes.dibSbYa) { S.ajustes.dibSbYa = true; if (S.ajustes.dibHalo === false) { for (const b of Object.values(S.bases)) if (b.dib && b.dib.length) b.dibSb = 1; setTimeout(() => guardar(), 0); } }
 function guardar() {
   for (const b of Object.values(S.bases)) { b.nombre = nombreAuto(b); const h = huella(b); if (HUELLAS[b.id] !== h) { HUELLAS[b.id] = h; b.modificada = Date.now(); } }
   notarHist(); marcarSinGrabar();
@@ -2724,7 +2729,7 @@ function svgNumero(txt, fs) {
 let CapaParcelas = null;
 const capaParc = (op) => {
   if (!CapaParcelas) CapaParcelas = L.GridLayer.extend({
-    options: { minZoom: 13, maxZoom: 20, attribution: 'Parcelas © SIGPAC (FEGA)' },
+    options: { minZoom: 13, maxZoom: 20, className: 'capa-parc', attribution: 'Parcelas © SIGPAC (FEGA)' },
     createTile(c, done) {
       const t = document.createElement('canvas'), s = this.getTileSize(), dpr = Math.min(2, window.devicePixelRatio || 1);
       t.width = s.x * dpr; t.height = s.y * dpr;
@@ -2933,7 +2938,7 @@ async function rotularCortadas() {
   ligPara();
   const gen = ++CORT.gen;
   if (!capaParcActiva()) { quitarCortadas(); return 0; }
-  const z = map.getZoom(), zr = Math.round(z); if (zr < 15) { quitarCortadas(); return 0; }
+  const z = map.getZoom(), zr = Math.round(z); if (zr < 15 || z + 0.005 < +(S.ajustes.zNum || 0)) { quitarCortadas(); return 0; }
   const size = map.getSize(), g = GIRO.b, hh = size.x / 2, SW = g ? GIRO.w : size.x, SH = g ? GIRO.h : size.y, M = 4, T = 256;
   const aPant = (x, y) => g ? rotPt(x - hh, y - hh, -g).add([GIRO.ox + hh, GIRO.oy + hh]) : L.point(x, y);
   const aPlaca = (x, y) => g ? rotPt(x - GIRO.ox - hh, y - GIRO.oy - hh, g).add([hh, hh]) : L.point(x, y);
@@ -3433,6 +3438,36 @@ function limpiarDib(a) {
 }
 const escalaDib = (t, z) => t ? 1e6 : Math.min(1e7, Math.max(1e6, Math.round(1024 * Math.pow(2, z) / 360 / 1e5) * 1e5));
 function dibAPaquete(d) { return d.map(t => { let a = 0, o = 0; const n = [], z = Math.round(t.z * 10) / 10, E = escalaDib(t.t, z); for (const [la, lo] of t.p) { const x = Math.round(la * E), y = Math.round(lo * E); n.push(x - a, y - o); a = x; o = y; } const r = [t.c, t.g, t.t, z, n], mk = marcada(t) ? t.e + (t.d ? 'd' : '') : 0; if (t.f || E !== 1e6 || mk) r.push(t.f || 0); if (E !== 1e6 || mk) r.push(E); if (mk) r.push(mk); return r; }); }
+function codAritm(u8) {
+  const lee = !!u8, C = new Map(), out = []; let bajo = 0, ran = 0xFFFFFFFF, cache = 0, cs = 1, cod = 0, i = 1;
+  const sale = () => { if (bajo < 0xFF000000 || bajo >= 4294967296) { const a = bajo >= 4294967296 ? 1 : 0; let c = cache; do { out.push((c + a) & 255); c = 255; } while (--cs); cache = Math.floor(bajo / 16777216) & 255; } cs++; bajo = (bajo % 16777216) * 256; };
+  if (lee) for (let k = 0; k < 4; k++) cod = ((cod << 8) | (u8[i++] || 0)) >>> 0;
+  const bit = (c, b) => { const p = C.get(c) || 1024, l = (ran >>> 11) * p; if (lee) b = cod < l ? 0 : 1;
+    if (!b) { ran = l; C.set(c, p + ((2048 - p) >> 4)); } else { if (lee) cod -= l; else bajo += l; ran -= l; C.set(c, p - (p >> 4)); }
+    while (ran < 16777216) { ran = (ran * 256) >>> 0; if (lee) cod = ((cod << 8) | (u8[i++] || 0)) >>> 0; else sale(); } return b; };
+  const num = (c, v, s = '') => { let a = Math.abs(v || 0), n = 0, r = 1; if (!lee) while (a >= 2 ** n) n++;
+    let k = 0; while (bit(c + 'n' + k, lee ? 0 : k < n ? 1 : 0)) if (++k > 40) throw new Error('el dibujo está dañado'); if (!k) return 0;
+    for (let j = k - 2; j >= 0; j--) r = r * 2 + bit(j > k - 4 ? c + 'm' + k + '.' + (k - j) + (j === k - 2 ? '' : r & 1) : '-', lee ? 0 : Math.floor(a / 2 ** j) % 2);
+    return bit(c + 's' + s, lee ? 0 : v < 0 ? 1 : 0) ? -r : r; };
+  return { num, fin: () => { for (let k = 0; k < 5; k++) sale(); return new Uint8Array(out); } }; }
+const tb = v => { v = Math.abs(v); let n = 0; while (v >= 2 ** n) n++; return Math.min(n, 7); };
+function apretar(D, u8) {
+  const A = codAritm(u8), R = [], n = A.num('N', D && D.length); let la = 0, lo = 0;
+  for (let i = 0; i < n; i++) { const t = D ? D[i] : [[], [], null], H = []; for (let j = 0; j < 7; j++) H.push(A.num('c' + j, t[0][j]));
+    const m = A.num('np', t[1].length), f = H[6] ? [] : null, Q = []; if (i && H[5] !== R[i - 1][0][5]) { const e = H[5] / R[i - 1][0][5]; la = Math.round(la * e); lo = Math.round(lo * e); }
+    let a = la, o = lo, da = 0, dO = 0, pf = 0;
+    for (let j = 0; j < m; j++) { const c = j ? 'p' : 'i', x = A.num(c + 'a' + (j > 1 ? tb(da) + '' + tb(dO) : j), D && t[1][j][0] - a, Math.sign(da)), y = A.num(c + 'o' + tb(x) + '.' + (j > 1 ? tb(dO) : 0), D && t[1][j][1] - o, Math.sign(dO) + '.' + Math.sign(x));
+      a += x; o += y; if (!j) { la = a; lo = o; } else { da = x; dO = y; } Q.push([a, o]); if (f) { pf += A.num('f' + Math.min(j, 1), D && t[2][j] - pf); f.push(pf); } }
+    R.push([H, Q, f]); }
+  return D ? A.fin() : R; }
+const NIV_DIB = { 1: { q: 4, tol: 0, fp: 0, pf: 1 }, 2: { q: 3, tol: 0.5, fp: 2, pf: 1 }, 3: { q: 2, tol: 0.5, fp: 1.5, pf: 2 } }, MAR_DIB = ['', 'n', 'q', 'nd', 'qd'];
+function dibApretado(d, nivel) { const N = NIV_DIB[nivel], K = z => 256 * Math.pow(2, z) / 360;
+  const D = d.map(t => { const z = Math.round(t.z * 10), k = K(t.z), E = t.t ? 1e6 : Math.max(1e4, Math.min(1e7, Math.ceil(N.q * k / 100) * 100)), viejo = t.f && /^[0-3]/.test(t.f), cos = Math.cos((t.p[0] || [39])[0] * Math.PI / 180); let P = t.p.map((p, i) => [p[1] * k, p[0] * k / cos, 0, t.f ? valorF(t.f[i]) : 0, i]);
+    if (N.tol && !t.t) P = aligerar(P, N.tol, t.f ? N.fp : 0); const pf = viejo ? 1 : N.pf;
+    return [[esHex(t.c) ? 4 + parseInt(t.c.slice(1), 16) : +t.c || 0, t.g, t.t, z, MAR_DIB.indexOf(marcada(t) ? t.e + (t.d ? 'd' : '') : ''), E / 100, t.f ? (viejo ? 9 : pf) : 0], P.map(q => [Math.round(t.p[q[4]][0] * E), Math.round(t.p[q[4]][1] * E)]), t.f ? P.map(q => viejo ? +t.f[q[4]] : Math.round((t.f.charCodeAt(q[4]) - 97) / pf)) : null]; });
+  return b64url(apretar(D)); }
+function dibDeApretado(x) {
+  return limpiarDib(apretar(null, deB64url(x)).map(([[c, g, t, z, m, E, pf], P, F]) => ({ c: c > 3 ? '#' + (c - 4).toString(16).padStart(6, '0') : c, g, t, z: z / 10, p: P.map(q => q.map(v => Math.round(v / (E * 100) * 1e7) / 1e7)), f: F ? F.map(v => pf === 9 ? v : String.fromCharCode(97 + Math.min(25, v * pf))).join('') : undefined, e: (MAR_DIB[m] || '')[0], d: (MAR_DIB[m] || '')[1] ? 1 : undefined }))); }
 function dibDePaquete(a) {
   return limpiarDib((Array.isArray(a) ? a : []).filter(t => Array.isArray(t) && Array.isArray(t[4])).map(([c, g, t, z, n, f, e, mk]) => { let x = 0, y = 0; const E = +e >= 1e6 && +e <= 1e7 ? +e : 1e6; const p = []; for (let i = 0; i + 1 < n.length; i += 2) { x += +n[i]; y += +n[i + 1]; p.push([Math.round(x / E * 1e7) / 1e7, Math.round(y / E * 1e7) / 1e7]); } return { c, g, t, z, p, f, e: typeof mk === 'string' ? mk[0] : undefined, d: typeof mk === 'string' && mk[1] === 'd' ? 1 : undefined }; }));
 }
@@ -3484,7 +3519,7 @@ async function cargarIman() {
       for (const pl of r.g.type === 'Polygon' ? [r.g.coordinates] : r.g.type === 'MultiPolygon' ? r.g.coordinates : []) for (const an of pl) if (an.length > 3) ans.push([an, k + '/' + r.r]); }
     const no = ladosDentro(ans.map(a => a[0]), c => c[0].toFixed(8) + ',' + c[1].toFixed(8));
     ans.forEach(([an, id], i) => fijas.push(lineaIman(an.map(c => { const w = aW15([c[1], c[0]]); return [w.x, w.y]; }), true, id, no[i]))); }
-  for (const t of trazosDe(b)) if (t.t) fijas.push(lineaIman(t.p.map(q => { const w = aW15(q); return [w.x, w.y]; }), t.t === 2, 'dib'));
+  trazosDe(b).forEach((t, i) => { if (t.t) fijas.push(Object.assign(lineaIman(t.p.map(q => { const w = aW15(q); return [w.x, w.y]; }), t.t === 2, 'dib'), { ti: i })); });
   DIB.lineas = fijas.concat(DIB.sig.filter(l => !ya.has(l.id)));
   if (map.getZoom() < 13.5) { if (!DIB.avisoZ) { DIB.avisoZ = true; toast('El imán se pega a las lindes del SIGPAC al acercarse más al mapa.', '', 6000); } return; }
   const vb = vistaVisible(), a = aW15(vb.getNorthWest()), c = aW15(vb.getSouthEast()), pet = [];
@@ -3564,6 +3599,7 @@ function aligerar(pts, tol, fp = 0) {
 }
 function cambiarDib(fn) {
   const b = base(), H = histDib(b), r = fn(trazosDe(b).slice()); if (marcasConCandado(trazosDe(b), r)) return; H.pila.push(JSON.stringify(trazosDe(b))); if (H.pila.length > 100) H.pila.shift(); H.reh = [];
+  if (r.length && !trazosDe(b).length) { if (S.ajustes.dibHalo === false) b.dibSb = 1; else delete b.dibSb; }
   if (r.length) b.dib = r; else delete b.dib; guardar(); pintarDibujo(); estadoDib(); pintarTotales();
 }
 const conPresion = tz => !tz.iman && tz.f1 - tz.f0 > 0.02;
@@ -3646,14 +3682,15 @@ function figuraPresion(P, f, w, mas, tope) {
     if (c < 0.9 || R[i] * tg > 0.6 * Math.min(S[i - 1], S[i])) { lado(i, a[0], a[1]); tira(); bola(i); lado(i, b[0], b[1]); } else { const h = 1 / (1 + c); lado(i, (a[0] + b[0]) * h, (a[1] + b[1]) * h); } }
   lado(n - 1, N[n - 2][0], N[n - 2][1]); tira(); bola(n - 1); return d;
 }
+const conBorde = () => { const b = base(); return trazosDe(b).length ? !b.dibSb : S.ajustes.dibHalo !== false; };
 function capaTrazo(t, z, o) {
   const w = marcada(t) ? Math.max(3, grosorDib(t, z)) : grosorDib(t, z), col = o.bn ? '#000' : marcada(t) ? (t.e === 'n' ? AZUL : AMARILLO) : colDib(t.c), halo = o.bn ? '#fff' : colClaro(col) ? '#000' : '#fff', raya = marcada(t) && (t.e === 'q' ? `${3 * w} ${2.5 * w}` : o.bn ? `0.1 ${2 * w}` : null), tope = Math.max(0.5, 2.4 * Math.pow(2, z - t.z));
   const capa = (op, d) => trazoDib(t.p, Object.assign(op, o.op, { d }));
   if (t.f) { const fig = (mas, c, op) => capa({ stroke: false, fill: true, fillRule: 'nonzero', fillColor: c, fillOpacity: op }, P => figuraPresion(P, t.f, w, mas, tope));
-    return (S.ajustes.dibHalo !== false ? [fig(w < 2 ? 0.5 : 1, halo, 0.55)] : []).concat([fig(0, col, 1)]); }
+    return (conBorde() ? [fig(w < 2 ? 0.5 : 1, halo, 0.55)] : []).concat([fig(0, col, 1)]); }
   const d = t.t ? P => dLinea(P, t.t === 2) : P => dLinea(curvaDib(P, null, tope).concat(P.length > 1 ? [] : P));
   const r = [capa({ color: col, weight: w, opacity: 1, fill: t.t === 2 && !o.bn, fillColor: col, fillOpacity: marcada(t) ? 0.3 : 0.2, dashArray: raya || null }, d)];
-  if (S.ajustes.dibHalo !== false) r.unshift(capa({ color: halo, weight: w + (w < 2 ? 1 : 2), opacity: 0.55, fill: false }, d));
+  if (conBorde()) r.unshift(capa({ color: halo, weight: w + (w < 2 ? 1 : 2), opacity: 0.55, fill: false }, d));
   return r;
 }
 const opDib = () => ({ pane: 'dibujo', renderer: DIB.rend });
@@ -3664,10 +3701,10 @@ function etiquetaDib(m, e, mapa) {
 }
 function pintarDibujo() {
   if (!map || !DIB.capa) return; const b = base(), z = map.getZoom(); DIB.capa.clearLayers();
-  for (const t of trazosDe(b)) for (const l of capaTrazo(t, z, { op: opDib() })) DIB.capa.addLayer(l);
+  trazosDe(b).forEach((t, i) => { if (DIB.ed && DIB.ed.i === i) return; for (const l of capaTrazo(t, z, { op: opDib() })) DIB.capa.addLayer(l); });
   for (const e of medidasDib(b)) etiquetaDib(DIB.capa, e, map);
   clearTimeout(DIB.tEtq); DIB.tEtq = setTimeout(() => apartarEtqDib(map), 260);
-  if (DIB.on && DIB.iman) { clearTimeout(DIB.tIman); DIB.tIman = setTimeout(cargarIman, 120); }
+  if (DIB.on && DIB.iman && !DIB.ed) { clearTimeout(DIB.tIman); DIB.tIman = setTimeout(cargarIman, 120); }
 }
 function apartarEtqDib(mapa) {
   const C = mapa.getContainer(), es = [...C.querySelectorAll('.etq-dib span')]; if (!es.length) return;
@@ -3691,6 +3728,7 @@ function pintarVivo() {
   const redondel = (q, cls) => DIB.vivo.addLayer(L.circleMarker(deW15(q), Object.assign({ interactive: false, radius: cls === 'im' ? 8 : cls === 'ini' ? 9 : 5, weight: 2, color: cls === 'im' ? '#00e5ff' : '#000', fill: cls !== 'im', fillColor: '#fff', fillOpacity: 1 }, opDib())));
   if (DIB.tz) { pon(puntosTrazo(DIB.tz), DIB.tz.iman ? 1 : 0, conPresion(DIB.tz)); if (DIB.tz.run) redondel(puntoEn(DIB.tz.run.ln, DIB.tz.run.s), 'im'); }
   if (DIB.pl) { pon(DIB.cur ? DIB.pl.pts.concat([DIB.cur]) : DIB.pl.pts, 1); DIB.pl.pts.forEach((q, i, P) => redondel(q, !i && P.length > 2 ? 'ini' : 'v')); }
+  if (DIB.ed) { const E = DIB.ed, t = trazosDe(base())[E.i]; if (t) { for (const l of capaTrazo(Object.assign({}, t, { p: E.p.map(deW15) }), z, { op: opDib() })) DIB.vivo.addLayer(l); if (E.p.length < 60) E.p.forEach((q, i) => { if (i !== E.j) redondel(q, 'v'); }); redondel(E.p[E.j], 'ini'); } }
   if (DIB.im) redondel(DIB.im, 'im');
 }
 function vivoLuego() { if (!DIB.raf) DIB.raf = requestAnimationFrame(() => { DIB.raf = 0; pintarVivo(); }); }
@@ -3712,16 +3750,17 @@ function anillosFuera(segs) {
     for (;;) { const k = kp(P[P.length - 1]); if (k === fin) { P.pop(); out.push(P); break; } const j = por.get(k).find(x => !usado.has(x)); if (j === undefined) return null; usado.add(j); P.push(kp(segs[j][0]) === k ? segs[j][1] : segs[j][0]); } }
   return out;
 }
-function partirPor(R, D) {
-  const ln = lineaIman(R, true), EPS = 0.8, TOL = 3, den = (x, y) => dentroDe(R, x, y) && !cercaEn(ln, x, y, EPS);
+const holguraLinea = t => Math.max(3, Math.min(25, 14 * 156543 * Math.cos(t.p[0][0] * Math.PI / 180) / Math.pow(2, t.z)));
+function partirPor(R, D, TOL = 3) {
+  const ln = lineaIman(R, true), EPS = 0.8, den = (x, y) => dentroDe(R, x, y) && !cercaEn(ln, x, y, EPS);
   const M = []; for (let i = 0; i < D.length; i++) { if (i) { const a = D[i - 1], b = D[i], n = Math.min(400, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2)); for (let k = 1; k < n; k++) M.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, 0]); } M.push([D[i][0], D[i][1], 1]); }
   const en = M.map(q => den(q[0], q[1]));
   const orilla = (f, d) => {
     if (!f) { return cercaEn(ln, d[0], d[1], TOL); }
     let a = f, b = d; for (let i = 0; i < 14; i++) { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (den(m[0], m[1])) b = m; else a = m; } return cercaEn(ln, b[0], b[1], TOL); };
   for (let i = 0; i < M.length; i++) { if (!en[i]) continue; let j = i; while (j + 1 < M.length && en[j + 1]) j++;
-    const A = orilla(M[i - 1], M[i]), B = orilla(M[j + 1], M[j]);
-    if (A && B && A.s !== B.s) {
+    const A = orilla(M[i - 1], M[i]), B = orilla(M[j + 1], M[j]), falta = Math.max(M[i - 1] || !A ? 0 : A.d, M[j + 1] || !B ? 0 : B.d);
+    if (A && B && A.s !== B.s && (falta <= 3 || falta < 0.3 * Math.hypot(M[j][0] - M[i][0], M[j][1] - M[i][1]))) {
       const corte = M.slice(i, j + 1).filter(q => q[2]).map(q => [q[0], q[1]]), s1 = B.s > A.s ? B.s : B.s + ln.T;
       const uno = caminoLinde(ln, A.s, s1).concat(corte.slice().reverse()), dos = caminoLinde(ln, s1, A.s + ln.T).concat(corte);
       if (areaPl(uno) > 20 && areaPl(dos) > 20) return [uno, dos];
@@ -3742,10 +3781,10 @@ function medidasDib(b) {
   if (lineas.length) for (const { d } of pares) { try {
     const an = anillosFuera(contorno(d.rec)); if (!an || !an.length) continue;
     const h = GEO.husoDe(an[0][0][1]), m = ([la, lo]) => { const u = GEO.aUTM(la, lo, h); return [u.x, u.y]; }, R = an.map(a => a.map(m)), caja = P => [Math.min(...P.map(q => q[0])), Math.min(...P.map(q => q[1])), Math.max(...P.map(q => q[0])), Math.max(...P.map(q => q[1]))];
-    const D = lineas.map(t => t.p.map(m)), hueco = R.map((P, i) => R.some((Q, j) => j !== i && areaPl(Q) > areaPl(P) && dentroDe(Q, P[0][0], P[0][1])));
+    const D = lineas.map(t => Object.assign(t.p.map(m), { tol: holguraLinea(t) })), hueco = R.map((P, i) => R.some((Q, j) => j !== i && areaPl(Q) > areaPl(P) && dentroDe(Q, P[0][0], P[0][1])));
     R.forEach((P, i) => { if (hueco[i]) return; const cp = caja(P); let tz = [P];
-      for (const l of D) { const cl = caja(l); if (cl[0] > cp[2] || cl[2] < cp[0] || cl[1] > cp[3] || cl[3] < cp[1]) continue;
-        const hechos = []; const cola = tz; let n = 0; while (cola.length) { const q = cola.pop(), par = n++ < 60 ? partirPor(q, l) : null; if (par) cola.push(...par); else hechos.push(q); } tz = hechos; }
+      for (let v = 0, antes = 0; v < 4 && tz.length !== antes; v++) { antes = tz.length; for (const l of D) { const cl = caja(l); if (cl[0] > cp[2] || cl[2] < cp[0] || cl[1] > cp[3] || cl[3] < cp[1]) continue;
+        const hechos = []; const cola = tz; let n = 0; while (cola.length) { const q = cola.pop(), par = n++ < 60 ? partirPor(q, l, l.tol) : null; if (par) cola.push(...par); else hechos.push(q); } tz = hechos; } }
       if (tz.length < 2) return;
       const hs = R.filter((Q, j) => hueco[j] && dentroDe(P, Q[0][0], Q[0][1])); if (hs.some(Q => D.some(l => l.some(q => dentroDe(Q, q[0], q[1]))))) return;
       for (const q of tz) { const s = areaPl(q) - hs.filter(Q => dentroDe(q, Q[0][0], Q[0][1])).reduce((a, Q) => a + areaPl(Q), 0); const c = q.map(([x, y]) => { const g = GEO.deUTM(x, y, h); return [g.lon, g.lat]; }), pe = hechas.length && puntoEtiquetaRecinto([{ g: { type: 'Polygon', coordinates: [c.concat([c[0]])] } }]); if (pe && hechas.some(t => { const P = L.latLng(pe); return dentroDe(t.p, P.lat, P.lng); })) continue; pon(c, s / 10000, { c }); } });
@@ -3828,7 +3867,7 @@ function estadoDib() {
     b.innerHTML = `<div class="fi">${bot('mano', 'mano', 'A mano alzada')}${bot('puntos', 'puntos', 'Punto a punto')}${bot('goma', 'goma', 'Goma: borra el trazo que se toca')}${bot('mover', 'mover', 'Mover el mapa')}${bot('iman', 'iman', 'Imán: pegarse a las lindes')}<button type="button" data-d="color" title="Color y grosor" aria-label="Color y grosor" aria-expanded="false"><i></i></button></div>
       <div class="fi">${bot('dedo', 'dedo', 'Dibujar también con el dedo')}<button type="button" data-d="des" title="Deshacer" aria-label="Deshacer">↶</button><button type="button" data-d="reh" title="Rehacer" aria-label="Rehacer">↷</button><button type="button" class="q" data-ayuda="ayDib" aria-label="Ayuda" aria-expanded="false">?</button><button type="button" class="fin" data-d="fin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13l5.500 5.500L20 6.500"/></svg></button></div>
       <div class="fi pal">${COL_DIB.map((c, i) => `<button type="button" data-d="c${i}" title="${NOM_COL[i]}" aria-label="${NOM_COL[i]}"><i style="background:${c}"></i></button>`).join('')}<button type="button" data-d="cx" title="El color elegido en la gama" aria-label="El color elegido en la gama"><i></i></button><div class="gama" role="img" aria-label="Gama de colores: toque o deslice para elegir uno" title="Toque o deslice para elegir un color"><b></b></div>${ORD_GRO.map(i => `<button type="button" data-d="g${i}" title="${NOM_GRO[i]}" aria-label="${NOM_GRO[i]}"><u style="height:${Math.max(2, GRO_DIB[i])}px"></u></button>`).join('')}<button type="button" class="txt" data-d="halo" title="Borde fino alrededor de los trazos, para que destaquen sobre la foto">Borde</button><button type="button" class="txt" data-d="pres" title="A mano: cuanto más se aprieta el lápiz, más grueso el trazo">Presión</button><button type="button" class="todo" data-d="todo">Borrar todo</button></div>
-      <p class="hint ay" id="ayDib" hidden>El lápiz dibuja y los dedos mueven el mapa; a mano, cuanto más se aprieta, más grueso es el trazo. Sin lápiz, un dedo dibuja y dos dedos mueven el mapa; el botón del dedo lo cambia. <b>Punto a punto:</b> cada toque pone un punto; tocando el primero se cierra la figura y tocando el último (o ✓) se termina la línea; si acaba junto al primero, también se cierra. A mano, un contorno grande que acaba donde empezó es una figura, con su superficie. Sin una línea a medias, ✓ cierra el dibujo. <b>Imán:</b> al acercarse a una linde, el trazo la sigue; al separarse, se suelta. Se pega a las parcelas y, en modo recintos o con la capa «Recintos SIGPAC» puesta, también a los recintos. Con el imán o punto a punto salen las hectáreas: de la figura cerrada, o de cada trozo si la línea cruza de lado a lado una parcela de la base. Al terminar de dibujar, toque esas hectáreas para <b>añadirlas a la base o quitarlas</b> de ella. Las cifras con * son calculadas, no oficiales.</p>`;
+      <p class="hint ay" id="ayDib" hidden>El lápiz dibuja y los dedos mueven el mapa; a mano, cuanto más se aprieta, más grueso es el trazo. Sin lápiz, un dedo dibuja y dos dedos mueven el mapa; el botón del dedo lo cambia. <b>Punto a punto:</b> cada toque pone un punto; tocando el primero se cierra la figura y tocando el último (o ✓) se termina la línea; si acaba junto al primero, también se cierra. <b>Cambiar una línea o figura ya hecha:</b> manténgala pulsada; coge la esquina que tenga al lado o crea una nueva, y se arrastra. Con el imán puesto se pega a las lindes. Si la suelta sobre la esquina vecina, se quita. A mano, un contorno grande que acaba donde empezó es una figura, con su superficie. Sin una línea a medias, ✓ cierra el dibujo. <b>Imán:</b> al acercarse a una linde, el trazo la sigue; al separarse, se suelta. Se pega a las parcelas y, en modo recintos o con la capa «Recintos SIGPAC» puesta, también a los recintos. Con el imán o punto a punto salen las hectáreas: de la figura cerrada, o de cada trozo si la línea cruza de lado a lado una parcela de la base. Al terminar de dibujar, toque esas hectáreas para <b>añadirlas a la base o quitarlas</b> de ella. Las cifras con * son calculadas, no oficiales.</p>`;
     map.getContainer().appendChild(b); L.DomEvent.disableClickPropagation(b); L.DomEvent.disableScrollPropagation(b);
     b.addEventListener('click', e => { const x = e.target.closest('button[data-d]'); if (x) ordenDib(x.dataset.d); });
     { const g = $('.gama', b); let id = null;
@@ -3842,7 +3881,7 @@ function estadoDib() {
   for (const h of ['mano', 'puntos', 'goma', 'mover']) on(h, DIB.h === h); on('iman', DIB.iman); on('dedo', conDedo());
   COL_DIB.forEach((c, i) => on('c' + i, DIB.c === i)); GRO_DIB.forEach((g, i) => on('g' + i, DIB.g === i));
   $('i', q('color')).style.cssText = (d => `background:${colDib(DIB.c)};width:${d}px;height:${d}px`)([15, 18, 12, 22, 26][DIB.g]); on('cx', esHex(DIB.c)); q('cx').hidden = !esHex(S.ajustes.dibCol); $('i', q('cx')).style.background = colDib(S.ajustes.dibCol); q('color').setAttribute('aria-expanded', DIB.panel); $('.pal', b).hidden = !DIB.panel;
-  q('des').disabled = !DIB.pl && !H.pila.length; q('reh').disabled = !!DIB.pl || !H.reh.length; on('halo', S.ajustes.dibHalo !== false); on('pres', S.ajustes.dibPres !== false); q('pres').hidden = !S.ajustes.dibLapiz; { const x = DIB.pl ? 'Terminar esta línea' : 'Terminar de dibujar'; q('fin').title = x; q('fin').setAttribute('aria-label', x); } q('todo').disabled = !trazosDe(base()).length;
+  q('des').disabled = !DIB.pl && !H.pila.length; q('reh').disabled = !!DIB.pl || !H.reh.length; on('halo', conBorde()); on('pres', S.ajustes.dibPres !== false); q('pres').hidden = !S.ajustes.dibLapiz; { const x = DIB.pl ? 'Terminar esta línea' : 'Terminar de dibujar'; q('fin').title = x; q('fin').setAttribute('aria-label', x); } q('todo').disabled = !trazosDe(base()).length;
   colocarBarDib();
 }
 function ordenDib(a) {
@@ -3854,25 +3893,49 @@ function ordenDib(a) {
   if (a === 'des') pasoDib(true); if (a === 'reh') pasoDib(false);
   if (a === 'todo' && confirm('¿Borrar todo el dibujo de esta base? Se puede recuperar con ↶ mientras no cierre el visor.')) { DIB.pl = null; DIB.panel = false; cambiarDib(a => S.ajustes.candado ? a.filter(marcada) : []); pintarVivo(); }
   if (a === 'pres') { S.ajustes.dibPres = S.ajustes.dibPres === false; guardar(); }
-  if (a === 'halo') { S.ajustes.dibHalo = S.ajustes.dibHalo === false; guardar(); pintarDibujo(); pintarVivo(); }
+  if (a === 'halo') { const c = !conBorde(), b = base(); S.ajustes.dibHalo = c; if (trazosDe(b).length) { if (c) delete b.dibSb; else b.dibSb = 1; } guardar(); pintarDibujo(); pintarVivo(); }
   if (a === 'fin') { if (DIB.pl) acabarLinea(); else { ponerDibujo(false); return; } }
   estadoDib();
+}
+
+const MANT_ED = 450;
+function lineaTocada(x, y, r) {
+  let m = null; trazosDe(base()).forEach((t, i) => { if (!t.t) return; const P = t.p.map(q => { const w = aW15(q); return [w.x, w.y]; }), c = cercaEn(lineaIman(P, t.t === 2), x, y, r); if (!c || (m && c.d > m.d + 1e-9)) return;
+    let j = -1, dj = r * 1.2; P.forEach((q, k) => { const d = Math.hypot(q[0] - x, q[1] - y); if (d < dj) { dj = d; j = k; } }); let s = c.s, k = 1; const lg = c.ln.lg; while (k < lg.length - 1 && lg[k] < s) k++; m = { d: c.d, i, P, j, k, x: c.x, y: c.y }; });
+  return m; }
+function empezarPunto(h) {
+  const P = h.P.map(q => q.slice()); let j = h.j; if (j < 0) { P.splice(h.k, 0, [h.x, h.y]); j = h.k; }
+  DIB.ed = { i: h.i, j, p: P, nuevo: h.j < 0, mov: false }; DIB.lineas = DIB.lineas.filter(l => l.ti !== h.i); DIB.im = DIB.cur = null; try { if (navigator.vibrate) navigator.vibrate(20); } catch (e) {  } pintarDibujo(); pintarVivo(); }
+function moverPuntoDib(q, tipo) { const E = DIB.ed, s = imanPunto(q[0], q[1], tipo); E.p[E.j] = s ? [s.x, s.y] : [q[0], q[1]]; E.mov = true; DIB.im = s ? [s.x, s.y] : null; vivoLuego(); }
+function soltarPuntoDib(vale) {
+  const E = DIB.ed, t = E && trazosDe(base())[E.i]; DIB.ed = null; DIB.im = null; if (!t) { pintarDibujo(); return; }
+  if (vale && E.mov) { const fig = t.t === 2, n = E.p.length, ve = [E.j - 1, E.j + 1].map(k => fig ? (k + n) % n : k).filter(k => k >= 0 && k < n), junta = ve.some(k => Math.hypot(E.p[k][0] - E.p[E.j][0], E.p[k][1] - E.p[E.j][1]) * escDib() < 10);
+    const p = t.p.slice(), nuevo = deW15(E.p[E.j]); if (junta) { if (!E.nuevo && n > (fig ? 3 : 2)) p.splice(E.j, 1); else if (!E.nuevo) p[E.j] = nuevo; } else if (E.nuevo) p.splice(E.j, 0, nuevo); else p[E.j] = nuevo;
+    if (fig && !anilloLimpio(p)) toast('Así la figura se cruza consigo misma y no se puede calcular su superficie. Con ↶ vuelve a como estaba.', 'err', 7000);
+    if (JSON.stringify(p) !== JSON.stringify(t.p)) cambiarDib(a => { a[E.i] = Object.assign({}, t, { p }); return a; }); }
+  pintarDibujo(); estadoDib();
 }
 
 function prepararDibujo() {
   const c = map.getContainer(), V = window, op = { capture: true, passive: false };
   DIB.iman = !!S.ajustes.dibIman; DIB.c = esHex(S.ajustes.dibC) ? S.ajustes.dibC : COL_DIB[S.ajustes.dibC] ? +S.ajustes.dibC : 0; DIB.g = GRO_DIB[S.ajustes.dibG] ? +S.ajustes.dibG : 0; const pn = map.createPane('dibujo'); pn.style.zIndex = 460; pn.style.pointerEvents = 'none';
   DIB.rend = L.svg({ padding: 1, pane: 'dibujo' }); DIB.capa = L.layerGroup().addTo(map); DIB.vivo = L.layerGroup().addTo(map);
-  map.on('zoomend', () => { if (trazosDe(base()).length) pintarDibujo(); if (DIB.on) pintarVivo(); }); map.on('moveend', () => { clearTimeout(DIB.tEtq); DIB.tEtq = setTimeout(() => apartarEtqDib(map), 420); if (DIB.on && DIB.iman && !DIB.tz) { clearTimeout(DIB.tIman); DIB.tIman = setTimeout(cargarIman, 250); } });
+  map.on('zoomend', () => { if (trazosDe(base()).length) pintarDibujo(); if (DIB.on) pintarVivo(); }); map.on('moveend', () => { clearTimeout(DIB.tEtq); DIB.tEtq = setTimeout(() => apartarEtqDib(map), 420); if (DIB.on && DIB.iman && !DIB.tz && !DIB.ed) { clearTimeout(DIB.tIman); DIB.tIman = setTimeout(cargarIman, 250); } });
   const enMapa = e => e.target && e.target.nodeType === 1 && c.contains(e.target) && !e.target.closest(FUERA_DIB);
   const pos = e => { const w = aW15(map.mouseEventToLatLng(e)); return [w.x, w.y]; };
   const calla = () => { clearTimeout(DIB.tTr); DIB.tr = true; DIB.tTr = setTimeout(() => { if (!DIB.ges || DIB.ges.toque) DIB.tr = false; }, 400); };
-  const soltar = guardarlo => { const g = DIB.ges; DIB.ges = null; if (!g) return; calla(); DIB.gomaHist = false; DIB.im = null; const tz = DIB.tz; DIB.tz = null; if (tz && guardarlo) acabarTrazo(tz); pintarVivo(); };
+  const soltar = guardarlo => { const g = DIB.ges; DIB.ges = null; if (!g) return; calla(); DIB.gomaHist = false; DIB.im = null; const tz = DIB.tz; DIB.tz = null; if (g.ed) soltarPuntoDib(guardarlo); else if (tz && guardarlo) acabarTrazo(tz); pintarVivo(); };
+  let mant = null; const noMant = () => { if (mant) { clearTimeout(mant.t); mant = null; } };
+  const esperaPunto = (e, tipo) => { noMant(); if (DIB.h === 'goma' || DIB.pl || DIB.ed || tipo === 'mouse' && e.button !== 0 || tipo === 'pen' && e.buttons & 34) return; const q = pos(e), r = (tipo === 'touch' ? 18 : 12) / escDib(); if (!lineaTocada(q[0], q[1], r)) return;
+    const id = e.pointerId; mant = { id, x: e.clientX, y: e.clientY, t: setTimeout(() => { mant = null; const h = DIB.on && !DIB.pl && lineaTocada(q[0], q[1], r); if (!h || (S.ajustes.candado && marcada(trazosDe(base())[h.i]))) { if (h) conCandado(); return; }
+      DIB.tz = null; DIB.ges = { id, tipo, x: e.clientX, y: e.clientY, t: Date.now(), ed: true }; clearTimeout(DIB.tTr); DIB.tr = true; try { c.setPointerCapture(id); } catch (_) { } if (map.dragging.enabled()) { map.dragging.disable(); map.dragging.enable(); } empezarPunto(h); }, MANT_ED) }; };
   V.addEventListener('pointerdown', e => {
     if (!DIB.on || ORD.on || afinando || !enMapa(e)) return; const tipo = e.pointerType || 'mouse', dedo = tipo === 'touch', lapiz = tipo === 'pen';
     if (dedo) DIB.dedos.add(e.pointerId); if (algoAbierto()) return;
     if (lapiz && !S.ajustes.dibLapiz) { S.ajustes.dibLapiz = true; guardar(); estadoDib(); }
     if (lapiz && S.ajustes.dibDedo === undefined) { S.ajustes.dibDedo = false; guardar(); estadoDib(); }
+    if (mant || dedo && DIB.dedos.size > 1) noMant(); if (DIB.ges && DIB.ges.ed) { e.stopPropagation(); return; }
+    if (!DIB.ges && !(dedo && DIB.dedos.size > 1)) esperaPunto(e, tipo);
     if (DIB.ges) {
       if (dedo && DIB.ges.tipo === 'touch') { const g = DIB.ges; if (g.toque) DIB.ges = null; else soltar(Date.now() - g.t > 300); DIB.tr = false; return; }
       if (!DIB.ges.toque) { e.stopPropagation(); return; } DIB.ges = null;
@@ -3890,18 +3953,19 @@ function prepararDibujo() {
   }, op);
   const seguirPunto = (q, tipo) => { const s = imanPunto(q[0], q[1], tipo); DIB.im = s ? [s.x, s.y] : null; DIB.cur = DIB.pl ? (DIB.im || q) : null; vivoLuego(); };
   V.addEventListener('pointermove', e => {
-    if (!DIB.on) return; const g = DIB.ges;
+    if (!DIB.on) return; const g = DIB.ges; if (mant && e.pointerId === mant.id && Math.hypot(e.clientX - mant.x, e.clientY - mant.y) > 8) noMant();
     if (!g) { if (e.pointerType === 'touch' || !enMapa(e) || DIB.h === 'goma' || DIB.h === 'mover') { if (DIB.im || DIB.cur) { DIB.im = DIB.cur = null; vivoLuego(); } return; } if (DIB.h === 'puntos' || DIB.iman) seguirPunto(pos(e), e.pointerType); return; }
     if (e.pointerId !== g.id) { if (!g.toque && c.contains(e.target)) e.stopPropagation(); return; } if (g.toque) return;
+    if (g.ed) { e.stopPropagation(); if (DIB.ed && (DIB.ed.mov || Math.hypot(e.clientX - g.x, e.clientY - g.y) > 5)) moverPuntoDib(pos(e), g.tipo); return; }
     e.stopPropagation(); const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : []; if (!ev.length) ev.push(e);
     for (const x of ev) { const q = pos(x); if (g.goma) borrarEn(q[0], q[1]); else if (DIB.tz) meterPunto(DIB.tz, q[0], q[1], g.tipo, x.pressure); else seguirPunto(q, g.tipo); } vivoLuego();
   }, op);
   V.addEventListener('pointerup', e => {
-    DIB.dedos.delete(e.pointerId); const g = DIB.ges; if (!DIB.on || !g || e.pointerId !== g.id) return;
+    DIB.dedos.delete(e.pointerId); noMant(); const g = DIB.ges; if (!DIB.on || !g || e.pointerId !== g.id) return;
     if (g.toque) { DIB.ges = null; if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < 10 && Date.now() - g.t < 700) { const q = pos(e); ponerVertice(q[0], q[1], g.tipo); } return; }
-    e.stopPropagation(); if (!g.goma && DIB.h === 'puntos') { const q = pos(e); ponerVertice(q[0], q[1], g.tipo); DIB.cur = null; } soltar(true);
+    e.stopPropagation(); if (!g.goma && !g.ed && DIB.h === 'puntos') { const q = pos(e); ponerVertice(q[0], q[1], g.tipo); DIB.cur = null; } soltar(true);
   }, op);
-  V.addEventListener('pointercancel', e => { DIB.dedos.delete(e.pointerId); if (DIB.ges && e.pointerId === DIB.ges.id) soltar(true); }, op);
+  V.addEventListener('pointercancel', e => { DIB.dedos.delete(e.pointerId); noMant(); if (DIB.ges && e.pointerId === DIB.ges.id) soltar(true); }, op);
   for (const n of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mousemove', 'mouseup']) V.addEventListener(n, e => { if (!DIB.on || !DIB.tr || !c.contains(e.target) || (e.target.closest && e.target.closest(FUERA_DIB))) return; e.stopPropagation(); if (e.cancelable && (n === 'touchstart' || n === 'mousedown')) e.preventDefault(); }, op);
   for (const n of ['click', 'dblclick', 'contextmenu']) V.addEventListener(n, e => { if (!DIB.on || !enMapa(e) || algoAbierto()) return; e.stopPropagation(); if (n === 'contextmenu') e.preventDefault(); }, op);
   V.addEventListener('keydown', e => {
@@ -4850,6 +4914,7 @@ function verEtiquetasRec() {
 function cambiarCapa(c) {
   S.ajustes.capa = c; guardar(); aplicarCapa(); cargarIman();
   if ((c === 'sigpac' || esParc(c)) && map && map.getZoom() < 13) { avisoZoomSig = true; toast((esParc(c) ? 'Parcelas SIGPAC elegidas' : 'Recintos SIGPAC elegidos') + ': se dibujan al acercarse (zoom 13 o más).', 'warn', 8000); }
+  else if (esParc(c) && map && map.getZoom() < zParc('zLin')) toast(`Parcelas SIGPAC: las lindes se ven desde el zoom ${zTxt(zParc('zLin'))}, como eligió en «Opciones» → «Aspecto del mapa».`, '', 8000);
   else if (esParc(c) && map && map.getZoom() < 15) toast('Parcelas SIGPAC: las lindes se ven ya; los números, al acercarse más (zoom 15 o más).', '', 6000);
 }
 function aplicarCapa() {
@@ -5808,7 +5873,7 @@ $('#menuBase').addEventListener('click', e => {
     S.cur = Object.keys(S.bases)[0]; guardar(); cambiarBase();
   }
   if (m === 'exportar') {
-    const out = { formato: 'base-territorial-sigpac', version: 1, guardado: new Date().toISOString(), base: { nombre: b.nombre, etq: b.etq || '', titulo: b.titulo, sol: b.sol || '', tit: b.tit || '', rega: b.rega || '', fin: b.fin || '', items: b.items, puntos: b.puntos, dib: b.dib } };
+    const out = { formato: 'base-territorial-sigpac', version: 1, guardado: new Date().toISOString(), base: { nombre: b.nombre, etq: b.etq || '', titulo: b.titulo, sol: b.sol || '', tit: b.tit || '', rega: b.rega || '', fin: b.fin || '', items: b.items, puntos: b.puntos, dib: b.dib, dibSb: b.dibSb } };
     descargar(`${nombreArchivo(b.nombre)}_${sello()}.json`, JSON.stringify(out, null, 1), 'application/json');
   }
   if (m === 'importar') $('#fileImp').click();
@@ -5821,6 +5886,7 @@ $('#menuBase').addEventListener('click', e => {
   if (m === 'spConectar') conectarApp();
   if (m === 'encA') { S.ajustes.encAnadir = bt.dataset.v; guardar(); rotuloEncA(); toast(bt.dataset.v === 'todo' ? 'Al añadir parcelas, el mapa encuadra todas.' : 'Al añadir parcelas, el mapa solo se mueve si la nueva no se ve.', ''); }
   if (m === 'halo') { S.ajustes.halo = bt.dataset.v; guardar(); rotuloHalo(); for (const c of [sigpacP, sigpacPN]) if (c && c._map) c.redraw(); toast(bt.dataset.v === 'no' ? 'Lindes del SIGPAC sin borde.' : 'Lindes del SIGPAC con borde.', ''); }
+  if (m === 'zLin' || m === 'zNum') ponerZoomParc(m, bt.dataset.v);
   if (m === 'ladosC') { S.ajustes.ladosC = bt.dataset.v; guardar(); rotuloLadosC(); pintarMapa(); toast(bt.dataset.v === 'puntos' ? 'Lados compartidos de la base: de puntos.' : 'Lados compartidos de la base: finos.', ''); }
   if (m === 'resGiro') { S.ajustes.resGiro = bt.dataset.v; guardar(); rotuloResGiro(); toast({ no: 'Girar con dos dedos: al momento. El mapa gira en cuanto giran los dedos.', poca: 'Girar con dos dedos: el mapa empieza a girar cuando los dedos han girado 10°.', normal: 'Girar con dos dedos: el mapa empieza a girar cuando los dedos han girado 20°, como antes.' }[bt.dataset.v], ''); }
   if (m === 'margen') { S.ajustes.margen = bt.dataset.v; guardar(); rotuloMargen(); encuadrar(); toast(`Margen del encuadre: ${bt.textContent.toLowerCase()}. Vale para el botón de encuadrar del mapa y para el plano impreso.`); }
@@ -5864,7 +5930,7 @@ $('#fileImp').onchange = async e => {
       .map(x => Object.assign({ id: uid(), ord: ent(x.ord), p: ent(x.p), m: ent(x.m), mn: String(x.mn || ''), a: ent(x.a), z: ent(x.z), pol: ent(x.pol), par: ent(x.par) }, ent(x.rec) ? { rec: ent(x.rec) } : {}, EST.includes(x.est) ? { est: x.est } : {}));
     nb.puntos = (Array.isArray(src.puntos) ? src.puntos : []).filter(p => p && isFinite(p.lat) && isFinite(p.lon))
       .map(p => ({ id: uid(), tipo: TIPOS[p.tipo] ? p.tipo : 'otro', desc: String(p.desc || ''), lat: +p.lat, lon: +p.lon, prec: p.prec == null ? null : +p.prec, origen: ['gps', 'mapa', 'utm'].includes(p.origen) ? p.origen : 'mapa', fecha: +p.fecha || Date.now() }));
-    { const d = limpiarDib(src.dib); if (d.length) nb.dib = d; }
+    { const d = limpiarDib(src.dib); if (d.length) { nb.dib = d; if (src.dibSb) nb.dibSb = 1; } }
     if (+src.fij) nb.fij = +src.fij; else if (nb.items.some(x => x.est)) nb.fij = Date.now();
     S.bases[nb.id] = nb; S.cur = nb.id; guardar(); cambiarBase(true);
     toast(`Abierta ${cq(nb.nombre)}: ${nb.items.length} parcelas y ${nb.puntos.length} puntos${conDib(nb)}.`);
@@ -5876,11 +5942,11 @@ const MAX_PEGAR = 60000;
 const b64url = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const deB64url = t => { const s = atob(t.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((t.length + 3) % 4)); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
 async function flujo(u8, Cls, modo) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new Cls(modo))).arrayBuffer()); }
-async function empaquetar(b) {
+async function empaquetar(b, nivel = 0) {
   const o = { f: 'bts', v: 1, id: b.id, n: b.nombre, e: b.etq || undefined, t: b.titulo && b.titulo !== b.nombre ? b.titulo : undefined, mod: b.modificada || Date.now(), c: b.creada,
     s: b.sol || undefined, ti: b.tit || undefined, r: b.rega || undefined, fi: b.fin || undefined, fj: b.fij || undefined,
     it: b.items.map(x => [x.ord, x.p, x.m, x.a, x.z, x.pol, x.par, x.mn || ''].concat(x.rec || x.est ? [x.rec || 0] : [], x.est ? [x.est === 'nueva' ? 'n' : 'q'] : [])),
-    pt: b.puntos.map(p => [p.tipo, p.desc || '', +(+p.lat).toFixed(7), +(+p.lon).toFixed(7), p.prec == null ? null : Math.round(p.prec * 10) / 10, p.origen, p.fecha]), di: b.dib && b.dib.length ? dibAPaquete(b.dib) : undefined };
+    pt: b.puntos.map(p => [p.tipo, p.desc || '', +(+p.lat).toFixed(7), +(+p.lon).toFixed(7), p.prec == null ? null : Math.round(p.prec * 10) / 10, p.origen, p.fecha]), di: b.dib && b.dib.length && !nivel ? dibAPaquete(b.dib) : undefined, dj: b.dib && b.dib.length && nivel ? dibApretado(b.dib, nivel) : undefined, ds: b.dib && b.dib.length && b.dibSb ? 1 : undefined };
   return b64url(await flujo(new TextEncoder().encode(JSON.stringify(o)), CompressionStream, 'deflate-raw'));
 }
 async function desempaquetar(t) {
@@ -5893,7 +5959,7 @@ async function desempaquetar(t) {
     puntos: o.pt.filter(p => Array.isArray(p) && isFinite(p[2]) && isFinite(p[3])).map(p => ({ id: uid(), tipo: TIPOS[p[0]] ? p[0] : 'otro', desc: String(p[1] || ''), lat: +p[2], lon: +p[3], prec: p[4] == null ? null : +p[4], origen: ['gps', 'mapa', 'utm'].includes(p[5]) ? p[5] : 'mapa', fecha: +p[6] || Date.now() })) };
   r.etq = o.e !== undefined ? String(o.e || '') : etqDeNombre(o.n, r); limpiarEtq(r);
   if (+o.fj) r.fij = +o.fj; else if (r.items.some(x => x.est)) r.fij = r.modificada || Date.now();
-  { const d = dibDePaquete(o.di); if (d.length) r.dib = d; }
+  { const d = o.dj ? dibDeApretado(String(o.dj)) : dibDePaquete(o.di); if (d.length) { r.dib = d; if (o.ds) r.dibSb = 1; } }
   if (NOMBRE_VIEJO.test(r.titulo)) r.titulo = '';
   r.nombre = nombreAuto(r); return r;
 }
@@ -5933,6 +5999,15 @@ function rotuloLadosC() { const v = S.ajustes.ladosC === 'puntos' ? 'puntos' : '
 rotuloLadosC();
 function rotuloHalo() { const v = S.ajustes.halo === 'no' ? 'no' : 'si'; for (const b of $$('#segHalo button')) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); } }
 rotuloHalo();
+const zTxt = z => z.toFixed(1).replace('.', ','), zParc = m => +S.ajustes[m] > 0 ? +S.ajustes[m] : 0;
+function ponerZoomParc(m, v) { if (!map) return; const z = Math.floor(map.getZoom() * 10 + 1e-6) / 10, que = m === 'zLin' ? 'Las lindes' : 'Los números', min = m === 'zLin' ? 13 : 14.5;
+  if (v === 'aqui' && z < min) { toast(`${que} de las parcelas no salen tan lejos. Acerque más el mapa y pulse otra vez «Desde este zoom».`, 'warn', 8000); return; }
+  if (v === 'aqui') S.ajustes[m] = z; else delete S.ajustes[m]; guardar(); verZoomParc(); rotuloZParc(); programarCortadas();
+  toast(v === 'aqui' ? `${que} de las parcelas del SIGPAC se ven desde aquí (zoom ${zTxt(z)}); más lejos, no.` : `${que} de las parcelas del SIGPAC, siempre que se pueda.`, '', 7000); }
+function verZoomParc() { const z = map.getZoom() + 0.005, c = map.getContainer().classList; c.toggle('sin-lin', z < zParc('zLin')); c.toggle('sin-nz', z < zParc('zNum')); }
+function rotuloZParc() { for (const [m, s] of [['zLin', 'ZLin'], ['zNum', 'ZNum']]) { const v = zParc(m); $('#est' + s).textContent = v ? `: desde el zoom ${zTxt(v)}` + (map ? ` (ahora, ${zTxt(Math.floor(map.getZoom() * 10 + 1e-6) / 10)})` : '') : ''; for (const b of $$(`#seg${s} button`)) { const on = (b.dataset.v === 'aqui') === !!v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } } }
+if (map) { map.on('zoom zoomend', verZoomParc); verZoomParc(); } rotuloZParc();
+$('#menuBase').addEventListener('toggle', rotuloZParc);
 function rotuloEncA() { const v = S.ajustes.encAnadir === 'todo' ? 'todo' : 'auto'; for (const b of $$('#segEncA button')) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); } }
 rotuloEncA();
 function rotuloEtqPP() { $('#btEtqPP').textContent = (S.ajustes.etqPP !== false ? '☑' : '☐') + ' Polígono:parcela bajo el número'; }
@@ -5942,20 +6017,21 @@ function rotuloInstalada() {
   bt.hidden = !S.ajustes.paInstalada && !/Android/i.test(navigator.userAgent);
   bt.textContent = (S.ajustes.paInstalada ? '✓ ' : '') + 'Abrir con la app de Power Apps instalada';
 }
-async function urlGuardarSP(b) {
-  const q = { accion: 'guardar', id: b.id, nombre: b.nombre, mod: String(b.modificada || Date.now()), resumen: resumenSP(b), d: await empaquetar(b), skipMobileRedirect: '1' };
+async function urlGuardarSP(b, nivel) {
+  const q = { accion: 'guardar', id: b.id, nombre: b.nombre, mod: String(b.modificada || Date.now()), resumen: resumenSP(b), d: await empaquetar(b, nivel), skipMobileRedirect: '1' };
   const u = S.ajustes.paUrl;
   return u + (u.includes('?') ? '&' : '?') + Object.entries(q).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
 }
-async function textoPegarSP(b) {
+async function textoPegarSP(b, nivel) {
   const sin = s => String(s || '').replace(/[|\r\n]+/g, ' ').trim();
-  return ['BTS1', b.id, String(b.modificada || Date.now()), sin(b.nombre), sin(resumenSP(b)), await empaquetar(b)].join('|');
+  return ['BTS1', b.id, String(b.modificada || Date.now()), sin(b.nombre), sin(resumenSP(b)), await empaquetar(b, nivel)].join('|');
 }
 async function guardarEnSP(b) {
   if (!enlaceApp()) return;
   guardar();
   try {
-    const [url, texto] = await Promise.all([urlGuardarSP(b), textoPegarSP(b)]);
+    let niv = 0, url = await urlGuardarSP(b); if (url.length > MAX_URL && trazosDe(b).length) { for (niv = 1; niv < 3 && (url = await urlGuardarSP(b, niv)).length > MAX_URL; niv++); if (niv === 3 && (url = await urlGuardarSP(b, 3)).length > MAX_URL) niv = 1; }
+    const texto = await textoPegarSP(b, niv);
     if (texto.length > MAX_PEGAR) { toast(`La base ${cq(b.nombre)} ocupa demasiado para SharePoint${b.dib ? ' por el dibujo: borre algo de lo escrito a mano' : ''}. No se ha mandado nada; puede usar «Guardar en archivo».`, 'err', 15000); return; }
     let copiada = false;
     try { await navigator.clipboard.writeText(texto); copiada = true; } catch (e) {  }
@@ -6406,7 +6482,7 @@ base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { tablaPegada: t => tablaPegada(t), leerSolicitud: f => leerSolicitud(f), zonasBase: b => zonasBase(b), subBase: (b, Z, i) => subBase(b, Z, i), txtDist: m => txtDist(m), tocarEncuadre: () => tocarEncuadre(), ENC, ZON, PMS, practicar: (r, w) => practicar(r, w), pasoDib: a => pasoDib(a), tarjetaDib: e => tarjetaDib(e), marcarDib: (e, x) => marcarDib(e, x), sumaDib: (b, f) => sumaDib(b, f), limpiarDib: a => limpiarDib(a), LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIAS() { return GUIAS; }, crearJuntos: () => crearJuntos(), esconderMsj: s => esconderMsj(s), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { dibApretado, dibDeApretado, conBorde: () => conBorde(), urlGuardarSP: (b, n) => urlGuardarSP(b, n), guardarEnSP: b => guardarEnSP(b), tablaPegada: t => tablaPegada(t), leerSolicitud: f => leerSolicitud(f), zonasBase: b => zonasBase(b), subBase: (b, Z, i) => subBase(b, Z, i), txtDist: m => txtDist(m), tocarEncuadre: () => tocarEncuadre(), ENC, ZON, PMS, practicar: (r, w) => practicar(r, w), pasoDib: a => pasoDib(a), tarjetaDib: e => tarjetaDib(e), marcarDib: (e, x) => marcarDib(e, x), sumaDib: (b, f) => sumaDib(b, f), limpiarDib: a => limpiarDib(a), LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIAS() { return GUIAS; }, crearJuntos: () => crearJuntos(), esconderMsj: s => esconderMsj(s), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS, VOZ, SIM, geoVoz, mirarLindes, pasoVoz, vozACero, vozAdelanto, simularVoz, ponerVoz };
 const numVersion = v => +(/[(]([0-9]+)[)]/.exec(v || '') || [])[1] || 0;
 function avisarVersion() {
@@ -6569,8 +6645,8 @@ const REPASOS = {
     { en: '#btResaltar', g: 'toque', t: 'Resaltar', mu: 'res', x: 'Un toque, y las parcelas que toque en el mapa quedan en amarillo fosforito para señalarlas. Otro toque en una la deja como estaba. No cambia la base ni sale en el plano, y vale con el candado echado.' },
     { en: '#btResaltar', g: '', t: 'De resaltadas a la base', x: 'Mientras resalta, arriba salen «Añadir a la base» y «Quitar de la base», que lo hacen con todas las resaltadas a la vez. «Quitar todas» solo borra el resaltado.' },
     { en: '#btResaltar', g: 'larga', t: 'Dibujar', x: 'Manténgalo pulsado y el botón se convierte en un lápiz. Con un lápiz digital, él dibuja y los dedos mueven el mapa; sin él, un dedo dibuja y dos lo mueven. Otro toque en el botón termina.' },
-    { en: '#btResaltar', g: '', t: 'A mano, punto a punto e imán', x: 'Al dibujar, arriba sale una barra: a mano, para escribir o trazar libre; punto a punto, para líneas rectas y figuras; y el imán, que sigue las lindes. También están la goma, los colores y el grosor.' },
-    { en: '#btResaltar', g: '', t: 'Hectáreas de lo dibujado', x: 'Una figura cerrada enseña sus hectáreas. Y una línea punto a punto que cruce una parcela de la base de lado a lado da las de cada trozo. Llevan * porque están calculadas: no son las oficiales.' },
+    { en: '#btResaltar', g: '', t: 'A mano, punto a punto e imán', x: 'Al dibujar, arriba sale una barra: a mano, para escribir o trazar libre; punto a punto, para líneas rectas y figuras; y el imán, que sigue las lindes. También están la goma, los colores y el grosor. Para cambiar una línea ya hecha, manténgala pulsada: sale una esquina que puede arrastrar.' },
+    { en: '#btResaltar', g: '', t: 'Hectáreas de lo dibujado', x: 'Una figura cerrada enseña sus hectáreas. Y una línea punto a punto que cruce una parcela de la base de lado a lado da las de cada trozo; y otra que corte uno de esos trozos lo vuelve a partir. Llevan * porque están calculadas: no son las oficiales.' },
     { en: '#btResaltar', g: '', t: 'Lo dibujado, a la base', mu: 'dib', x: 'Cuando termine de dibujar, toque esas hectáreas: «Añadir a la base» o «Quitar de la base». Lo añadido queda en azul, lo quitado en amarillo, y cuentan en el total en línea aparte. «Solo dibujo» lo deja como estaba. Hace falta quitar el candado.' }
   ],
   gestos: [

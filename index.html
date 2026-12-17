@@ -15,7 +15,7 @@
       crossorigin="anonymous" referrerpolicy="no-referrer">
 <style>
 :root{--ink:#1d2329;--mut:#5d6873;--line:#d8dde2;--bg:#f4f5f6;--panel:#fff;--red:#e10600;--red-bg:#fdecea;--acc:#11607e;--acc-dk:#0b4a61;
-  --ok:#0b7a3e;--puerta:#0b7a3e;--manejo:#1c5fc4;--otro:#7a4fb8;--mor:#8e1fa8;--ama:#f5c400;--ama-dk:#8a6d00;--azu:#1e88e5;--warn:#a85d00;--warn-bg:#fff4e0;--focus:#1c5fc4}
+  --ok:#0b7a3e;--puerta:#0b7a3e;--manejo:#1c5fc4;--otro:#7a4fb8;--nota:#8a6d00;--mor:#8e1fa8;--ama:#f5c400;--ama-dk:#8a6d00;--azu:#1e88e5;--warn:#a85d00;--warn-bg:#fff4e0;--focus:#1c5fc4}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -333,7 +333,7 @@ body.sin-cab #map.dibujando #rotuloMapa{display:none}
 .etq-dib{width:0;height:0}
 .etq-dib.sepz span{font-size:15px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
 .etq-dib span{position:absolute;transform:translate(-50%,-50%);font:700 13px/1 "Segoe UI",Arial,sans-serif;color:#111;background:rgba(255,255,255,.86);border-radius:5px;padding:3px 5px;white-space:nowrap}
-#map.sin-etq .etq-dib{visibility:hidden}
+#map.sin-etq .etq-dib,#map.sin-etq .bub.nota{visibility:hidden}
 .etq-dib.leaflet-interactive span{cursor:pointer}
 .etq-dib.leaflet-interactive span::after{content:'';position:absolute;inset:-11px -8px}
 .etq-dib.n span{color:#0d5ea8;border:1.5px solid var(--azu)}
@@ -385,6 +385,7 @@ body.sin-cab #map.dibujando #rotuloMapa{display:none}
   border:2px solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.45);-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .sym.puerta{background:var(--puerta);border-radius:4px}
 .sym.manejo{background:var(--manejo);border-radius:50%}
+.sym.nota{background:var(--nota);border-radius:6px}
 .sym.otro{background:var(--otro);border-radius:50% 50% 50% 0}
 
 .leaflet-container path.leaflet-interactive:focus,.leaflet-container path.leaflet-interactive:focus-visible{outline:none}
@@ -429,9 +430,17 @@ body.sin-cab #map.dibujando #rotuloMapa{display:none}
 .bub.puerta,.bubl.puerta{--c:var(--puerta)}
 .bub.manejo,.bubl.manejo{--c:var(--manejo)}
 .bub.otro,.bubl.otro{--c:var(--otro)}
+.bub.nota{--c:#fffbe0}
 .pmk{width:0;height:0}
 .pmk .bub{position:absolute;padding:2px 7px;border-radius:8px;background:var(--c);color:#fff;font:700 12.5px/16px "Segoe UI",Arial,sans-serif;white-space:nowrap;
   border:2px solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.45),0 2px 5px rgba(0,0,0,.3);cursor:pointer;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pmk .bub.nota{color:#1b1b1b;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere;width:max-content;max-width:170px;text-align:left;border-color:#8a6d00;box-shadow:0 2px 5px rgba(0,0,0,.35)}
+#map.etq-s .pmk .bub.nota{max-width:90px;white-space:nowrap;font-size:11px}
+#map.etq-s .pmk .bub.nota b{display:block;overflow:hidden;text-overflow:ellipsis}
+.pmk .bub.nota b{font-weight:600}
+.pmk .bub.nota.d-n::before{border-top-color:#8a6d00}.pmk .bub.nota.d-s::before{border-bottom-color:#8a6d00}.pmk .bub.nota.d-e::before{border-right-color:#8a6d00}.pmk .bub.nota.d-w::before{border-left-color:#8a6d00}
+.pp textarea.nTxt{width:100%;min-height:58px;font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;resize:vertical;box-sizing:border-box}
+.pp .nVa{display:flex;flex-direction:column;gap:2px;margin:2px 0 4px}.pp .nVa label{display:flex;align-items:center;gap:8px;min-height:32px}.pp .nVa input{width:20px;height:20px;margin:0;flex:none}
 .pmk .bub::before,.pmk .bub::after{content:"";position:absolute;width:0;height:0;border:0 solid transparent}
 .pmk .bub.d-n{left:0;bottom:9px;transform:translateX(-50%)}
 .pmk .bub.d-n::before{top:100%;left:50%;margin-left:-8px;border-width:11px 8px 0;border-top-color:#fff}
@@ -951,7 +960,7 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
         <select id="selBN"><option value="no">En color</option><option value="si">En blanco y negro (parcelas rayadas)</option></select></label>
       <label class="fld" style="margin-top:8px"><span>Tamaño de los números (globitos, polígono:parcela y parcelario SIGPAC)</span>
         <select id="selTam"><option value="g">Grande (como antes)</option><option value="n">Normal</option><option value="p">Pequeño</option><option value="mp">Muy pequeño</option></select></label>
-      <label class="chk"><input type="checkbox" id="chkPtsImp" checked> Incluir puerta e instalaciones de manejo</label>
+      <label class="chk"><input type="checkbox" id="chkPtsImp" checked> Incluir puerta, instalaciones de manejo y textos</label>
       <label class="chk"><input type="checkbox" id="chkDibImp" checked> Incluir el dibujo hecho sobre el mapa</label>
       <div class="btns" style="align-items:center"><button class="btn pri" id="btPrint">Imprimir…</button><button type="button" class="q" data-ayuda="ayImp" aria-label="Ayuda" aria-expanded="false">?</button></div>
       <p class="hint ay" id="ayImp" hidden>Con la relación «En el plano», todo cabe en una hoja: la lista de parcelas (nº, municipio INE:polígono:parcela) va en un lado del plano, sin tapar ninguna. «En hoja aparte»: la relación con superficies y usos va en la hoja 2 y siguientes. Si la base tiene zonas separadas (más de 500 m entre parcelas), sale una hoja por zona, cada una con su escala, su superficie y un croquis con la distancia a las demás; la relación y el total siguen siendo de toda la base. Para obtener un PDF, elija «Guardar como PDF» en el diálogo de impresión.</p>
@@ -1142,15 +1151,15 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '17/12/2026 (165)';
+const VERSION = '17/12/2026 (166)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
   21: 'Huelva', 22: 'Huesca', 23: 'Jaén', 24: 'León', 25: 'Lleida', 26: 'La Rioja', 27: 'Lugo', 28: 'Madrid', 29: 'Málaga', 30: 'Murcia', 31: 'Navarra',
   32: 'Ourense', 33: 'Asturias', 34: 'Palencia', 35: 'Las Palmas', 36: 'Pontevedra', 37: 'Salamanca', 38: 'S. C. de Tenerife', 39: 'Cantabria', 40: 'Segovia',
   41: 'Sevilla', 42: 'Soria', 43: 'Tarragona', 44: 'Teruel', 45: 'Toledo', 46: 'Valencia', 47: 'Valladolid', 48: 'Bizkaia', 49: 'Zamora', 50: 'Zaragoza' };
-const TIPOS = { puerta: 'Puerta de entrada', manejo: 'Instalaciones de manejo', otro: 'Otro punto' };
-const LETRA = { puerta: 'P', manejo: 'M', otro: 'O' };
+const TIPOS = { puerta: 'Puerta de entrada', manejo: 'Instalaciones de manejo', otro: 'Otro punto', nota: 'Texto' };
+const LETRA = { puerta: 'P', manejo: 'M', otro: 'O', nota: 'T' };
 const ROJO = '#e10600';
 const AMARILLO = '#f5c400', AZUL = '#1e88e5', EST = ['nueva', 'quitada'];
 let modoCampo = null;
@@ -3093,7 +3102,7 @@ const MED = { on: false, quieto: false, parar: false };
 const LIG = { on: false, dedo: -1e9, t: null, raf: 0, ms: [], u: 0, n: 0, fin: 0, malos: [], prueba: false };
 const SOLO = { on: false, etq: false };
 const GLB = { t: null, lista: [], copias: null, movidos: 0, n: 0 };
-const ENC = { c: null, z: null, zona: 0, t: 0 };
+const ENC = { solo: 0, c: null, z: null, zona: 0, t: 0 };
 let avisoZoomSig = false;
 function difAng(a, b) { return ((b - a + 540) % 360) - 180; }
 function esMovil() { return window.innerWidth <= 760; }
@@ -3828,7 +3837,8 @@ function tarjetaDib(e) {
     ${S.ajustes.candado ? '<div style="margin:4px 0">Con el candado echado no se puede añadir ni quitar de la base.</div>' : `<div class="b" style="margin-top:6px">
       ${es === 'n' ? '' : `<button type="button" data-e="n"${nada(mas) ? ' disabled' : ''}>Añadir a la base ${nada(mas) ? '(ya está dentro)' : `(+ ${ha(mas)} ha*)`}</button>`}
       ${es === 'q' ? '' : `<button type="button" data-e="q"${nada(menos) ? ' disabled' : ''}>Quitar de la base ${nada(menos) ? '(está fuera)' : `(− ${ha(menos)} ha*)`}</button>`}
-      ${es ? '<button type="button" data-e="">Solo dibujo (no cuenta)</button>' : ''}</div>`}`;
+      ${es ? '<button type="button" data-e="">Solo dibujo (no cuenta)</button>' : ''}</div>`}<div class="b" style="margin-top:6px"><button type="button" class="nPon">Poner un texto aquí</button></div>`;
+  $('.nPon', box).onclick = ev => { ev.stopPropagation(); escribirNota(e.pe[0], e.pe[1]); };
   box.onclick = ev => { const k = ev.target.closest('button[data-e]'); if (!k) return; map.closePopup(); marcarDib(e, k.dataset.e); };
   L.popup({ maxWidth: 300, minWidth: 220 }).setLatLng(e.pe).setContent(box).openOn(map);
 }
@@ -3989,13 +3999,19 @@ if (HAY_MAPA) {
   const ctlCapas = L.control.layers(Object.fromEntries(Object.keys(FONDOS).map(k => [FONDOS[k].n, fondos[k]])), { 'Parcelas SIGPAC (lindes y números)': sigpacP, 'Parcelas SIGPAC, lindes negras': sigpacPN, 'Recintos SIGPAC': sigpacR, 'Parcelario de Catastro': catastro }, { position: 'topright' });
   ctlCapas._checkDisabledLayers = function () { };
   ctlCapas.addTo(map); map._ctlCapas = ctlCapas;
+  L.DomEvent.off(ctlCapas.getContainer(), { mouseenter: ctlCapas._expandSafely, mouseleave: ctlCapas.collapse }, ctlCapas);
+  { const k = ctlCapas.getContainer().querySelector('.leaflet-control-layers-toggle'); let g = null; k.draggable = false;
+    k.addEventListener('pointerdown', e => { g = e.pointerType === 'mouse' || !e.isPrimary ? null : { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now() }; });
+    window.addEventListener('pointerup', e => { const h = g; if (!h || e.pointerId !== h.id) return; g = null; if (Date.now() - h.t > 500 || Math.hypot(e.clientX - h.x, e.clientY - h.y) > 26) return;
+      setTimeout(() => { const c = map.getContainer().classList; if (!ORD.on && !c.contains('sin-botones-der') && !c.contains('con-tarjeta') && !ctlCapas.getContainer().classList.contains('leaflet-control-layers-expanded')) ctlCapas.expand(); }, 90); }, true);
+    window.addEventListener('pointercancel', () => { g = null; }, true); }
   map.on('popupopen', () => { ctlCapas.collapse(); map.getContainer().classList.add('con-tarjeta'); });
   map.on('popupclose', () => setTimeout(() => { if (!map._popup || !map.hasLayer(map._popup)) map.getContainer().classList.remove('con-tarjeta'); }, 0));
   { const sep = ctlCapas.getContainer().querySelector('.leaflet-control-layers-separator'); if (sep) sep.insertAdjacentHTML('afterend', '<div class="capas-tit">Parcelario (uno a la vez)</div>'); }
   { const f = ctlCapas.getContainer().querySelector('.leaflet-control-layers-base'); if (f) f.insertAdjacentHTML('beforebegin', '<div class="capas-cab"><div class="capas-tit">Fondo</div><button type="button" class="capas-x" title="Cerrar" aria-label="Cerrar las capas">×</button></div>'); }
   { const x = ctlCapas.getContainer().querySelector('.capas-x'); let t = 0; const abre = ctlCapas.expand; ctlCapas.expand = function () { if (!this.getContainer().classList.contains('leaflet-control-layers-expanded')) t = Date.now(); return abre.call(this); };
     if (x) x.addEventListener('click', e => { L.DomEvent.stop(e); if (Date.now() - t > 350) ctlCapas.collapse(); }); }
-  map.on('dragstart zoomstart', () => ctlCapas.collapse());
+  map.on('dragstart', () => ctlCapas.collapse()); map.on('zoomstart', () => { if (Date.now() > ENC.solo) ctlCapas.collapse(); });
   ctlCapas.getContainer().addEventListener('click', e => {
     const t = e.target; if (!t.matches || !t.matches('.leaflet-control-layers-overlays input') || !t.checked) return;
     for (const o of ctlCapas.getContainer().querySelectorAll('.leaflet-control-layers-overlays input')) if (o !== t) o.checked = false;
@@ -4709,7 +4725,7 @@ function menuTipoPunto(box, u, elegir, volver, acc) {
       <label class="fld" style="margin:8px 0 6px"><span>Descripción (opcional)</span><input type="text" class="ctxDesc" autocomplete="off" placeholder="Manga, embarcadero, corrales…"></label>
       <div style="font-weight:600;margin:2px 0 5px">¿Qué tipo de ubicación es?</div><div class="b tipos"></div>`;
   const boton = (html, fn) => { const x = document.createElement('button'); x.innerHTML = html; x.onclick = fn; $('.b', box).appendChild(x); };
-  for (const tp of Object.keys(TIPOS)) boton(`<span class="sym ${tp}" style="width:20px;height:20px;font-size:10px;vertical-align:middle;margin-right:6px">${LETRA[tp]}</span>${esc(TIPOS[tp])}`, () => elegir({ tipo: tp, desc: $('.ctxDesc', box).value.trim() }));
+  for (const tp of Object.keys(TIPOS)) if (tp !== 'nota') boton(`<span class="sym ${tp}" style="width:20px;height:20px;font-size:10px;vertical-align:middle;margin-right:6px">${LETRA[tp]}</span>${esc(TIPOS[tp])}`, () => elegir({ tipo: tp, desc: $('.ctxDesc', box).value.trim() }));
   boton('Volver', volver);
 }
 function menuChincheta(paso) {
@@ -4724,6 +4740,7 @@ function menuChincheta(paso) {
       <div class="sig" style="margin:5px 0">Consultando el SIGPAC…</div><div class="b"></div><div class="b g2"></div><div class="gmh">También se mueve arrastrándola o manteniendo pulsado el sitio nuevo.</div>`;
     const cerrar = fn => () => { cerrarMenuCtx(); fn(); };
     boton('Guardar ubicación', () => menuChincheta('tipo'), 'pri');
+    boton('Poner un texto aquí', ev => { ev.stopPropagation(); quitarChincheta(); escribirNota(lat, lon); });
     boton('Mover la chincheta', () => empezarAfinar());
     boton('Copiar UTM', cerrar(() => copiar(fUTMcopia(u))), '', '.g2');
     boton('Google Maps', cerrar(() => abrirMaps(lat, lon, false, etiquetaMaps(null))), '', '.g2');
@@ -4790,7 +4807,7 @@ function puntoEtiquetaRecinto(rec) {
 const etqPP = it => `${it.pol}:${it.par}${it.rec ? ':' + it.rec : ''}`;
 const iconoNum = it => L.divIcon({ className: 'lbl' + (it.est === 'nueva' ? ' azu' : it.est === 'quitada' ? ' ama' : it.rec ? ' mor' : ''), html: `<span>${it.ord}</span>${S.ajustes.etqPP !== false ? `<i>${etqPP(it)}</i>` : ''}`, iconSize: [0, 0] });
 function tamEtiquetas() { if (!map) return; const z = map.getZoom(), c = map.getContainer(); c.classList.toggle('etq-m', z >= 14 && z < 16); c.classList.toggle('etq-s', z < 14); }
-const iconoPunto = (tipo, ref) => L.divIcon({ className: 'pmk', html: `<span class="bub ${tipo} d-n">${esc(ref)}</span>`, iconSize: [0, 0] });
+const iconoPunto = (tipo, ref, txt) => L.divIcon({ className: 'pmk', html: `<span class="bub ${tipo} d-n">${tipo === 'nota' ? `<b>${esc(txt || '…')}</b>` : esc(ref)}</span>`, iconSize: [0, 0] });
 const DIRS_BUB = ['n', 'e', 'w', 's'];
 function cajaBub(p, d, w, h) {
   const g = 9;
@@ -4899,7 +4916,7 @@ function pintarMapa() {
   }
   verEtiquetasRec();
   for (const [p, ref] of refsPuntos(base().puntos)) {
-    const m = L.marker([p.lat, p.lon], { icon: iconoPunto(p.tipo, ref), keyboard: false, ptId: p.id });
+    const m = L.marker([p.lat, p.lon], { icon: iconoPunto(p.tipo, ref, p.desc), keyboard: false, ptId: p.id });
     m.on('click', ev => { L.DomEvent.stop(ev); if (trasPulsacionLarga()) return; abrirPopup(L.latLng(p.lat, p.lon), { punto: p, ref }); });
     grpPts.addLayer(m);
   }
@@ -5134,14 +5151,14 @@ function enEncuadre() {
   if (!map || !ENC.c || Math.abs(map.getZoom() - ENC.z) > 0.02) return false;
   return map.project(map.getCenter()).distanceTo(map.project(ENC.c)) < 3;
 }
-function reencuadrar(ms) { if (enEncuadre()) setTimeout(() => { if (enEncuadre()) encuadrar(ENC.zona); }, ms || 0); }
+function reencuadrar(ms) { if (enEncuadre()) setTimeout(() => { if (enEncuadre()) { ENC.solo = Date.now() + 400; encuadrar(ENC.zona); } }, ms || 0); }
 let TOQUE_MAPA = 0;
 function encuadrarAlLlegar(id) {
   const t0 = Date.now(); let primero = true;
   const mirar = () => {
     const b = S.bases[id];
     if (TOQUE_MAPA >= t0 || S.cur !== id || !b || Date.now() - t0 > 120000) return;
-    if (!map || b.items.some(it => { const d = datos(it); return !d || d.st === 'cargando'; })) { if (map && primero) encuadrar(); primero = false; setTimeout(mirar, 300); return; }
+    ENC.solo = Date.now() + 400; if (!map || b.items.some(it => { const d = datos(it); return !d || d.st === 'cargando'; })) { if (map && primero) encuadrar(); primero = false; setTimeout(mirar, 300); return; }
     encuadrar();
   };
   setTimeout(mirar, 300);
@@ -5337,7 +5354,7 @@ async function abrirPopup(ll, op) {
   if (esMovil() && $('#side').classList.contains('open')) { abrirPanel(false); await sleep(300); }
   const lat = ll.lat, lon = ll.lng, u = utmDe(lat, lon);
   const box = L.DomUtil.create('div', 'pp');
-  const titulo = op.punto ? `<b><span class="sym ${op.punto.tipo}" style="width:22px;height:22px;font-size:10px;vertical-align:middle">${esc(op.ref)}</span> ${esc(TIPOS[op.punto.tipo])}</b>${op.punto.desc ? ' · ' + esc(op.punto.desc) : ''}${op.punto.prec ? `<div class="mgErr">${txtMargen(op.punto.prec)}</div>` : '<br>'}`
+  const titulo = op.punto ? `<b><span class="sym ${op.punto.tipo}" style="width:22px;height:22px;font-size:10px;vertical-align:middle">${esc(op.ref)}</span> ${esc(TIPOS[op.punto.tipo])}</b>${op.punto.desc ? ' · ' + esc(op.punto.desc) : ''}${op.punto.tipo === 'nota' && txtVa(op.punto) ? `<div style="color:var(--mut)">Unido a: ${esc(txtVa(op.punto))}</div>` : ''}${op.punto.prec ? `<div class="mgErr">${txtMargen(op.punto.prec)}</div>` : '<br>'}`
     : op.gps ? `<b>Mi posición</b><div class="mgErr${op.gps.acc > 30 ? ' mal' : ''}">${txtMargen(op.gps.acc, true)}</div>` : '';
   box.innerHTML = `${titulo}<div style="color:var(--mut);font-size:12px">UTM ETRS89 · huso ${u.h}</div>
     <div class="utm con-cp"><span>${fUTM(u)}</span><button type="button" class="cpUTM" title="Copiar las coordenadas UTM" aria-label="Copiar las coordenadas UTM"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button></div>
@@ -5347,9 +5364,10 @@ async function abrirPopup(ll, op) {
   const b = $('.b', box), sig = $('.sig', box);
   const boton = (txt, fn, pri) => { const x = document.createElement('button'); x.textContent = txt; if (pri) x.className = 'pri'; x.onclick = fn; b.appendChild(x); return x; };
   $('.cpUTM', box).onclick = () => copiar(fUTMcopia(u));
+  const esNota = op.punto && op.punto.tipo === 'nota'; if (esNota) boton('Cambiar el texto', ev => { ev.stopPropagation(); escribirNota(lat, lon, op.punto); }, true);
   if (op.punto) {
-    boton('Mover este punto', () => moverPunto(op.punto));
-    boton('Borrar este punto', () => { if (confirm('¿Borrar este punto?')) { borrarPunto(op.punto.id); map.closePopup(); } });
+    boton(esNota ? 'Mover el texto' : 'Mover este punto', () => moverPunto(op.punto));
+    boton(esNota ? 'Borrar el texto' : 'Borrar este punto', () => { if (confirm(esNota ? '¿Borrar este texto?' : '¿Borrar este punto?')) { borrarPunto(op.punto.id); map.closePopup(); } });
   }
   if (op.gps) boton('Guardar ubicación', ev => {
     ev.stopPropagation();
@@ -5358,6 +5376,7 @@ async function abrirPopup(ll, op) {
     pintarMargen();
     popup.update();
   }, true);
+  if (!op.punto && !op.gps) boton('Poner un texto aquí', ev => { ev.stopPropagation(); escribirNota(lat, lon); });
   popup = L.popup({ maxWidth: 300, autoPanPaddingTopLeft: [10, 10], autoPanPaddingBottomRight: [10, GPS.watch !== null ? 70 : 20] }).setLatLng(ll).setContent(box).openOn(map);
   consultaPunto(lat, lon).then(async q => {
     if (!q) { sig.textContent = 'Aquí no hay ningún recinto SIGPAC.'; return; }
@@ -5395,23 +5414,48 @@ async function abrirPopup(ll, op) {
   }).catch(e => { sig.className = 'sig err'; sig.textContent = e.message; if (popup) popup.update(); });
 }
 
-const ORDEN_TIPO = { puerta: 0, manejo: 1, otro: 2 };
+const leerVa = v => Array.isArray(v) && /^[prt]$/.test(v[0]) ? { va: [v[0]].concat([1, 2, 3, 4, 5, 6, 7].map(i => Math.max(0, parseInt(v[i], 10) || 0))) } : null;
+function trozoEn(lat, lon) {
+  const b = base(), tr = trazosDe(b); let m = null; for (const e of medidasDib(b)) { const c = e.c || (tr[e.i] && anilloLimpio(tr[e.i].p) || []).map(q => [q[1], q[0]]); if (c.length > 2 && dentroDe(c, lon, lat) && (!m || e.ha < m.ha)) m = e; } return m; }
+const txtVa = (p, corto) => { const v = p.va; if (!v) return ''; const t = v[0] === 't' && trozoEn(p.lat, p.lon), par = v[5] ? `Pol. ${v[5]} Parc. ${v[6]}${v[0] === 'r' && v[7] ? ' Rec. ' + v[7] : ''}` : '';
+  return t ? `trozo de ${ha(t.ha)} ha*${par ? ' de ' + par : ''}` : par; };
+async function unirNota(p, va) {
+  let q = null; try { q = await consultaPunto(p.lat, p.lon); } catch (e) {  }
+  if (!q && va !== 't') { delete p.va; return; } p.va = [va, +(q && q.provincia) || 0, +(q && q.municipio) || 0, +(q && q.agregado) || 0, +(q && q.zona) || 0, +(q && q.poligono) || 0, +(q && q.parcela) || 0, +(q && q.recinto) || 0]; }
+let notaBorr = '';
+function escribirNota(lat, lon, nota) {
+  const box = L.DomUtil.create('div', 'pp'), tz = trozoEn(lat, lon), pre = nota && nota.va ? nota.va[0] : tz ? 't' : S.ajustes.modo === 'recinto' ? 'r' : 'p';
+  box.innerHTML = `<b>${nota ? 'Cambiar el texto' : 'Texto en el mapa'}</b><textarea class="nTxt" maxlength="200" rows="2" placeholder="Escriba el texto" aria-label="Texto"></textarea>
+    <div class="nVa"><span style="color:var(--mut);font-size:13px">Unido a:</span>${tz ? `<label><input type="radio" name="nVa" value="t"><span>Este trozo (${ha(tz.ha)} ha*)</span></label>` : ''}<label><input type="radio" name="nVa" value="p"><span class="nP">La parcela</span></label><label><input type="radio" name="nVa" value="r"><span class="nR">El recinto</span></label></div>
+    <div class="b"><button type="button" class="pri nOk">Guardar</button><button type="button" class="nNo">Cancelar</button></div>`;
+  const ta = $('.nTxt', box), sel = v => { const x = $(`input[value="${v}"]`, box) || $('input[value="p"]', box); x.checked = true; }; ta.value = nota ? nota.desc : notaBorr; sel(pre);
+  consultaPunto(lat, lon).then(q => { if (!q) return; $('.nP', box).textContent = `La parcela ${q.poligono}/${q.parcela}`; $('.nR', box).textContent = `El recinto ${q.poligono}/${q.parcela}/${q.recinto}`; }, () => {});
+  const pop = L.popup({ maxWidth: 300, minWidth: 230, closeOnClick: false, autoPanPaddingTopLeft: [10, 10], autoPanPaddingBottomRight: [10, 20] });
+  pop.on('remove', () => { if (!nota) notaBorr = ta.value.trim(); });
+  $('.nNo', box).onclick = ev => { ev.stopPropagation(); ta.value = ''; map.closePopup(pop); };
+  $('.nOk', box).onclick = async ev => { ev.stopPropagation(); const t = ta.value.trim().replace(/\n{3,}/g, '\n\n'), va = $('input:checked', box).value; if (!t) { ta.focus(); toast('Escriba el texto antes de guardar.', 'warn'); return; }
+    const b = base(), p = nota || { id: uid(), tipo: 'nota', desc: '', lat: +(+lat).toFixed(7), lon: +(+lon).toFixed(7), prec: null, origen: 'mapa', fecha: Date.now() }; p.desc = t; p.fecha = Date.now(); if (!nota) { b.puntos.push(p); ta.value = ''; } map.closePopup(pop);
+    await unirNota(p, va); guardar(); pintar(); toast(`Texto guardado${txtVa(p) ? '. Unido a: ' + txtVa(p) : ''}. Tóquelo para cambiarlo, moverlo o borrarlo.`, 'ok', 6000); };
+  popup = pop; pop.setLatLng([lat, lon]).setContent(box).openOn(map); if (!matchMedia('(pointer:coarse)').matches) ta.focus();
+}
+
+const ORDEN_TIPO = { puerta: 0, manejo: 1, otro: 2, nota: 3 };
 function refsPuntos(pts) { const c = {}; return pts.map((p, i) => ({ p, i })).sort((a, b) => ((ORDEN_TIPO[a.p.tipo] ?? 3) - (ORDEN_TIPO[b.p.tipo] ?? 3)) || a.i - b.i).map(({ p }) => { c[p.tipo] = (c[p.tipo] || 0) + 1; return [p, LETRA[p.tipo] + c[p.tipo]]; }); }
 function guardarPunto(m, lat, lon, prec, origen) {
   const b = base();
-  if (m.mover) { const p = b.puntos.find(x => x.id === m.mover); if (p) Object.assign(p, { lat, lon, prec, origen, fecha: Date.now() }); toast('Punto movido.'); }
+  if (m.mover) { const p = b.puntos.find(x => x.id === m.mover); if (p) { Object.assign(p, { lat, lon, prec, origen, fecha: Date.now() }); if (p.tipo === 'nota' && p.va) unirNota(p, p.va[0] === 't' && !trozoEn(lat, lon) ? 'p' : p.va[0]).then(() => { guardar(); pintar(); }); } toast(p && p.tipo === 'nota' ? 'Texto movido.' : 'Punto movido.'); }
   else { b.puntos.push({ id: uid(), tipo: m.tipo, desc: m.desc || '', lat, lon, prec, origen, fecha: Date.now() }); toast(`Guardado: ${TIPOS[m.tipo]}${prec ? ' (± ' + Math.round(prec) + ' m)' : ''}. ${fUTM(utmDe(lat, lon))}`); }
   guardar(); pintar();
 }
 function borrarPunto(id) { const b = base(); b.puntos = b.puntos.filter(p => p.id !== id); guardar(); pintar(); }
 function pintarPuntos() {
   const ul = $('#pts'), pts = base().puntos;
-  if (!pts.length) { ul.innerHTML = '<li class="empty">Sin puntos. Guarde la puerta de entrada y las instalaciones de manejo con el GPS, tocando el mapa o escribiendo sus coordenadas UTM.</li>'; return; }
+  if (!pts.length) { ul.innerHTML = '<li class="empty">Sin puntos. Guarde la puerta de entrada y las instalaciones de manejo con el GPS, tocando el mapa o escribiendo sus coordenadas UTM. Para poner un texto, toque el mapa y elija «Poner un texto aquí».</li>'; return; }
   const org = { gps: 'GPS', mapa: 'marcado en el mapa', utm: 'escrito a mano' };
   ul.innerHTML = refsPuntos(pts).map(([p, ref]) => {
     const u = utmDe(p.lat, p.lon);
     return `<li class="pt" data-id="${p.id}"><span class="ref"><span class="sym ${p.tipo}">${esc(ref)}</span></span>
-      <span><b>${esc(TIPOS[p.tipo])}</b></span>
+      <span><b>${esc(TIPOS[p.tipo])}</b>${p.tipo === 'nota' && txtVa(p) ? ` <small>· ${esc(txtVa(p))}</small>` : ''}</span>
       <input type="text" value="${esc(p.desc)}" placeholder="Descripción" aria-label="Descripción">
       <span class="co"><b>${fUTM(u)}</b> <small>huso ${u.h}</small><br><small>${num(p.lat, 6)}°, ${num(p.lon, 6)}° · ${org[p.origen] || ''}${p.prec ? ' ± ' + Math.round(p.prec) + ' m' : ''} · ${fechaHora(p.fecha)}</small></span>
       <span class="acc" style="grid-column:2"><button data-a="ver">Ver</button><button data-a="cop">Copiar</button><button data-a="gm" title="Abrir en Google Maps">Maps</button><button data-a="mov">Mover</button><button data-a="del">Borrar</button></span></li>`;
@@ -5929,7 +5973,7 @@ $('#fileImp').onchange = async e => {
     nb.items = (Array.isArray(src.items) ? src.items : []).filter(x => x && x.p && x.m && x.pol && x.par)
       .map(x => Object.assign({ id: uid(), ord: ent(x.ord), p: ent(x.p), m: ent(x.m), mn: String(x.mn || ''), a: ent(x.a), z: ent(x.z), pol: ent(x.pol), par: ent(x.par) }, ent(x.rec) ? { rec: ent(x.rec) } : {}, EST.includes(x.est) ? { est: x.est } : {}));
     nb.puntos = (Array.isArray(src.puntos) ? src.puntos : []).filter(p => p && isFinite(p.lat) && isFinite(p.lon))
-      .map(p => ({ id: uid(), tipo: TIPOS[p.tipo] ? p.tipo : 'otro', desc: String(p.desc || ''), lat: +p.lat, lon: +p.lon, prec: p.prec == null ? null : +p.prec, origen: ['gps', 'mapa', 'utm'].includes(p.origen) ? p.origen : 'mapa', fecha: +p.fecha || Date.now() }));
+      .map(p => Object.assign({ id: uid(), tipo: TIPOS[p.tipo] ? p.tipo : 'otro', desc: String(p.desc || ''), lat: +p.lat, lon: +p.lon, prec: p.prec == null ? null : +p.prec, origen: ['gps', 'mapa', 'utm'].includes(p.origen) ? p.origen : 'mapa', fecha: +p.fecha || Date.now() }, p.tipo === 'nota' ? leerVa(p.va) : null));
     { const d = limpiarDib(src.dib); if (d.length) { nb.dib = d; if (src.dibSb) nb.dibSb = 1; } }
     if (+src.fij) nb.fij = +src.fij; else if (nb.items.some(x => x.est)) nb.fij = Date.now();
     S.bases[nb.id] = nb; S.cur = nb.id; guardar(); cambiarBase(true);
@@ -5946,7 +5990,7 @@ async function empaquetar(b, nivel = 0) {
   const o = { f: 'bts', v: 1, id: b.id, n: b.nombre, e: b.etq || undefined, t: b.titulo && b.titulo !== b.nombre ? b.titulo : undefined, mod: b.modificada || Date.now(), c: b.creada,
     s: b.sol || undefined, ti: b.tit || undefined, r: b.rega || undefined, fi: b.fin || undefined, fj: b.fij || undefined,
     it: b.items.map(x => [x.ord, x.p, x.m, x.a, x.z, x.pol, x.par, x.mn || ''].concat(x.rec || x.est ? [x.rec || 0] : [], x.est ? [x.est === 'nueva' ? 'n' : 'q'] : [])),
-    pt: b.puntos.map(p => [p.tipo, p.desc || '', +(+p.lat).toFixed(7), +(+p.lon).toFixed(7), p.prec == null ? null : Math.round(p.prec * 10) / 10, p.origen, p.fecha]), di: b.dib && b.dib.length && !nivel ? dibAPaquete(b.dib) : undefined, dj: b.dib && b.dib.length && nivel ? dibApretado(b.dib, nivel) : undefined, ds: b.dib && b.dib.length && b.dibSb ? 1 : undefined };
+    pt: b.puntos.map(p => [p.tipo, p.desc || '', +(+p.lat).toFixed(7), +(+p.lon).toFixed(7), p.prec == null ? null : Math.round(p.prec * 10) / 10, p.origen, p.fecha].concat(p.tipo === 'nota' && p.va ? [p.va] : [])), di: b.dib && b.dib.length && !nivel ? dibAPaquete(b.dib) : undefined, dj: b.dib && b.dib.length && nivel ? dibApretado(b.dib, nivel) : undefined, ds: b.dib && b.dib.length && b.dibSb ? 1 : undefined };
   return b64url(await flujo(new TextEncoder().encode(JSON.stringify(o)), CompressionStream, 'deflate-raw'));
 }
 async function desempaquetar(t) {
@@ -5956,7 +6000,7 @@ async function desempaquetar(t) {
   const r = { id: String(o.id), nombre: String(o.n || ''), titulo: String(o.t || ''), creada: +o.c || Date.now(), modificada: +o.mod || 0,
     sol: String(o.s || ''), tit: String(o.ti || ''), rega: String(o.r || ''), fin: String(o.fi || ''),
     items: o.it.filter(x => Array.isArray(x) && x[1] && x[2] && x[5] && x[6]).map(x => Object.assign({ id: uid(), ord: ent(x[0]), p: ent(x[1]), m: ent(x[2]), mn: String(x[7] || ''), a: ent(x[3]), z: ent(x[4]), pol: ent(x[5]), par: ent(x[6]) }, ent(x[8]) ? { rec: ent(x[8]) } : {}, x[9] === 'n' ? { est: 'nueva' } : x[9] === 'q' ? { est: 'quitada' } : {})),
-    puntos: o.pt.filter(p => Array.isArray(p) && isFinite(p[2]) && isFinite(p[3])).map(p => ({ id: uid(), tipo: TIPOS[p[0]] ? p[0] : 'otro', desc: String(p[1] || ''), lat: +p[2], lon: +p[3], prec: p[4] == null ? null : +p[4], origen: ['gps', 'mapa', 'utm'].includes(p[5]) ? p[5] : 'mapa', fecha: +p[6] || Date.now() })) };
+    puntos: o.pt.filter(p => Array.isArray(p) && isFinite(p[2]) && isFinite(p[3])).map(p => Object.assign({ id: uid(), tipo: TIPOS[p[0]] ? p[0] : 'otro', desc: String(p[1] || ''), lat: +p[2], lon: +p[3], prec: p[4] == null ? null : +p[4], origen: ['gps', 'mapa', 'utm'].includes(p[5]) ? p[5] : 'mapa', fecha: +p[6] || Date.now() }, p[0] === 'nota' ? leerVa(p[7]) : null)) };
   r.etq = o.e !== undefined ? String(o.e || '') : etqDeNombre(o.n, r); limpiarEtq(r);
   if (+o.fj) r.fij = +o.fj; else if (r.items.some(x => x.est)) r.fij = r.modificada || Date.now();
   { const d = o.dj ? dibDeApretado(String(o.dj)) : dibDePaquete(o.di); if (d.length) { r.dib = d; if (o.ds) r.dibSb = 1; } }
@@ -5966,7 +6010,7 @@ async function desempaquetar(t) {
 function resumenSP(b) {
   const mr = b.rega && munRega(String(b.rega).trim()), yaMun = mr && mr.n ? normMun(mr.n) : '';
   const munis = [...new Set(b.items.map(it => it.mn || 'Mun. ' + it.m))].filter(n => !yaMun || normMun(n) !== yaMun);
-  const pts = refsPuntos(b.puntos).map(([p, ref]) => ref + (p.desc ? ' ' + p.desc : ''));
+  const pts = refsPuntos(b.puntos).filter(([p]) => p.tipo !== 'nota').map(([p, ref]) => ref + (p.desc ? ' ' + p.desc : ''));
   return [datosTxt(b), munis.join(', '), b.items.length + ' parcela' + (b.items.length === 1 ? '' : 's'), pts.join('; ')].filter(Boolean).join(' · ').slice(0, 250);
 }
 function enlaceApp() {
@@ -6272,7 +6316,7 @@ function croquisZonas(Z, i) {
 }
 function htmlPlano(b, t, puntos, aparte, B, z) {
   const munis = [...new Set(B.items.map(it => it.mn || ('Mun. ' + it.m)))];
-  const leyPts = puntos.map(([p, ref]) => { const u = !aparte && utmDe(p.lat, p.lon); return `<span><span class="bubl ${p.tipo}">${esc(ref)}</span>${esc(p.desc || TIPOS[p.tipo])}${u ? ` <small>(UTM ${Math.round(u.x)}, ${Math.round(u.y)}, huso ${u.h})</small>` : ''}</span>`; }).join('');
+  const leyPts = puntos.filter(([p]) => p.tipo !== 'nota').map(([p, ref]) => { const u = !aparte && utmDe(p.lat, p.lon); return `<span><span class="bubl ${p.tipo}">${esc(ref)}</span>${esc(p.desc || TIPOS[p.tipo])}${u ? ` <small>(UTM ${Math.round(u.x)}, ${Math.round(u.y)}, huso ${u.h})</small>` : ''}</span>`; }).join('');
   const varias = new Set(b.items.map(it => +it.p)).size > 1;
   const lista = aparte || !b.items.length ? '' : `<b class="rt">Parcelas <small>(municipio INE:polígono:parcela${b.items.some(it => it.rec) ? ':recinto' : ''})</small></b><div class="rl">${b.items.map(it => { const d = datos(it), sd = !d || d.st !== 'ok';
     return `<span${it.est === 'quitada' ? ' class="qui"' : ''}><b>${it.ord}</b>${varias ? String(it.p).padStart(2, '0') : ''}${codIne(it)}:${it.pol}:${it.par}${it.rec ? ':' + it.rec : ''}${it.est === 'nueva' ? ' (nueva)' : ''}${sd ? ' (sin datos)' : ''}</span>`; }).join('')}</div>`;
@@ -6311,7 +6355,7 @@ function htmlPaginas(b, t, puntos, aparte = S.ajustes.relacion === 'aparte', hoj
   const usos = Object.entries(t.usos).sort((a, c) => c[1] - a[1]).map(([u, s]) => `<tr><td>${esc(u)}</td><td class="n">${ha(s)}</td><td class="n">${t.par ? num(s / t.par * 100, 1) : 0} %</td></tr>`).join('');
   const ptsHtml = puntos.length ? `<h3>Puerta de entrada e instalaciones de manejo</h3>
     <table class="rel"><thead><tr><th>Ref.</th><th>Tipo</th><th>Descripción</th><th class="n">UTM X</th><th class="n">UTM Y</th><th class="n">Huso</th><th class="n">Latitud</th><th class="n">Longitud</th></tr></thead><tbody>
-    ${puntos.map(([p, ref]) => { const u = utmDe(p.lat, p.lon); return `<tr><td>${esc(ref)}</td><td>${esc(TIPOS[p.tipo])}</td><td>${esc(p.desc)}</td><td class="n">${Math.round(u.x)}</td><td class="n">${Math.round(u.y)}</td><td class="n">${u.h}</td><td class="n">${num(p.lat, 6)}</td><td class="n">${num(p.lon, 6)}</td></tr>`; }).join('')}
+    ${puntos.map(([p, ref]) => { const u = utmDe(p.lat, p.lon); return `<tr><td>${esc(ref)}</td><td>${esc(TIPOS[p.tipo])}</td><td>${esc(p.desc)}${p.tipo === 'nota' && txtVa(p) ? ' (' + esc(txtVa(p)) + ')' : ''}</td><td class="n">${Math.round(u.x)}</td><td class="n">${Math.round(u.y)}</td><td class="n">${u.h}</td><td class="n">${num(p.lat, 6)}</td><td class="n">${num(p.lon, 6)}</td></tr>`; }).join('')}
     </tbody></table><p class="nota">Coordenadas UTM en el sistema ETRS89. ${puntos.some(([p]) => p.prec) ? 'Puntos tomados con GPS con la precisión indicada al guardarlos.' : ''}</p>` : '';
   const titulo = esc(b.titulo || b.nombre), dat = datosTxt(b) ? `<p class="dat">${esc(datosTxt(b))}</p>` : '';
   const enZonas = hojas && hojas.length > 1;
@@ -6378,7 +6422,7 @@ async function imprimir(sinDialogo) {
     { const hs = recintosHermanos(b); if (hs.length) capaHermanos(hs, !!S.ajustes.bn).addTo(pm);
       const pares = b.items.map(it => ({ it, d: datos(it) })).filter(x => x.d && x.d.st === 'ok' && x.d.rec.length), lados = ladosCompartidos(pares);
       for (const { it, d } of pares) grp.addLayer(capaParcela(it, d, false, !!S.ajustes.bn, lados.get(it.id))); }
-    for (const [p, ref] of puntos) grp.addLayer(L.marker([p.lat, p.lon], { icon: iconoPunto(p.tipo, ref), interactive: false }));
+    for (const [p, ref] of puntos) grp.addLayer(L.marker([p.lat, p.lon], { icon: iconoPunto(p.tipo, ref, p.desc), interactive: false }));
     const bb = enZonas ? limitesZona(Z, n, b) : grp.getBounds(); if (!enZonas) for (const t of trazosDe(b)) if (t.e === 'n') for (const q of t.p) bb.extend(q);
     if (!bb.isValid() && S.ajustes.dibImp !== false) for (const t of trazosDe(b)) for (const q of t.p) bb.extend(q);
     const padRel = colocarRelMin(pm, margenBB(bb));
@@ -6449,7 +6493,7 @@ $('#btCsv').onclick = () => {
   Object.entries(t.usos).sort((a, c) => c[1] - a[1]).forEach(([u, s]) => L1.push([u, csvNum(s, 4)]));
   if (b.puntos.length) {
     L1.push([]); L1.push(['Ref.', 'Tipo', 'Descripción', 'UTM X', 'UTM Y', 'Huso', 'Latitud', 'Longitud', 'Origen', 'Precisión (m)', 'Fecha']);
-    refsPuntos(b.puntos).forEach(([p, ref]) => { const u = utmDe(p.lat, p.lon); L1.push([ref, TIPOS[p.tipo], p.desc, Math.round(u.x), Math.round(u.y), u.h, csvNum(p.lat, 7), csvNum(p.lon, 7), p.origen, p.prec ? Math.round(p.prec) : '', fechaHora(p.fecha)]); });
+    refsPuntos(b.puntos).forEach(([p, ref]) => { const u = utmDe(p.lat, p.lon); L1.push([ref, TIPOS[p.tipo], p.tipo === 'nota' ? p.desc.replace(/\s+/g, ' ') + (txtVa(p) ? ' (' + txtVa(p) + ')' : '') : p.desc, Math.round(u.x), Math.round(u.y), u.h, csvNum(p.lat, 7), csvNum(p.lon, 7), p.origen, p.prec ? Math.round(p.prec) : '', fechaHora(p.fecha)]); });
   }
   descargar(`${nombreArchivo(b.nombre)}_${sello()}.csv`, '﻿' + L1.map(r => r.map(q).join(';')).join('\r\n'), 'text/csv;charset=utf-8');
 };
@@ -6464,12 +6508,12 @@ $('#btKml').onclick = () => {
     pm += `<Placemark><name>${it.ord}. ${etq(it)}</name><description>${x(`${it.est ? (it.est === 'nueva' ? 'NUEVA' : 'QUITADA') + ' · ' : ''}${it.mn} · Pol. ${it.pol} Parc. ${it.par} · ${it.rec ? 'recinto ' + it.rec : r.n + ' recintos'} · ${ha(r.sup)} ha${r.calc ? ' (calculada)' : ''} · ${usosTxt(r.usos)}`)}</description><styleUrl>#parc</styleUrl><MultiGeometry>${geos}</MultiGeometry></Placemark>\n`;
   }
   for (const e of medidasDib(b)) if (e.e) { const c = trazosDe(b)[e.i].p.map(q => [q[1], q[0]]); pm += `<Placemark><name>Dibujo ${e.e === 'n' ? 'añadido' : 'quitado'}</name><description>${ha(e.ha)} ha (calculada, no oficial)</description><styleUrl>#parc</styleUrl>${pol([c.concat([c[0]])])}</Placemark>\n`; }
-  const pts = refsPuntos(b.puntos).map(([p, ref]) => { const u = utmDe(p.lat, p.lon); return `<Placemark><name>${x(ref + ' ' + TIPOS[p.tipo])}</name><description>${x(`${p.desc} · UTM ${fUTM(u)} huso ${u.h} (ETRS89)`)}</description><styleUrl>#${p.tipo}</styleUrl><Point><coordinates>${p.lon.toFixed(8)},${p.lat.toFixed(8)}</coordinates></Point></Placemark>`; }).join('\n');
+  const pts = refsPuntos(b.puntos).map(([p, ref]) => { const u = utmDe(p.lat, p.lon); return `<Placemark><name>${x(p.tipo === 'nota' ? p.desc : ref + ' ' + TIPOS[p.tipo])}</name><description>${x(`${p.desc} · UTM ${fUTM(u)} huso ${u.h} (ETRS89)`)}</description><styleUrl>#${p.tipo}</styleUrl><Point><coordinates>${p.lon.toFixed(8)},${p.lat.toFixed(8)}</coordinates></Point></Placemark>`; }).join('\n');
   const st = (id, c) => `<Style id="${id}"><IconStyle><color>${c}</color><Icon><href>http://maps.google.com/mapfiles/kml/paddle/wht-blank.png</href></Icon></IconStyle></Style>`;
   const kml = `<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${x(b.titulo || b.nombre)}</name>
 <Style id="parc"><LineStyle><color>ff0006e1</color><width>2.5</width></LineStyle><PolyStyle><color>550006e1</color></PolyStyle></Style>
-${st('puerta', 'ff3e7a0b')}${st('manejo', 'ffc45f1c')}${st('otro', 'ffb84f7a')}
+${st('puerta', 'ff3e7a0b')}${st('manejo', 'ffc45f1c')}${st('otro', 'ffb84f7a')}${st('nota', 'ff006d8a')}
 <Folder><name>Parcelas</name>
 ${pm}</Folder><Folder><name>Puntos</name>
 ${pts}</Folder></Document></kml>`;
@@ -6482,7 +6526,7 @@ base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { dibApretado, dibDeApretado, conBorde: () => conBorde(), urlGuardarSP: (b, n) => urlGuardarSP(b, n), guardarEnSP: b => guardarEnSP(b), tablaPegada: t => tablaPegada(t), leerSolicitud: f => leerSolicitud(f), zonasBase: b => zonasBase(b), subBase: (b, Z, i) => subBase(b, Z, i), txtDist: m => txtDist(m), tocarEncuadre: () => tocarEncuadre(), ENC, ZON, PMS, practicar: (r, w) => practicar(r, w), pasoDib: a => pasoDib(a), tarjetaDib: e => tarjetaDib(e), marcarDib: (e, x) => marcarDib(e, x), sumaDib: (b, f) => sumaDib(b, f), limpiarDib: a => limpiarDib(a), LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIAS() { return GUIAS; }, crearJuntos: () => crearJuntos(), esconderMsj: s => esconderMsj(s), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { escribirNota: (a, o, n) => escribirNota(a, o, n), trozoEn: (a, o) => trozoEn(a, o), txtVa: p => txtVa(p), dibApretado, dibDeApretado, conBorde: () => conBorde(), urlGuardarSP: (b, n) => urlGuardarSP(b, n), guardarEnSP: b => guardarEnSP(b), tablaPegada: t => tablaPegada(t), leerSolicitud: f => leerSolicitud(f), zonasBase: b => zonasBase(b), subBase: (b, Z, i) => subBase(b, Z, i), txtDist: m => txtDist(m), tocarEncuadre: () => tocarEncuadre(), ENC, ZON, PMS, practicar: (r, w) => practicar(r, w), pasoDib: a => pasoDib(a), tarjetaDib: e => tarjetaDib(e), marcarDib: (e, x) => marcarDib(e, x), sumaDib: (b, f) => sumaDib(b, f), limpiarDib: a => limpiarDib(a), LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIAS() { return GUIAS; }, crearJuntos: () => crearJuntos(), esconderMsj: s => esconderMsj(s), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS, VOZ, SIM, geoVoz, mirarLindes, pasoVoz, vozACero, vozAdelanto, simularVoz, ponerVoz };
 const numVersion = v => +(/[(]([0-9]+)[)]/.exec(v || '') || [])[1] || 0;
 function avisarVersion() {
@@ -6647,7 +6691,8 @@ const REPASOS = {
     { en: '#btResaltar', g: 'larga', t: 'Dibujar', x: 'Manténgalo pulsado y el botón se convierte en un lápiz. Con un lápiz digital, él dibuja y los dedos mueven el mapa; sin él, un dedo dibuja y dos lo mueven. Otro toque en el botón termina.' },
     { en: '#btResaltar', g: '', t: 'A mano, punto a punto e imán', x: 'Al dibujar, arriba sale una barra: a mano, para escribir o trazar libre; punto a punto, para líneas rectas y figuras; y el imán, que sigue las lindes. También están la goma, los colores y el grosor. Para cambiar una línea ya hecha, manténgala pulsada: sale una esquina que puede arrastrar.' },
     { en: '#btResaltar', g: '', t: 'Hectáreas de lo dibujado', x: 'Una figura cerrada enseña sus hectáreas. Y una línea punto a punto que cruce una parcela de la base de lado a lado da las de cada trozo; y otra que corte uno de esos trozos lo vuelve a partir. Llevan * porque están calculadas: no son las oficiales.' },
-    { en: '#btResaltar', g: '', t: 'Lo dibujado, a la base', mu: 'dib', x: 'Cuando termine de dibujar, toque esas hectáreas: «Añadir a la base» o «Quitar de la base». Lo añadido queda en azul, lo quitado en amarillo, y cuentan en el total en línea aparte. «Solo dibujo» lo deja como estaba. Hace falta quitar el candado.' }
+    { en: '#btResaltar', g: '', t: 'Lo dibujado, a la base', mu: 'dib', x: 'Cuando termine de dibujar, toque esas hectáreas: «Añadir a la base» o «Quitar de la base». Lo añadido queda en azul, lo quitado en amarillo, y cuentan en el total en línea aparte. «Solo dibujo» lo deja como estaba. Hace falta quitar el candado.' },
+    { en: 'mapa', g: 'toque', t: 'Un texto en el mapa', x: 'Toque el mapa y elija «Poner un texto aquí». Escríbalo y diga a qué va unido: la parcela, el recinto o el trozo dibujado. Sale en el plano y se guarda con la base. Tocándolo, se cambia, se mueve o se borra.' }
   ],
   gestos: [
     { en: 'mapa', g: 'larga', t: 'Guardar una ubicación', x: 'Mantenga el dedo en el mapa: se clava una chincheta para guardar el sitio, abrirlo en Google Maps o ir hasta él. Si ya está en el sitio, encienda la ubicación, toque su posición en el mapa y después «Guardar ubicación».' },

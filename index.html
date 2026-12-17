@@ -319,6 +319,10 @@ body.sin-cab #map.dibujando #rotuloMapa{display:none}
 .etq-dib{width:0;height:0}
 .etq-dib span{position:absolute;transform:translate(-50%,-50%);font:700 13px/1 "Segoe UI",Arial,sans-serif;color:#111;background:rgba(255,255,255,.86);border-radius:5px;padding:3px 5px;white-space:nowrap}
 #map.sin-etq .etq-dib{visibility:hidden}
+.etq-dib.leaflet-interactive span{cursor:pointer}
+.etq-dib.leaflet-interactive span::after{content:'';position:absolute;inset:-11px -8px}
+.etq-dib.n span{color:#0d5ea8;border:1.5px solid var(--azu)}
+.etq-dib.q span{color:var(--ama-dk);border:1.5px dashed var(--ama-dk)}
 #barDib.sitio{transform:none;width:fit-content;max-width:none;margin:0 auto}
 @media (max-width:760px){#barDib{left:64px;right:64px;transform:none;max-width:none;gap:4px}#barDib .fi{gap:3px;flex-wrap:wrap;justify-content:center}#barDib .fi button:not(.q){min-width:36px;height:38px}}
 #chipCampo.resal{background:#e8ff3a;color:#2a2f00}
@@ -336,7 +340,7 @@ body.sin-cab #map.dibujando #rotuloMapa{display:none}
 #chipCampo button{border:0;border-radius:12px;background:rgba(255,255,255,.85);color:var(--ink);font-weight:700;font-size:12px;padding:4px 9px}
 #chipCampo .des,#chipCampo .reh{font-size:17px;line-height:1;padding:2px 10px 4px;min-width:34px}
 .tot .campo-tot{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;margin:2px 0 6px}
-.tot .campo-tot .q b{color:var(--ama-dk)}
+.tot .campo-tot .qt b{color:var(--ama-dk)}
 .tot .campo-tot .n b{color:var(--azu)}
 .fila.nueva{background:#f6f9fa;border-bottom:0}
 .fila.nueva .num{border-style:dashed;border-color:#a3acb3;color:#a3acb3}
@@ -577,7 +581,8 @@ body.candado #lista .fila input{background:transparent;border-color:transparent;
 .pg.bn .leg i{border-color:#000;background:repeating-linear-gradient(135deg,#000 0 .7px,#fff .7px 5px)}
 .pg.bn .leg i.mor{background:repeating-linear-gradient(45deg,#000 0 .7px,#fff .7px 5px)}
 .pg.bn .leg i.azu{border-style:dotted;border-width:3px}
-.pg.bn .leg i.ama{background:#fff}
+.pg.bn .leg i.ama,.pg.bn .leg i.dib{background:#fff}
+.pg.bn .etq-dib span{color:#000!important;border-color:#000!important}
 .pg.bn .lbl span{border-color:#000;color:#000;background:#fff;box-shadow:none}
 .pg.bn .lbl i{color:#000;background:#fff;box-shadow:0 0 0 1px #000}
 table.rel tr.grp td{font-weight:700;background:#eef2f4;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -1105,7 +1110,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '17/12/2026 (157)';
+const VERSION = '17/12/2026 (158)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1448,7 +1453,8 @@ function totales() {
     if (it.est !== 'quitada') for (const [u, s] of Object.entries(r.usos)) t.usos[u] = (t.usos[u] || 0) + s;
   }
   const r4 = v => Math.round(v * 10000) / 10000;
-  t.dec = r4(t.dec); t.nue = r4(t.nue); t.qui = r4(t.qui); t.sup = r4(t.dec - t.qui + t.nue);
+  t.dec = r4(t.dec); t.nue = r4(t.nue); t.qui = r4(t.qui); t.par = r4(t.dec - t.qui + t.nue);
+  const D = efectoDib(base()); t.dib = D.hay; t.dan = r4(D.n); t.dqu = r4(D.q); t.sup = Math.max(0, r4(t.par + t.dan - t.dqu));
   return t;
 }
 
@@ -2177,10 +2183,10 @@ $('#btRetry').onclick = () => { let n = 0; for (const it of base().items) { cons
 function pintarResumenMapa(t) {
   const el = $('#resumenMapa'); if (!el) return;
   const its = base().items.filter(it => it.est !== 'quitada');
-  if (!its.length) { el.classList.remove('on'); colocarResumen(); return; }
+  if (!its.length && !t.dib) { el.classList.remove('on'); colocarResumen(); return; }
   const nRec = its.filter(it => it.rec != null).length, nPar = its.length - nRec;
-  const cuenta = [nPar ? nPar + (nPar === 1 ? ' parcela' : ' parcelas') : '', nRec ? nRec + (nRec === 1 ? ' recinto' : ' recintos') : ''].filter(Boolean).join(' · ');
-  el.innerHTML = `<div>${cuenta}</div><div>Superficie: <b>${ha(t.sup)} ha</b></div>`;
+  const cuenta = [nPar ? nPar + (nPar === 1 ? ' parcela' : ' parcelas') : '', nRec ? nRec + (nRec === 1 ? ' recinto' : ' recintos') : '', t.dib ? 'dibujo' : ''].filter(Boolean).join(' · ');
+  el.innerHTML = `<div>${cuenta}</div><div>Superficie: <b>${ha(t.sup)} ha${t.dib ? '*' : ''}</b></div>`;
   el.classList.add('on'); colocarResumen();
 }
 function colocarResumen() {
@@ -2199,17 +2205,18 @@ function colocarResumen() {
 }
 function pintarTotales() {
   const t = totales(), el = $('#totales'), b = base();
-  if (!b.items.length) { el.innerHTML = ''; pintarResumenMapa(t); return; }
+  if (!b.items.length && !t.dib) { el.innerHTML = ''; pintarResumenMapa(t); return; }
   const filas = Object.entries(t.usos).sort((a, c) => c[1] - a[1]).map(([u, s]) =>
-    `<tr><td><b>${esc(u)}</b><div class="bar"><i style="width:${t.sup ? (s / t.sup * 100).toFixed(1) : 0}%"></i></div></td><td class="n">${ha(s)} ha</td><td class="n">${t.sup ? num(s / t.sup * 100, 1) : '0'} %</td></tr>`).join('');
+    `<tr><td><b>${esc(u)}</b><div class="bar"><i style="width:${t.par ? (s / t.par * 100).toFixed(1) : 0}%"></i></div></td><td class="n">${ha(s)} ha</td><td class="n">${t.par ? num(s / t.par * 100, 1) : '0'} %</td></tr>`).join('');
   let av = '';
   if (t.carg) av += `<div class="msg warn">Consultando ${t.carg} parcela(s) en el SIGPAC…</div>`;
   if (t.mal) av += `<div class="msg err">${t.mal} parcela(s) no existen en el SIGPAC y no cuentan en el total.</div>`;
   if (t.err) av += `<div class="msg err">${t.err} parcela(s) sin datos por un error de conexión; no cuentan. Pulse «Reintentar fallidas».</div>`;
   if (t.calc) av += `<div class="msg warn">Hay superficies marcadas con * calculadas a partir de la geometría, porque el SIGPAC no devolvió la cifra oficial. La que vale es la oficial: pulse «Reintentar fallidas» más tarde.</div>`;
   if (t.cache) av += `<div class="msg warn">Algunas parcelas muestran datos guardados de una consulta anterior porque el SIGPAC no responde ahora.</div>`;
-  el.innerHTML = `<div class="tot"><div class="big"><span>${t.campo ? 'Resultante' : 'Total'} (${nomCuenta(t.ok, b.items)})</span><span>${ha(t.sup)} ha</span></div>
-    ${t.campo ? `<div class="campo-tot"><span>Declarada <b>${ha(t.dec)} ha</b></span><span class="q">Quitadas <b>− ${ha(t.qui)} ha</b></span><span class="n">Nuevas <b>+ ${ha(t.nue)} ha</b></span></div>` : ''}
+  el.innerHTML = `<div class="tot"><div class="big"><span>${t.campo || t.dib ? 'Resultante' : 'Total'} (${nomCuenta(t.ok, b.items)})</span><span>${ha(t.sup)} ha${t.dib ? '*' : ''}</span></div>
+    ${t.campo ? `<div class="campo-tot"><span>Declarada <b>${ha(t.dec)} ha</b></span><span class="qt">Quitadas <b>− ${ha(t.qui)} ha</b></span><span class="n">Nuevas <b>+ ${ha(t.nue)} ha</b></span></div>` : ''}
+    ${t.dib ? `<div class="campo-tot" id="totDib">${t.campo ? '' : `<span>Parcelas <b>${ha(t.par)} ha</b></span>`}${t.dan ? `<span class="n">Dibujo añadido <b>+ ${ha(t.dan)} ha*</b></span>` : ''}${t.dqu ? `<span class="qt">Dibujo quitado <b>− ${ha(t.dqu)} ha*</b></span>` : ''}<span>* calculado, no oficial</span></div>` : ''}
     ${filas ? `<table><tbody>${filas}</tbody></table>` : ''}</div>${av}`;
   pintarResumenMapa(t);
 }
@@ -3201,13 +3208,13 @@ const trazosDe = b => (b && Array.isArray(b.dib) ? b.dib : []);
 const conDedo = () => S.ajustes.dibDedo !== false;
 
 function limpiarDib(a) {
-  return (Array.isArray(a) ? a : []).map(t => t && Array.isArray(t.p) ? { c: esHex(t.c) ? t.c.toLowerCase() : COL_DIB[t.c] ? +t.c : 0, g: GRO_DIB[t.g] ? +t.g : 0, t: [0, 1, 2].includes(+t.t) ? +t.t : 0, z: isFinite(+t.z) ? Math.max(1, Math.min(22, +t.z)) : 17,
-    p: t.p.filter(q => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1])).map(q => [+q[0], +q[1]]), f: t.f } : null).filter(t => { if (!t || t.p.length < 2) return false; if (t.t || typeof t.f !== 'string' || !/^([0-3]+|[a-z]+)$/.test(t.f) || t.f.length !== t.p.length) delete t.f; return true; });
+  return (Array.isArray(a) ? a : []).map(t => t && Array.isArray(t.p) ? { c: esHex(t.c) ? t.c.toLowerCase() : COL_DIB[t.c] ? +t.c : 0, g: GRO_DIB[t.g] ? +t.g : 0, t: [0, 1, 2].includes(+t.t) ? +t.t : 0, z: isFinite(+t.z) ? Math.max(1, Math.min(22, +t.z)) : 17, e: t.e, d: t.d,
+    p: t.p.filter(q => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1])).map(q => [+q[0], +q[1]]), f: t.f } : null).filter(t => { if (!t || t.p.length < 2) return false; if (t.t || typeof t.f !== 'string' || !/^([0-3]+|[a-z]+)$/.test(t.f) || t.f.length !== t.p.length) delete t.f; if (t.t !== 2 || !marcada(t)) { delete t.e; delete t.d; } else if (t.d) t.d = 1; else delete t.d; return true; });
 }
 const escalaDib = (t, z) => t ? 1e6 : Math.min(1e7, Math.max(1e6, Math.round(1024 * Math.pow(2, z) / 360 / 1e5) * 1e5));
-function dibAPaquete(d) { return d.map(t => { let a = 0, o = 0; const n = [], z = Math.round(t.z * 10) / 10, E = escalaDib(t.t, z); for (const [la, lo] of t.p) { const x = Math.round(la * E), y = Math.round(lo * E); n.push(x - a, y - o); a = x; o = y; } const r = [t.c, t.g, t.t, z, n]; if (t.f || E !== 1e6) r.push(t.f || 0); if (E !== 1e6) r.push(E); return r; }); }
+function dibAPaquete(d) { return d.map(t => { let a = 0, o = 0; const n = [], z = Math.round(t.z * 10) / 10, E = escalaDib(t.t, z); for (const [la, lo] of t.p) { const x = Math.round(la * E), y = Math.round(lo * E); n.push(x - a, y - o); a = x; o = y; } const r = [t.c, t.g, t.t, z, n], mk = marcada(t) ? t.e + (t.d ? 'd' : '') : 0; if (t.f || E !== 1e6 || mk) r.push(t.f || 0); if (E !== 1e6 || mk) r.push(E); if (mk) r.push(mk); return r; }); }
 function dibDePaquete(a) {
-  return limpiarDib((Array.isArray(a) ? a : []).filter(t => Array.isArray(t) && Array.isArray(t[4])).map(([c, g, t, z, n, f, e]) => { let x = 0, y = 0; const E = +e >= 1e6 && +e <= 1e7 ? +e : 1e6; const p = []; for (let i = 0; i + 1 < n.length; i += 2) { x += +n[i]; y += +n[i + 1]; p.push([Math.round(x / E * 1e7) / 1e7, Math.round(y / E * 1e7) / 1e7]); } return { c, g, t, z, p, f }; }));
+  return limpiarDib((Array.isArray(a) ? a : []).filter(t => Array.isArray(t) && Array.isArray(t[4])).map(([c, g, t, z, n, f, e, mk]) => { let x = 0, y = 0; const E = +e >= 1e6 && +e <= 1e7 ? +e : 1e6; const p = []; for (let i = 0; i + 1 < n.length; i += 2) { x += +n[i]; y += +n[i + 1]; p.push([Math.round(x / E * 1e7) / 1e7, Math.round(y / E * 1e7) / 1e7]); } return { c, g, t, z, p, f, e: typeof mk === 'string' ? mk[0] : undefined, d: typeof mk === 'string' && mk[1] === 'd' ? 1 : undefined }; }));
 }
 
 function lineaIman(P, cerrada, id, no) {
@@ -3336,8 +3343,8 @@ function aligerar(pts, tol, fp = 0) {
   return pts.filter((_, i) => q[i]);
 }
 function cambiarDib(fn) {
-  const b = base(), H = histDib(b); H.pila.push(JSON.stringify(trazosDe(b))); if (H.pila.length > 100) H.pila.shift(); H.reh = [];
-  const r = fn(trazosDe(b).slice()); if (r.length) b.dib = r; else delete b.dib; guardar(); pintarDibujo(); estadoDib();
+  const b = base(), H = histDib(b), r = fn(trazosDe(b).slice()); if (marcasConCandado(trazosDe(b), r)) return; H.pila.push(JSON.stringify(trazosDe(b))); if (H.pila.length > 100) H.pila.shift(); H.reh = [];
+  if (r.length) b.dib = r; else delete b.dib; guardar(); pintarDibujo(); estadoDib(); pintarTotales();
 }
 const conPresion = tz => !tz.iman && tz.f1 - tz.f0 > 0.02;
 const nivelF = q => String.fromCharCode(97 + Math.round(Math.max(0, Math.min(1, q[3] || 0)) * 25)), valorF = c => c <= '9' ? +c / 3 : (c.charCodeAt(0) - 97) / 25;
@@ -3345,7 +3352,8 @@ const histDib = b => DIB.H[b.id] || (DIB.H[b.id] = { pila: [], reh: [] });
 function pasoDib(atras) {
   if (atras && DIB.pl) { DIB.pl.pts.pop(); if (!DIB.pl.pts.length) DIB.pl = null; pintarVivo(); estadoDib(); return; }
   const b = base(), H = histDib(b), de = atras ? H.pila : H.reh, a = atras ? H.reh : H.pila; if (!de.length) return;
-  a.push(JSON.stringify(trazosDe(b))); const r = JSON.parse(de.pop()); if (r.length) b.dib = r; else delete b.dib; guardar(); pintarDibujo(); estadoDib();
+  if (marcasConCandado(trazosDe(b), JSON.parse(de[de.length - 1]))) return;
+  a.push(JSON.stringify(trazosDe(b))); const r = JSON.parse(de.pop()); if (r.length) b.dib = r; else delete b.dib; guardar(); pintarDibujo(); estadoDib(); pintarTotales();
 }
 function nuevoTrazo(pts, t, pres) {
   let f = ''; const p = []; for (const q of pts) { const ll = deW15(q), u = p[p.length - 1]; if (!u || u[0] !== ll[0] || u[1] !== ll[1]) { p.push(ll); f += nivelF(q); } }
@@ -3384,8 +3392,8 @@ function cruce(a, b, c, d) {
 }
 function borrarEn(x, y) {
   const r = 14 / escDib(), d = trazosDe(base());
-  const i = d.findIndex(t => { const P = t.p.map(q => { const w = aW15(q); return [w.x, w.y]; }); if (Math.hypot(P[0][0] - x, P[0][1] - y) <= r) return true; return !!cercaEn(lineaIman(P, t.t === 2), x, y, r); });
-  if (i < 0) return; if (!DIB.gomaHist) { DIB.gomaHist = true; cambiarDib(a => { a.splice(i, 1); return a; }); } else { const b = base(), a = trazosDe(b).slice(); a.splice(i, 1); if (a.length) b.dib = a; else delete b.dib; guardar(); pintarDibujo(); }
+  const i = d.findIndex(t => { if (S.ajustes.candado && marcada(t)) return false;  const P = t.p.map(q => { const w = aW15(q); return [w.x, w.y]; }); if (Math.hypot(P[0][0] - x, P[0][1] - y) <= r) return true; return !!cercaEn(lineaIman(P, t.t === 2), x, y, r); });
+  if (i < 0) return; if (!DIB.gomaHist) { DIB.gomaHist = true; cambiarDib(a => { a.splice(i, 1); return a; }); } else { const b = base(), a = trazosDe(b).slice(); a.splice(i, 1); if (a.length) b.dib = a; else delete b.dib; guardar(); pintarDibujo(); pintarTotales(); }
 }
 
 const grosorDib = (t, z) => t.t ? GRO_DIB[t.g] : Math.max(1, Math.min(GRO_DIB[t.g] * 3, GRO_DIB[t.g] * Math.pow(2, z - t.z)));
@@ -3419,19 +3427,20 @@ function figuraPresion(P, f, w, mas, tope) {
   lado(n - 1, N[n - 2][0], N[n - 2][1]); tira(); bola(n - 1); return d;
 }
 function capaTrazo(t, z, o) {
-  const w = grosorDib(t, z), col = o.bn ? '#000' : colDib(t.c), halo = o.bn ? '#fff' : colClaro(col) ? '#000' : '#fff', tope = Math.max(0.5, 2.4 * Math.pow(2, z - t.z));
+  const w = marcada(t) ? Math.max(3, grosorDib(t, z)) : grosorDib(t, z), col = o.bn ? '#000' : marcada(t) ? (t.e === 'n' ? AZUL : AMARILLO) : colDib(t.c), halo = o.bn ? '#fff' : colClaro(col) ? '#000' : '#fff', raya = marcada(t) && (t.e === 'q' ? `${3 * w} ${2.5 * w}` : o.bn ? `0.1 ${2 * w}` : null), tope = Math.max(0.5, 2.4 * Math.pow(2, z - t.z));
   const capa = (op, d) => trazoDib(t.p, Object.assign(op, o.op, { d }));
   if (t.f) { const fig = (mas, c, op) => capa({ stroke: false, fill: true, fillRule: 'nonzero', fillColor: c, fillOpacity: op }, P => figuraPresion(P, t.f, w, mas, tope));
     return (S.ajustes.dibHalo !== false ? [fig(w < 2 ? 0.5 : 1, halo, 0.55)] : []).concat([fig(0, col, 1)]); }
   const d = t.t ? P => dLinea(P, t.t === 2) : P => dLinea(curvaDib(P, null, tope).concat(P.length > 1 ? [] : P));
-  const r = [capa({ color: col, weight: w, opacity: 1, fill: t.t === 2 && !o.bn, fillColor: col, fillOpacity: 0.2 }, d)];
+  const r = [capa({ color: col, weight: w, opacity: 1, fill: t.t === 2 && !o.bn, fillColor: col, fillOpacity: marcada(t) ? 0.3 : 0.2, dashArray: raya || null }, d)];
   if (S.ajustes.dibHalo !== false) r.unshift(capa({ color: halo, weight: w + (w < 2 ? 1 : 2), opacity: 0.55, fill: false }, d));
   return r;
 }
 const opDib = () => ({ pane: 'dibujo', renderer: DIB.rend });
 function etiquetaDib(m, e, mapa) {
   const a = mapa.latLngToContainerPoint([e.b[0], e.b[1]]), c = mapa.latLngToContainerPoint([e.b[2], e.b[3]]); if (Math.max(Math.abs(a.x - c.x), Math.abs(a.y - c.y)) < 30) return;
-  m.addLayer(L.marker(e.pe, { icon: L.divIcon({ className: 'etq-dib', html: `<span>${ha(e.ha)} ha*</span>`, iconSize: [0, 0] }), interactive: false, keyboard: false, zIndexOffset: -200 }));
+  const mk = L.marker(e.pe, { icon: L.divIcon({ className: 'etq-dib' + (e.e ? ' ' + e.e : ''), html: `<span>${e.e ? (e.e === 'n' ? '+ ' : '− ') : ''}${ha(e.ha)} ha*</span>`, iconSize: [0, 0] }), interactive: mapa === map, keyboard: mapa === map, title: mapa === map ? 'Añadir a la base o quitar de ella' : '', zIndexOffset: -200 });
+  if (mapa === map) mk.on('click', () => tarjetaDib(e)); m.addLayer(mk);
 }
 function pintarDibujo() {
   if (!map || !DIB.capa) return; const b = base(), z = map.getZoom(); DIB.capa.clearLayers();
@@ -3502,12 +3511,13 @@ function partirPor(R, D) {
 }
 function medidasDib(b) {
   const tr = trazosDe(b); if (!tr.some(t => t.t)) return [];
-  const pares = b.items.map(it => ({ it, d: datos(it) })).filter(x => x.d && x.d.st === 'ok' && x.d.rec.length), clv = b.id + JSON.stringify(tr) + pares.map(x => x.it.id + x.d.rec.length).join();
+  const pares = b.items.map(it => ({ it, d: datos(it) })).filter(x => x.d && x.d.st === 'ok' && x.d.rec.length), clv = b.id + JSON.stringify(tr) + claveBaseDib(b);
   if (DIB.med && DIB.med.clv === clv) return DIB.med.r;
-  const r = [], pon = (c, sup) => {
+  const r = [], pon = (c, sup, mas) => {
     const pe = puntoEtiquetaRecinto([{ g: { type: 'Polygon', coordinates: [c.concat([c[0]])] } }]); if (!pe) return;
-    r.push({ ha: sup, pe, b: [Math.min(...c.map(q => q[1])), Math.min(...c.map(q => q[0])), Math.max(...c.map(q => q[1])), Math.max(...c.map(q => q[0]))] }); };
-  for (const t of tr) if (t.t === 2) { const an = anilloLimpio(t.p); if (!an) continue; const c = an.map(q => [q[1], q[0]]); pon(c, GEO.areaHa({ type: 'Polygon', coordinates: [c.concat([c[0]])] })); }
+    r.push({ ha: sup, pe, b: [Math.min(...c.map(q => q[1])), Math.min(...c.map(q => q[0])), Math.max(...c.map(q => q[1])), Math.max(...c.map(q => q[0]))], ...mas }); };
+  tr.forEach((t, i) => { if (t.t !== 2) return; const an = anilloLimpio(t.p); if (!an) return; const c = an.map(q => [q[1], q[0]]), sup = GEO.areaHa({ type: 'Polygon', coordinates: [c.concat([c[0]])] }); let v = sup; if (marcada(t)) { try { v = t.e === 'n' ? sumaDib(b, [t]).n : sumaDib(b, tr.filter(x => x === t || (x.t === 2 && x.e === 'n'))).q; } catch (e) { console.warn('medidasDib', e); } } pon(c, v, { i, sup, e: marcada(t) ? t.e : '' }); });
+  const hechas = tr.filter(t => t.t === 2 && marcada(t));
   const lineas = tr.filter(t => t.t === 1);
   if (lineas.length) for (const { d } of pares) { try {
     const an = anillosFuera(contorno(d.rec)); if (!an || !an.length) continue;
@@ -3518,9 +3528,56 @@ function medidasDib(b) {
         const hechos = []; const cola = tz; let n = 0; while (cola.length) { const q = cola.pop(), par = n++ < 60 ? partirPor(q, l) : null; if (par) cola.push(...par); else hechos.push(q); } tz = hechos; }
       if (tz.length < 2) return;
       const hs = R.filter((Q, j) => hueco[j] && dentroDe(P, Q[0][0], Q[0][1])); if (hs.some(Q => D.some(l => l.some(q => dentroDe(Q, q[0], q[1]))))) return;
-      for (const q of tz) { const s = areaPl(q) - hs.filter(Q => dentroDe(q, Q[0][0], Q[0][1])).reduce((a, Q) => a + areaPl(Q), 0); pon(q.map(([x, y]) => { const g = GEO.deUTM(x, y, h); return [g.lon, g.lat]; }), s / 10000); } });
+      for (const q of tz) { const s = areaPl(q) - hs.filter(Q => dentroDe(q, Q[0][0], Q[0][1])).reduce((a, Q) => a + areaPl(Q), 0); const c = q.map(([x, y]) => { const g = GEO.deUTM(x, y, h); return [g.lon, g.lat]; }), pe = hechas.length && puntoEtiquetaRecinto([{ g: { type: 'Polygon', coordinates: [c.concat([c[0]])] } }]); if (pe && hechas.some(t => { const P = L.latLng(pe); return dentroDe(t.p, P.lat, P.lng); })) continue; pon(c, s / 10000, { c }); } });
   } catch (e) { console.warn('medidasDib', e); } }
   DIB.med = { clv, r }; return r;
+}
+
+const marcada = t => t.e === 'n' || t.e === 'q', firmaMarcas = a => JSON.stringify(a.filter(marcada));
+const claveBaseDib = b => b.items.map(it => { const d = datos(it); return it.id + (it.est || '') + (d && d.st === 'ok' ? d.rec.length : '-'); }).join();
+function sumaDib(b, figs) {
+  const F = figs.map(t => ({ e: t.e, p: anilloLimpio(t.p) })).filter(f => f.p); if (!F.length) return { n: 0, q: 0 };
+  const h = GEO.husoDe(F[0].p[0][1]), m = (la, lo) => { const u = GEO.aUTM(la, lo, h); return [u.x, u.y]; };
+  const caja = P => P.reduce((c, q) => [Math.min(c[0], q[0]), Math.min(c[1], q[1]), Math.max(c[2], q[0]), Math.max(c[3], q[1])], [Infinity, Infinity, -Infinity, -Infinity]), toca = (a, c) => a[0] < c[2] && a[2] > c[0] && a[1] < c[3] && a[3] > c[1];
+  const G = F.map(f => ({ k: f.e, R: [f.p.map(q => m(q[0], q[1]))] })), cg = caja(F.flatMap(f => f.p.map(q => [q[1], q[0]])));
+  for (const it of b.items) { const d = it.est !== 'quitada' && datos(it); if (!d || d.st !== 'ok') continue;
+    for (const r of d.rec) for (const pol of r.g.type === 'Polygon' ? [r.g.coordinates] : r.g.coordinates || []) if (toca(caja(pol[0]), cg)) G.push({ k: 'b', R: pol.map(a => a.map(c => m(c[1], c[0]))) }); }
+  const cu = caja(G.filter(g => g.k !== 'b').flatMap(g => g.R[0])), ys = [cu[1], cu[3]], mete = y => { if (y > cu[1] && y < cu[3]) ys.push(y); };
+  for (const g of G) { g.L = []; for (const P of g.R) for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[j], c = P[i]; mete(c[1]); if (a[1] !== c[1] && Math.max(a[1], c[1]) > cu[1] && Math.min(a[1], c[1]) < cu[3]) g.L.push(a[1] < c[1] ? [a, c] : [c, a]); } }
+  G.forEach((g, i) => { if (g.k === 'b') return; G.forEach((o, j) => { if (o.k !== 'b' && j <= i) return; for (const s of g.L) for (const t of o.L) { if (s[1][1] <= t[0][1] || t[1][1] <= s[0][1] || Math.max(s[0][0], s[1][0]) < Math.min(t[0][0], t[1][0]) || Math.max(t[0][0], t[1][0]) < Math.min(s[0][0], s[1][0])) continue; const c = cruce(s[0], s[1], t[0], t[1]); if (c) mete(c[1]); } }); });
+  ys.sort((a, c) => a - c); let n = 0, q = 0;
+  const L = G.flatMap((g, i) => g.L.map(s => ({ s, i }))).sort((a, c) => a.s[0][1] - c.s[0][1]); let sig = 0, act = [];
+  for (let k = 1; k < ys.length; k++) { const alto = ys[k] - ys[k - 1]; if (alto < 1e-7) continue; const y = (ys[k] + ys[k - 1]) / 2;
+    while (sig < L.length && L[sig].s[0][1] <= y) act.push(L[sig++]); act = act.filter(x => x.s[1][1] > y);
+    const C = act.map(({ s, i }) => [s[0][0] + (s[1][0] - s[0][0]) * (y - s[0][1]) / (s[1][1] - s[0][1]), i]).sort((a, c) => a[0] - c[0]), en = new Set(), cu2 = { b: 0, n: 0, q: 0 }; let xa = 0;
+    for (const [x, i] of C) { const w = (x - xa) * alto; if (en.size) { if (cu2.n && !cu2.b) n += w; if (cu2.q && (cu2.b || cu2.n)) q += w; } const t = G[i].k; if (en.delete(i)) cu2[t]--; else { en.add(i); cu2[t]++; } xa = x; } }
+  return { n: n / 10000, q: q / 10000 };
+}
+function efectoDib(b) {
+  const F = trazosDe(b).filter(t => t.t === 2 && marcada(t)); if (!F.length) return { hay: false, n: 0, q: 0 };
+  const clv = b.id + JSON.stringify(F) + claveBaseDib(b); if (DIB.efe && DIB.efe.clv === clv) return DIB.efe.r;
+  let r; try { r = Object.assign({ hay: true }, sumaDib(b, F)); } catch (e) { console.warn('efectoDib', e); r = { hay: true, n: 0, q: 0 }; }
+  DIB.efe = { clv, r }; return r;
+}
+function marcasConCandado(antes, desp) { return !!S.ajustes.candado && firmaMarcas(antes) !== firmaMarcas(desp) && conCandado(); }
+function tarjetaDib(e) {
+  const b = base(), tr = trazosDe(b), t = e.i == null ? null : tr[e.i], p = t ? t.p : e.c.map(q => [q[1], q[0]]), otras = tr.filter((x, i) => marcada(x) && x.t === 2 && i !== e.i), con = x => sumaDib(b, otras.concat(x ? [{ t: 2, p, e: x }] : []));
+  const a0 = con(''), an = con('n'), aq = con('q'), mas = Math.max(0, (an.n - an.q) - (a0.n - a0.q)), menos = Math.max(0, (a0.n - a0.q) - (aq.n - aq.q)), es = t && t.e, box = L.DomUtil.create('div', 'pp'), nada = v => v < 0.005;
+  box.innerHTML = `<b>${t && !t.d ? 'Superficie dibujada' : 'Trozo de parcela'}: ${ha(e.sup == null ? e.ha : e.sup)} ha*</b><button type="button" class="q" aria-label="Ayuda" aria-expanded="false">?</button>
+    <p class="hint ay" hidden>* Calculada sobre el mapa: no es oficial. Al añadirla, no cuenta lo que pise una parcela de la base; al quitarla, solo cuenta lo que caiga dentro. «Solo dibujo» la deja sin contar.</p>
+    ${es ? `<div style="margin:4px 0">${es === 'n' ? 'Está <b>añadida a la base</b>.' : 'Está <b>quitada de la base</b>.'}</div>` : ''}
+    ${S.ajustes.candado ? '<div style="margin:4px 0">Con el candado echado no se puede añadir ni quitar de la base.</div>' : `<div class="b" style="margin-top:6px">
+      ${es === 'n' ? '' : `<button type="button" data-e="n"${nada(mas) ? ' disabled' : ''}>Añadir a la base ${nada(mas) ? '(ya está dentro)' : `(+ ${ha(mas)} ha*)`}</button>`}
+      ${es === 'q' ? '' : `<button type="button" data-e="q"${nada(menos) ? ' disabled' : ''}>Quitar de la base ${nada(menos) ? '(está fuera)' : `(− ${ha(menos)} ha*)`}</button>`}
+      ${es ? '<button type="button" data-e="">Solo dibujo (no cuenta)</button>' : ''}</div>`}`;
+  box.onclick = ev => { const k = ev.target.closest('button[data-e]'); if (!k) return; map.closePopup(); marcarDib(e, k.dataset.e); };
+  L.popup({ maxWidth: 300, minWidth: 220 }).setLatLng(e.pe).setContent(box).openOn(map);
+}
+function marcarDib(e, x) {
+  if (conCandado()) return; const sup = () => totales().sup, s0 = sup();
+  cambiarDib(a => { const i = e.i; if (i == null) { if (x) a.push({ c: 0, g: 1, t: 2, z: Math.round(map.getZoom() * 10) / 10, p: e.c.map(q => [Math.round(q[1] * 1e7) / 1e7, Math.round(q[0] * 1e7) / 1e7]), e: x, d: 1 }); return a; }
+    const t = Object.assign({}, a[i]); if (x) t.e = x; else delete t.e; if (!x && t.d) a.splice(i, 1); else a[i] = t; return a; });
+  toast(`${x === 'n' ? 'Añadida a la base' : x === 'q' ? 'Quitada de la base' : 'Ya no cuenta en la base'}: de ${ha(s0)} a ${ha(sup())} ha*.`, 'ok', 6000);
 }
 
 const ICO_DIB = {
@@ -3531,6 +3588,7 @@ const TIT_RES = 'Resaltar: cada toque en el mapa resalta la parcela (o el recint
 function ponerDibujo(si) {
   si = !!si; if (!map || si === DIB.on) return;
   if (!si && DIB.pl) acabarLinea();
+  if (!si && !DIB.dicho && !S.ajustes.candado && medidasDib(base()).some(e => !e.e)) { DIB.dicho = true; toast('Toque las hectáreas de lo dibujado para añadirlo a la base o quitarlo de ella.', '', 7000); }
   DIB.on = si; DIB.tz = null; DIB.pl = null; DIB.cur = null; DIB.im = null; DIB.ges = null; DIB.panel = false; DIB.h = 'mano'; DIB.dedos.clear();
   const c = map.getContainer(); c.classList.toggle('dibujando', si); map.doubleClickZoom[si ? 'disable' : 'enable']();
   if (si) {
@@ -3550,7 +3608,7 @@ function estadoDib() {
     b.innerHTML = `<div class="fi">${bot('mano', 'mano', 'A mano alzada')}${bot('puntos', 'puntos', 'Punto a punto')}${bot('goma', 'goma', 'Goma: borra el trazo que se toca')}${bot('mover', 'mover', 'Mover el mapa')}${bot('iman', 'iman', 'Imán: pegarse a las lindes')}<button type="button" data-d="color" title="Color y grosor" aria-label="Color y grosor" aria-expanded="false"><i></i></button></div>
       <div class="fi">${bot('dedo', 'dedo', 'Dibujar también con el dedo')}<button type="button" data-d="des" title="Deshacer" aria-label="Deshacer">↶</button><button type="button" data-d="reh" title="Rehacer" aria-label="Rehacer">↷</button><button type="button" class="q" data-ayuda="ayDib" aria-label="Ayuda" aria-expanded="false">?</button><button type="button" class="fin" data-d="fin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13l5.500 5.500L20 6.500"/></svg></button></div>
       <div class="fi pal">${COL_DIB.map((c, i) => `<button type="button" data-d="c${i}" title="${NOM_COL[i]}" aria-label="${NOM_COL[i]}"><i style="background:${c}"></i></button>`).join('')}<button type="button" data-d="cx" title="El color elegido en la gama" aria-label="El color elegido en la gama"><i></i></button><div class="gama" role="img" aria-label="Gama de colores: toque o deslice para elegir uno" title="Toque o deslice para elegir un color"><b></b></div>${ORD_GRO.map(i => `<button type="button" data-d="g${i}" title="${NOM_GRO[i]}" aria-label="${NOM_GRO[i]}"><u style="height:${Math.max(2, GRO_DIB[i])}px"></u></button>`).join('')}<button type="button" class="txt" data-d="halo" title="Borde fino alrededor de los trazos, para que destaquen sobre la foto">Borde</button><button type="button" class="txt" data-d="pres" title="A mano: cuanto más se aprieta el lápiz, más grueso el trazo">Presión</button><button type="button" class="todo" data-d="todo">Borrar todo</button></div>
-      <p class="hint ay" id="ayDib" hidden>El lápiz dibuja y los dedos mueven el mapa; a mano, cuanto más se aprieta, más grueso es el trazo. Sin lápiz, un dedo dibuja y dos dedos mueven el mapa; el botón del dedo lo cambia. <b>Punto a punto:</b> cada toque pone un punto; tocando el primero se cierra la figura y tocando el último (o ✓) se termina la línea; si acaba junto al primero, también se cierra. A mano, un contorno grande que acaba donde empezó es una figura, con su superficie. Sin una línea a medias, ✓ cierra el dibujo. <b>Imán:</b> al acercarse a una linde, el trazo la sigue; al separarse, se suelta. Se pega a las parcelas y, en modo recintos o con la capa «Recintos SIGPAC» puesta, también a los recintos. Con el imán o punto a punto salen las hectáreas: de la figura cerrada, o de cada trozo si la línea cruza de lado a lado una parcela de la base. Las cifras con * son calculadas, no oficiales.</p>`;
+      <p class="hint ay" id="ayDib" hidden>El lápiz dibuja y los dedos mueven el mapa; a mano, cuanto más se aprieta, más grueso es el trazo. Sin lápiz, un dedo dibuja y dos dedos mueven el mapa; el botón del dedo lo cambia. <b>Punto a punto:</b> cada toque pone un punto; tocando el primero se cierra la figura y tocando el último (o ✓) se termina la línea; si acaba junto al primero, también se cierra. A mano, un contorno grande que acaba donde empezó es una figura, con su superficie. Sin una línea a medias, ✓ cierra el dibujo. <b>Imán:</b> al acercarse a una linde, el trazo la sigue; al separarse, se suelta. Se pega a las parcelas y, en modo recintos o con la capa «Recintos SIGPAC» puesta, también a los recintos. Con el imán o punto a punto salen las hectáreas: de la figura cerrada, o de cada trozo si la línea cruza de lado a lado una parcela de la base. Al terminar de dibujar, toque esas hectáreas para <b>añadirlas a la base o quitarlas</b> de ella. Las cifras con * son calculadas, no oficiales.</p>`;
     map.getContainer().appendChild(b); L.DomEvent.disableClickPropagation(b); L.DomEvent.disableScrollPropagation(b);
     b.addEventListener('click', e => { const x = e.target.closest('button[data-d]'); if (x) ordenDib(x.dataset.d); });
     { const g = $('.gama', b); let id = null;
@@ -3574,7 +3632,7 @@ function ordenDib(a) {
   if (a === 'color') DIB.panel = !DIB.panel;
   if (/^c[\dx]$/.test(a)) { DIB.c = S.ajustes.dibC = a === 'cx' ? S.ajustes.dibCol : +a[1]; guardar(); pintarVivo(); } if (/^g\d$/.test(a)) { DIB.g = S.ajustes.dibG = +a[1]; guardar(); pintarVivo(); }
   if (a === 'des') pasoDib(true); if (a === 'reh') pasoDib(false);
-  if (a === 'todo' && confirm('¿Borrar todo el dibujo de esta base? Se puede recuperar con ↶ mientras no cierre el visor.')) { DIB.pl = null; DIB.panel = false; cambiarDib(() => []); pintarVivo(); }
+  if (a === 'todo' && confirm('¿Borrar todo el dibujo de esta base? Se puede recuperar con ↶ mientras no cierre el visor.')) { DIB.pl = null; DIB.panel = false; cambiarDib(a => S.ajustes.candado ? a.filter(marcada) : []); pintarVivo(); }
   if (a === 'pres') { S.ajustes.dibPres = S.ajustes.dibPres === false; guardar(); }
   if (a === 'halo') { S.ajustes.dibHalo = S.ajustes.dibHalo === false; guardar(); pintarDibujo(); pintarVivo(); }
   if (a === 'fin') { if (DIB.pl) acabarLinea(); else { ponerDibujo(false); return; } }
@@ -4668,6 +4726,7 @@ function limites(incluirPuntos) {
   const bb = L.latLngBounds([]);
   for (const it of base().items) { const d = datos(it); if (d && d.st === 'ok') for (const r of d.rec) bb.extend(L.geoJSON(r.g).getBounds()); }
   if (incluirPuntos) for (const p of base().puntos) bb.extend([p.lat, p.lon]);
+  for (const t of trazosDe(base())) if (t.e === 'n') for (const q of t.p) bb.extend(q);
   if (incluirPuntos && !bb.isValid()) for (const t of trazosDe(base())) for (const q of t.p) bb.extend(q);
   return bb;
 }
@@ -5785,7 +5844,7 @@ function orientPlano(b, puntos) {
   const o = S.ajustes.orient; if (o === 'h' || o === 'v') return o;
   const bb = L.latLngBounds([]);
   for (const it of b.items) { const d = datos(it); if (d && d.st === 'ok') for (const r of d.rec) bb.extend(L.geoJSON(r.g).getBounds()); }
-  for (const [p] of puntos || []) bb.extend([p.lat, p.lon]);
+  for (const [p] of puntos || []) bb.extend([p.lat, p.lon]); for (const t of trazosDe(b)) if (t.e === 'n') for (const q of t.p) bb.extend(q);
   if (!bb.isValid()) return 'h';
   const z = margenBB(bb), a = L.CRS.EPSG3857.project(z.getSouthWest()), c = L.CRS.EPSG3857.project(z.getNorthEast());
   const w = Math.max(Math.abs(c.x - a.x), 1), h = Math.max(Math.abs(c.y - a.y), 1);
@@ -5811,9 +5870,10 @@ function htmlPaginas(b, t, puntos, aparte = S.ajustes.relacion === 'aparte') {
   const grupo = (tit, its, signo) => its.length ? `<tr class="grp"><td colspan="7">${tit} (${its.length})</td></tr>${its.map(fila).join('')}<tr class="sub"><td colspan="6">Subtotal ${tit.toLowerCase()}</td><td class="n">${signo}${ha(supDe(its))}</td></tr>` : '';
   const filas = !t.campo ? b.items.map(fila).join('')
     : grupo('Declaradas que se mantienen', b.items.filter(it => !it.est), '') + grupo('Quitadas', b.items.filter(it => it.est === 'quitada'), '− ') + grupo('Nuevas', b.items.filter(it => it.est === 'nueva'), '+ ');
-  const totRel = !t.campo ? `<tr class="tt"><td colspan="6">SUPERFICIE TOTAL (${nomCuenta(t.ok, b.items)})</td><td class="n">${ha(t.sup)}</td></tr>`
-    : `<tr class="tt"><td colspan="6">Superficie declarada</td><td class="n">${ha(t.dec)}</td></tr><tr class="tt2"><td colspan="6">Quitadas</td><td class="n">− ${ha(t.qui)}</td></tr><tr class="tt2"><td colspan="6">Nuevas</td><td class="n">+ ${ha(t.nue)}</td></tr><tr class="tt"><td colspan="6">SUPERFICIE RESULTANTE</td><td class="n">${ha(t.sup)}</td></tr>`;
-  const usos = Object.entries(t.usos).sort((a, c) => c[1] - a[1]).map(([u, s]) => `<tr><td>${esc(u)}</td><td class="n">${ha(s)}</td><td class="n">${t.sup ? num(s / t.sup * 100, 1) : 0} %</td></tr>`).join('');
+  const filasDib = (t.dan ? `<tr class="tt2"><td colspan="6">Dibujo añadido (calculado, no oficial)</td><td class="n">+ ${ha(t.dan)} *</td></tr>` : '') + (t.dqu ? `<tr class="tt2"><td colspan="6">Dibujo quitado (calculado, no oficial)</td><td class="n">− ${ha(t.dqu)} *</td></tr>` : '') + `<tr class="tt"><td colspan="6">SUPERFICIE RESULTANTE</td><td class="n">${ha(t.sup)} *</td></tr>`;
+  const totRel = !t.campo ? `<tr class="tt"><td colspan="6">SUPERFICIE ${t.dib ? 'DE LAS PARCELAS' : 'TOTAL'} (${nomCuenta(t.ok, b.items)})</td><td class="n">${ha(t.par)}</td></tr>${t.dib ? filasDib : ''}`
+    : `<tr class="tt"><td colspan="6">Superficie declarada</td><td class="n">${ha(t.dec)}</td></tr><tr class="tt2"><td colspan="6">Quitadas</td><td class="n">− ${ha(t.qui)}</td></tr><tr class="tt2"><td colspan="6">Nuevas</td><td class="n">+ ${ha(t.nue)}</td></tr>${t.dib ? filasDib : `<tr class="tt"><td colspan="6">SUPERFICIE RESULTANTE</td><td class="n">${ha(t.sup)}</td></tr>`}`;
+  const usos = Object.entries(t.usos).sort((a, c) => c[1] - a[1]).map(([u, s]) => `<tr><td>${esc(u)}</td><td class="n">${ha(s)}</td><td class="n">${t.par ? num(s / t.par * 100, 1) : 0} %</td></tr>`).join('');
   const ptsHtml = puntos.length ? `<h3>Puerta de entrada e instalaciones de manejo</h3>
     <table class="rel"><thead><tr><th>Ref.</th><th>Tipo</th><th>Descripción</th><th class="n">UTM X</th><th class="n">UTM Y</th><th class="n">Huso</th><th class="n">Latitud</th><th class="n">Longitud</th></tr></thead><tbody>
     ${puntos.map(([p, ref]) => { const u = utmDe(p.lat, p.lon); return `<tr><td>${esc(ref)}</td><td>${esc(TIPOS[p.tipo])}</td><td>${esc(p.desc)}</td><td class="n">${Math.round(u.x)}</td><td class="n">${Math.round(u.y)}</td><td class="n">${u.h}</td><td class="n">${num(p.lat, 6)}</td><td class="n">${num(p.lon, 6)}</td></tr>`; }).join('')}
@@ -5822,8 +5882,9 @@ function htmlPaginas(b, t, puntos, aparte = S.ajustes.relacion === 'aparte') {
   const varias = new Set(b.items.map(it => +it.p)).size > 1;
   const lista = aparte || !b.items.length ? '' : `<b class="rt">Parcelas <small>(municipio INE:polígono:parcela${b.items.some(it => it.rec) ? ':recinto' : ''})</small></b><div class="rl">${b.items.map(it => { const d = datos(it), sd = !d || d.st !== 'ok';
     return `<span${it.est === 'quitada' ? ' class="qui"' : ''}><b>${it.ord}</b>${varias ? String(it.p).padStart(2, '0') : ''}${codIne(it)}:${it.pol}:${it.par}${it.rec ? ':' + it.rec : ''}${it.est === 'nueva' ? ' (nueva)' : ''}${sd ? ' (sin datos)' : ''}</span>`; }).join('')}</div>`;
-  const ley = (t.campo && b.items.some(it => !it.rec && !it.est) ? '<span><i></i>Parcela SIGPAC declarada (nº de orden)</span>' : '') + (b.items.some(it => it.rec && !it.est) ? '<span><i class="mor"></i>Recinto suelto (nº de orden)</span>' : '') + (b.items.some(it => it.est === 'nueva') ? '<span><i class="azu"></i>Parcela nueva</span>' : '') + (b.items.some(it => it.est === 'quitada') ? '<span><i class="ama"></i>Parcela quitada</span>' : '') + leyPts + (S.ajustes.dibImp !== false && medidasDib(b).length ? '<span>* Superficie de lo dibujado: calculada, no oficial</span>' : '');
-  const tot = b.items.length ? `<div class="tot2">Superficie ${t.campo ? 'resultante' : 'total'}: ${ha(t.sup)} ha · ${nomCuenta(t.ok, b.items)}${t.campo ? `<small>declarada ${ha(t.dec)} − quitadas ${ha(t.qui)} + nuevas ${ha(t.nue)} ha</small>` : ''}</div>` : '';
+  const ley = (t.campo && b.items.some(it => !it.rec && !it.est) ? '<span><i></i>Parcela SIGPAC declarada (nº de orden)</span>' : '') + (b.items.some(it => it.rec && !it.est) ? '<span><i class="mor"></i>Recinto suelto (nº de orden)</span>' : '') + (b.items.some(it => it.est === 'nueva') ? '<span><i class="azu"></i>Parcela nueva</span>' : '') + (b.items.some(it => it.est === 'quitada') ? '<span><i class="ama"></i>Parcela quitada</span>' : '') + (t.dan ? '<span><i class="azu dib"></i>Dibujo añadido a la base *</span>' : '') + (t.dqu ? '<span><i class="ama"></i>Dibujo quitado de la base *</span>' : '') + leyPts + (t.dib || (S.ajustes.dibImp !== false && medidasDib(b).length) ? '<span>* Superficie de lo dibujado: calculada, no oficial</span>' : '');
+  const desg = [t.campo ? `declarada ${ha(t.dec)} − quitadas ${ha(t.qui)} + nuevas ${ha(t.nue)}` : `parcelas ${ha(t.par)}`, t.dan ? `+ dibujo añadido ${ha(t.dan)}*` : '', t.dqu ? `− dibujo quitado ${ha(t.dqu)}*` : ''].filter(Boolean).join(' ') + ' ha';
+  const tot = b.items.length || t.dib ? `<div class="tot2">Superficie ${t.campo || t.dib ? 'resultante' : 'total'}: ${ha(t.sup)} ha${t.dib ? '*' : ''} · ${nomCuenta(t.ok, b.items)}${t.campo || t.dib ? `<small>${desg}</small>` : ''}</div>` : '';
   const rmin = lista || ley || tot ? `<div class="rmin" id="rmin">${lista}${ley ? `<div class="leg">${ley}</div>` : ''}${tot}</div>` : '';
   const titulo = esc(b.titulo || b.nombre), dat = datosTxt(b) ? `<p class="dat">${esc(datosTxt(b))}</p>` : '';
   const lineaPlano = esc(b.titulo || [String(b.tit || '').trim(), String(b.rega || '').trim(), finQ(b.fin), munis.join(', ')].filter(Boolean).join(' · ') || b.nombre);
@@ -5841,7 +5902,7 @@ function htmlPaginas(b, t, puntos, aparte = S.ajustes.relacion === 'aparte') {
     <table class="rel"><thead><tr><th class="n">Nº</th><th>Municipio</th><th class="n">Polígono</th><th class="n">Parcela</th><th class="n">Recintos</th><th>Usos SIGPAC (ha)</th><th class="n">Superficie (ha)</th></tr></thead>
       <tbody>${filas || '<tr><td colspan="7">Sin parcelas.</td></tr>'}
       ${totRel}</tbody></table>
-    ${usos ? `<h3>Desglose por uso SIGPAC</h3><table class="rel" style="width:60%"><thead><tr><th>Uso</th><th class="n">Superficie (ha)</th><th class="n">%</th></tr></thead><tbody>${usos}<tr class="tt"><td>Total</td><td class="n">${ha(t.sup)}</td><td class="n">100 %</td></tr></tbody></table>` : ''}
+    ${usos ? `<h3>Desglose por uso SIGPAC</h3><table class="rel" style="width:60%"><thead><tr><th>Uso</th><th class="n">Superficie (ha)</th><th class="n">%</th></tr></thead><tbody>${usos}<tr class="tt"><td>Total${t.dib ? ' de las parcelas' : ''}</td><td class="n">${ha(t.par)}</td><td class="n">100 %</td></tr></tbody></table>` : ''}
     ${ptsHtml}
     <p class="nota">Superficies oficiales del SIGPAC en hectáreas, suma de las superficies de los recintos de cada parcela.${t.calc ? ' <b>* Superficie calculada a partir de la geometría porque el SIGPAC no devolvió la cifra oficial; no es la oficial.</b>' : ''}${(t.mal || t.err) ? ' Las parcelas marcadas en rojo no se suman en el total.' : ''}</p>
   </section>` : ''}`;
@@ -5894,14 +5955,15 @@ async function imprimir(sinDialogo) {
     const pares = b.items.map(it => ({ it, d: datos(it) })).filter(x => x.d && x.d.st === 'ok' && x.d.rec.length), lados = ladosCompartidos(pares);
     for (const { it, d } of pares) grp.addLayer(capaParcela(it, d, false, !!S.ajustes.bn, lados.get(it.id))); }
   for (const [p, ref] of puntos) grp.addLayer(L.marker([p.lat, p.lon], { icon: iconoPunto(p.tipo, ref), interactive: false }));
-  const bb = grp.getBounds(); if (!bb.isValid() && S.ajustes.dibImp !== false) for (const t of trazosDe(b)) for (const q of t.p) bb.extend(q);
+  const bb = grp.getBounds(); for (const t of trazosDe(b)) if (t.e === 'n') for (const q of t.p) bb.extend(q);
+  if (!bb.isValid() && S.ajustes.dibImp !== false) for (const t of trazosDe(b)) for (const q of t.p) bb.extend(q);
   const padRel = colocarRelMin(pmap, margenBB(bb));
   if (bb.isValid()) pmap.fitBounds(margenBB(bb), { paddingTopLeft: [24, 24], paddingBottomRight: padRel, maxZoom: 19 }); else pmap.setView([39.2, -6.15], 8);
   if (bb.isValid() && bb.getNorthEast().equals(bb.getSouthWest())) pmap.setView(bb.getCenter(), 17);
   L.control.scale({ imperial: false, position: 'bottomleft', maxWidth: 220 }).addTo(pmap);
-  if (S.ajustes.dibImp !== false) {
-    for (const t of trazosDe(b)) for (const l of capaTrazo(t, pmap.getZoom(), { bn: !!S.ajustes.bn })) l.addTo(pmap);
-    for (const e of medidasDib(b)) etiquetaDib(pmap, e, pmap); }
+  { const todo = S.ajustes.dibImp !== false;
+    for (const t of trazosDe(b)) if (todo || marcada(t)) for (const l of capaTrazo(t, pmap.getZoom(), { bn: !!S.ajustes.bn })) l.addTo(pmap);
+    for (const e of medidasDib(b)) if (todo || e.e) etiquetaDib(pmap, e, pmap); }
   colocarBocadillos(pmap);
   apartarEtqDib(pmap);
   const capas = FONDOS[S.ajustes.fondo].capas();
@@ -5954,7 +6016,8 @@ $('#btCsv').onclick = () => {
     else L1.push([...pre, '', '', '', '', '', '', '', d.st === 'noexiste' ? 'No existe en SIGPAC' : d.st === 'error' ? 'Error de conexión' : 'Pendiente', SIT(it)]);
   }
   if (t.campo) [['DECLARADA', t.dec], ['QUITADAS', -t.qui], ['NUEVAS', t.nue]].forEach(([n, v]) => L1.push(['', '', '', '', '', '', '', '', '', n, csvNum(v, 4)]));
-  L1.push(['', '', '', '', '', '', '', '', '', t.campo ? 'RESULTANTE' : 'TOTAL', csvNum(t.sup, 4), nomCuenta(t.ok, b.items), '', '', '', '']);
+  if (t.dib) [...(t.campo ? [] : [['PARCELAS', t.par]]), ['DIBUJO AÑADIDO', t.dan], ['DIBUJO QUITADO', -t.dqu]].forEach(([n, v]) => L1.push(['', '', '', '', '', '', '', '', '', n, csvNum(v, 4), /DIBUJO/.test(n) ? 'calculada (no oficial)' : '']));
+  L1.push(['', '', '', '', '', '', '', '', '', t.campo || t.dib ? 'RESULTANTE' : 'TOTAL', csvNum(t.sup, 4), nomCuenta(t.ok, b.items), '', '', '', '']);
   L1.push([]); L1.push(['Uso SIGPAC', 'Superficie (ha)']);
   Object.entries(t.usos).sort((a, c) => c[1] - a[1]).forEach(([u, s]) => L1.push([u, csvNum(s, 4)]));
   if (b.puntos.length) {
@@ -5973,6 +6036,7 @@ $('#btKml').onclick = () => {
     const geos = d.rec.flatMap(rc => rc.g.type === 'Polygon' ? [rc.g.coordinates] : rc.g.coordinates).map(pol).join('');
     pm += `<Placemark><name>${it.ord}. ${etq(it)}</name><description>${x(`${it.est ? (it.est === 'nueva' ? 'NUEVA' : 'QUITADA') + ' · ' : ''}${it.mn} · Pol. ${it.pol} Parc. ${it.par} · ${it.rec ? 'recinto ' + it.rec : r.n + ' recintos'} · ${ha(r.sup)} ha${r.calc ? ' (calculada)' : ''} · ${usosTxt(r.usos)}`)}</description><styleUrl>#parc</styleUrl><MultiGeometry>${geos}</MultiGeometry></Placemark>\n`;
   }
+  for (const e of medidasDib(b)) if (e.e) { const c = trazosDe(b)[e.i].p.map(q => [q[1], q[0]]); pm += `<Placemark><name>Dibujo ${e.e === 'n' ? 'añadido' : 'quitado'}</name><description>${ha(e.ha)} ha (calculada, no oficial)</description><styleUrl>#parc</styleUrl>${pol([c.concat([c[0]])])}</Placemark>\n`; }
   const pts = refsPuntos(b.puntos).map(([p, ref]) => { const u = utmDe(p.lat, p.lon); return `<Placemark><name>${x(ref + ' ' + TIPOS[p.tipo])}</name><description>${x(`${p.desc} · UTM ${fUTM(u)} huso ${u.h} (ETRS89)`)}</description><styleUrl>#${p.tipo}</styleUrl><Point><coordinates>${p.lon.toFixed(8)},${p.lat.toFixed(8)}</coordinates></Point></Placemark>`; }).join('\n');
   const st = (id, c) => `<Style id="${id}"><IconStyle><color>${c}</color><Icon><href>http://maps.google.com/mapfiles/kml/paddle/wht-blank.png</href></Icon></IconStyle></Style>`;
   const kml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -5991,7 +6055,7 @@ base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIA_PASOS() { return GUIA_PASOS; }, crearJuntos: () => crearJuntos(), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { pasoDib: a => pasoDib(a), tarjetaDib: e => tarjetaDib(e), marcarDib: (e, x) => marcarDib(e, x), sumaDib: (b, f) => sumaDib(b, f), limpiarDib: a => limpiarDib(a), LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIA_PASOS() { return GUIA_PASOS; }, crearJuntos: () => crearJuntos(), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS, VOZ, SIM, geoVoz, mirarLindes, pasoVoz, vozACero, vozAdelanto, simularVoz, ponerVoz };
 const numVersion = v => +(/[(]([0-9]+)[)]/.exec(v || '') || [])[1] || 0;
 function avisarVersion() {
@@ -6155,7 +6219,8 @@ const REPASOS = {
     { en: '#btResaltar', g: '', t: 'De resaltadas a la base', x: 'Mientras resalta, arriba salen «Añadir a la base» y «Quitar de la base», que lo hacen con todas las resaltadas a la vez. «Quitar todas» solo borra el resaltado.' },
     { en: '#btResaltar', g: 'larga', t: 'Dibujar', x: 'Manténgalo pulsado y el botón se convierte en un lápiz. Con un lápiz digital, él dibuja y los dedos mueven el mapa; sin él, un dedo dibuja y dos lo mueven. Otro toque en el botón termina.' },
     { en: '#btResaltar', g: '', t: 'A mano, punto a punto e imán', x: 'Al dibujar, arriba sale una barra: a mano, para escribir o trazar libre; punto a punto, para líneas rectas y figuras; y el imán, que sigue las lindes. También están la goma, los colores y el grosor.' },
-    { en: '#btResaltar', g: '', t: 'Hectáreas de lo dibujado', x: 'Una figura cerrada enseña sus hectáreas. Y una línea punto a punto que cruce una parcela de la base de lado a lado da las de cada trozo. Llevan * porque están calculadas: no son las oficiales.' }
+    { en: '#btResaltar', g: '', t: 'Hectáreas de lo dibujado', x: 'Una figura cerrada enseña sus hectáreas. Y una línea punto a punto que cruce una parcela de la base de lado a lado da las de cada trozo. Llevan * porque están calculadas: no son las oficiales.' },
+    { en: '#btResaltar', g: '', t: 'Lo dibujado, a la base', mu: 'dib', x: 'Cuando termine de dibujar, toque esas hectáreas: «Añadir a la base» o «Quitar de la base». Lo añadido queda en azul, lo quitado en amarillo, y cuentan en el total en línea aparte. «Solo dibujo» lo deja como estaba. Hace falta quitar el candado.' }
   ],
   gestos: [
     { en: 'mapa', g: 'larga', t: 'Guardar una ubicación', x: 'Mantenga el dedo en el mapa: se clava una chincheta para guardar el sitio, abrirlo en Google Maps o ir hasta él.' },
@@ -6183,6 +6248,7 @@ const MUESTRAS = {
   nue: () => `<span>${muParc(ROJO, 1)}<em>Declarada</em></span><span>${muParc(AZUL, 2)}<em>Nueva</em></span>`,
   qui: () => `<span>${muParc(ROJO, 1)}<em>Declarada</em></span><span>${muParc(AMARILLO, 2, true)}<em>Quitada</em></span>`,
   tot: () => `<span>${muParc(ROJO, 1)}<em>Declarado</em></span><b>−</b><span>${muParc(AMARILLO, 2, true)}<em>Quitado</em></span><b>+</b><span>${muParc(AZUL, 3)}<em>Nuevo</em></span>`,
+  dib: () => `<span>${muParc(AZUL, '')}<em>+ 1,20 ha*</em></span><span>${muParc(AMARILLO, '', true)}<em>− 0,80 ha*</em></span>`,
   res: () => `<span class="osc">${muParc('#e8ff00', '')}<em>Resaltada</em></span>`
 };
 const REP = { on: false, r: '', pasos: [], i: 0, quitar: null };

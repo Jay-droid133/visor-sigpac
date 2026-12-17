@@ -571,7 +571,9 @@ body.candado #lista .fila input{background:transparent;border-color:transparent;
 #pvTam{color:var(--ink)}
 .pvbar{position:sticky;top:0;z-index:10;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--ink);color:#fff;padding:8px 12px}
 .pvbar .st{flex:1;font-size:14px;min-width:200px}
-.pvbar .btn{min-height:38px;color:var(--ink)}
+.pvbar .btn{min-height:38px;color:var(--ink)}.pvbar .btn[hidden]{display:none}.pvbar #pvMover[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+@media (max-width:760px){.pvbar{gap:6px}.pvbar .st{flex-basis:100%}.pvbar .btn{padding-left:9px;padding-right:9px}}
+@media screen{#pv.mover #pvTamL{display:none}#pv.mover .pmapbox{outline:4px dashed var(--acc);outline-offset:2px}#pv.mover .pmapa{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}#pv.mover .pmapa.lleva{cursor:grabbing}#pv.mover .rmin{pointer-events:none;opacity:.85}#pv.mover .north{pointer-events:none}}
 .pvhold{margin:16px auto;transform-origin:top left}
 .pvsc{transform-origin:top left;width:max-content}
 .pg{background:#fff;color:#000;margin:0 0 16px;box-shadow:0 3px 14px rgba(0,0,0,.35);overflow:hidden;font-family:"Segoe UI",Arial,sans-serif}
@@ -977,8 +979,8 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
         <select id="selTam"><option value="g">Grande (como antes)</option><option value="n">Normal</option><option value="p">Pequeño</option><option value="mp">Muy pequeño</option></select></label>
       <label class="chk sinest"><input type="checkbox" id="chkPtsImp" checked> Incluir puerta, instalaciones de manejo y textos</label>
       <label class="chk sinest"><input type="checkbox" id="chkDibImp" checked> Incluir el dibujo hecho sobre el mapa</label>
-      <div class="btns" style="align-items:center"><button class="btn pri" id="btPrint">Imprimir…</button><button type="button" class="q" data-ayuda="ayImp" aria-label="Ayuda" aria-expanded="false">?</button></div>
-      <p class="hint ay" id="ayImp" hidden>Con la relación «En el plano», todo cabe en una hoja: la lista de parcelas (nº, municipio INE:polígono:parcela) va en un lado del plano, sin tapar ninguna. «En hoja aparte»: la relación con superficies y usos va en la hoja 2 y siguientes. Si la base tiene zonas separadas (más de 500 m entre parcelas), sale una hoja por zona, cada una con su escala, su superficie y un croquis con la distancia a las demás; la relación y el total siguen siendo de toda la base. Se puede añadir delante una hoja con todas las zonas a la vez y la distancia entre ellas, o ponerlas todas en una sola. Para obtener un PDF, elija «Guardar como PDF» en el diálogo de impresión.</p>
+      <div class="btns" style="align-items:center"><button class="btn pri" id="btPrint">Imprimir…</button><button class="btn" id="btPrev">Vista previa</button><button type="button" class="q" data-ayuda="ayImp" aria-label="Ayuda" aria-expanded="false">?</button></div>
+      <p class="hint ay" id="ayImp" hidden>«Vista previa» enseña la hoja sin abrir todavía la impresora: con «Mover el mapa» se arrastra y se acerca el mapa dentro del papel hasta dejarlo como se quiera. Con la relación «En el plano», todo cabe en una hoja: la lista de parcelas (nº, municipio INE:polígono:parcela) va en un lado del plano, sin tapar ninguna. «En hoja aparte»: la relación con superficies y usos va en la hoja 2 y siguientes. Si la base tiene zonas separadas (más de 500 m entre parcelas), sale una hoja por zona, cada una con su escala, su superficie y un croquis con la distancia a las demás; la relación y el total siguen siendo de toda la base. Se puede añadir delante una hoja con todas las zonas a la vez y la distancia entre ellas, o ponerlas todas en una sola. Para obtener un PDF, elija «Guardar como PDF» en el diálogo de impresión.</p>
       <h2>Exportar</h2>
       <div class="btns"><button class="btn" id="btCsv">CSV para Excel</button><button class="btn" id="btKml">KML para Google Earth</button></div>
       <h2>Sobre los datos<button type="button" class="q" data-ayuda="ayDatos" aria-label="Ayuda" aria-expanded="false">?</button></h2>
@@ -1000,7 +1002,7 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
 <div id="pv" aria-modal="true" role="dialog" aria-label="Vista previa de impresión">
   <div class="pvbar"><span class="st" id="pvSt">Preparando…</span>
     <label id="pvTamL" title="Globitos, polígono:parcela y números del parcelario SIGPAC">Números <select id="pvTam"><option value="g">Grande (como antes)</option><option value="n">Normal</option><option value="p">Pequeño</option><option value="mp">Muy pequeño</option></select></label>
-    <button class="btn" id="pvPrint" disabled>Imprimir</button><button class="btn" id="pvClose">Cerrar</button></div>
+    <button class="btn" id="pvReset" hidden>Como estaba</button><button class="btn" id="pvMover" aria-pressed="false" disabled>Mover el mapa</button><button class="btn" id="pvPrint" disabled>Imprimir</button><button class="btn" id="pvClose">Cerrar</button></div>
   <div class="pvhold" id="pvHold"><div class="pvsc" id="pvSc"></div></div>
 </div>
 <dialog id="dlgOff" aria-labelledby="offTit">
@@ -1167,7 +1169,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '17/12/2026 (184)';
+const VERSION = '17/12/2026 (185)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -6732,6 +6734,35 @@ function colocarRelMin(pm, bb) {
   if (usarA) { ancho(false); el.style.cssText = 'right:' + 4 * mm + 'px;top:' + 27 * mm + 'px'; filas(A.f); return pA; }
   filas(B.f); return pB;
 }
+const PVM = { on: false, v: [], cambia: false };
+function moverPV(si, rehacer) {
+  PVM.on = si; $('#pv').classList.toggle('mover', si); const bt = $('#pvMover'); bt.textContent = si ? 'Listo' : 'Mover el mapa'; bt.setAttribute('aria-pressed', si);
+  $('#pvReset').hidden = !si || !PVM.v.some(Boolean);
+  if (si) { PVM.cambia = false; $('#pvPrint').disabled = true; $('#pvSt').textContent = 'Arrastre el mapa dentro de la hoja; con dos dedos o la rueda del ratón se acerca y se aleja. Al acabar, «Listo».';
+    for (const pm of PMS) { const r = pm._renderer; if (r) { r.options.padding = 0.6; if (r._update) r._update(); } } }
+  else if (rehacer) { if (PVM.cambia) imprimir(true); else { $('#pvPrint').disabled = false; $('#pvSt').textContent = 'Listo. Pulse «Imprimir».'; } }
+}
+function gestoPV(pm, n) {
+  const C = pm.getContainer(), D = new Map(); let ini = null, raf = 0, rueda = 0;
+  const pt = e => { const r = C.getBoundingClientRect(), k = r.width / C.clientWidth || 1; return L.point((e.clientX - r.left) / k, (e.clientY - r.top) / k); };
+  const dedos = () => { const P = [...D.values()]; return { m: P.length > 1 ? P[0].add(P[1]).divideBy(2) : P[0], d: P.length > 1 ? Math.max(10, P[0].distanceTo(P[1])) : 0 }; };
+  const arranca = () => { if (!D.size) { ini = null; return; } const q = dedos(); ini = { d: q.d, z: pm.getZoom(), ll: pm.containerPointToLatLng(q.m) }; };
+  const tocado = () => { if (!PVM.cambia) { PVM.cambia = true; for (const x of C.querySelectorAll('svg.vecinas')) x.remove(); } };
+  const centro = (ll, m, z) => pm.unproject(pm.project(ll, z).subtract(m).add(pm.getSize().divideBy(2)), z);
+  const tope = z => Math.max(6, Math.min(20, z));
+  const pinta = () => { raf = 0; if (!ini || !D.size) return; const q = dedos(); tocado();
+    if (ini.d) { const z = tope(ini.z + Math.log2(q.d / ini.d)); pm._move(centro(ini.ll, q.m, z), z, { pinch: true, round: false }); }
+    else { pm._rawPanBy(pm.latLngToContainerPoint(ini.ll).subtract(q.m).round()); pm.fire('move'); } };
+  const fin = () => { if (raf) { cancelAnimationFrame(raf); pinta(); } const z = pm._limitZoom(tope(pm.getZoom())); if (Math.abs(z - pm.getZoom()) > 1e-6 || (ini && ini.d)) pm.setView(pm.getCenter(), z, { animate: false, reset: true }); else pm.fire('moveend'); apunta(); };
+  const apunta = () => { if (PVM.cambia) { PVM.v[n] = { c: pm.getCenter(), z: pm.getZoom() }; $('#pvReset').hidden = !PVM.on; } };
+  C.addEventListener('pointerdown', e => { if (!PVM.on || e.button > 0 || D.size > 1) return; e.preventDefault(); try { C.setPointerCapture(e.pointerId); } catch (x) {  } if (raf) { cancelAnimationFrame(raf); pinta(); } D.set(e.pointerId, pt(e)); C.classList.add('lleva'); arranca(); });
+  C.addEventListener('pointermove', e => { if (!D.has(e.pointerId)) return; D.set(e.pointerId, pt(e)); if (!raf) raf = requestAnimationFrame(pinta); });
+  const suelta = e => { if (!D.has(e.pointerId)) return; fin(); D.delete(e.pointerId); if (!D.size) C.classList.remove('lleva'); arranca(); };
+  C.addEventListener('pointerup', suelta); C.addEventListener('pointercancel', suelta);
+  C.addEventListener('wheel', e => { if (!PVM.on) return; e.preventDefault(); tocado(); const m = pt(e), ll = pm.containerPointToLatLng(m), z = tope(pm.getZoom() - Math.max(-60, Math.min(60, e.deltaMode ? e.deltaY * 20 : e.deltaY)) / 200); pm._move(centro(ll, m, z), z, { pinch: true, round: false }); clearTimeout(rueda); rueda = setTimeout(() => { if (PMS.includes(pm)) { pm.setView(pm.getCenter(), pm._limitZoom(z), { animate: false, reset: true }); apunta(); } }, 180); apunta(); }, { passive: false });
+}
+$('#pvMover').onclick = () => moverPV(!PVM.on, true);
+$('#pvReset').onclick = () => { PVM.v = []; PVM.cambia = true; moverPV(false, true); };
 async function imprimir(sinDialogo) {
   if (!HAY_MAPA) { toast('Sin la librería del mapa no se puede preparar el plano. Compruebe la conexión y recargue la página.', 'err'); return; }
   const b = base(), t = totales();
@@ -6739,6 +6770,7 @@ async function imprimir(sinDialogo) {
   if (!t.ok && !puntos.length && !vP) { toast('No hay ninguna parcela con datos que imprimir.', 'err'); return; }
   if (t.carg) toast(`Aún se están consultando ${t.carg} parcela(s); saldrán como «pendientes». Espere si las necesita.`, 'warn', 9000);
   const pv = $('#pv'), st = $('#pvSt'), btP = $('#pvPrint');
+  if (PVM.on) moverPV(false); $('#pvMover').disabled = true; $('#pvMover').hidden = GUIA.on;
   quitarPlanos();
   const Z = vP || (S.ajustes.zonasImp === 'junta' && !GUIA.on) ? null : zonasBase(b), enZonas = Z && Z.z.length > 1;
   const hojas = enZonas ? Z.z.map((_, i) => { const s = subBase(b, Z, i); return { i, b: s, t: totales(s), puntos: puntos.filter(([p]) => Z.z[i].puntos.includes(p.id)) }; }) : [{ b, t, puntos }];
@@ -6763,12 +6795,16 @@ async function imprimir(sinDialogo) {
     if (A.pan && A.base) for (const g of RES.m.values()) if (g.recs) capaResalte(g.q, g.rec, g.recs, {}).addTo(pm);
     if (!bb.isValid() && A.dib) for (const t of trazosDe(b)) for (const q of t.p) bb.extend(q);
     const padRel = colocarRelMin(pm, vP || margenBB(bb)), mg = sit ? 56 : 24; if (sit) { padRel[0] += 32; padRel[1] += 32; }
-    if (vP) {
-      const ajusta = q => pm.fitBounds(vP, { paddingBottomRight: [Math.max(0, q[0] - 24), Math.max(0, q[1] - 24)], maxZoom: 20 }); ajusta(padRel);
-      const v = pm.getBounds(), fuera = pares.filter(({ d }) => !d.rec.some(r => v.intersects(L.geoJSON(r.g).getBounds()))).map(x => x.it.ord), rm = pm.getContainer().parentNode.querySelector('.rmin');
-      if (fuera.length && rm) { rm.insertAdjacentHTML('beforeend', `<small class='fueraE'>Fuera de este encuadre: ${fuera.length > 12 ? fuera.length + ' parcelas' : 'nº ' + fuera.join(', ')}</small>`); ajusta(colocarRelMin(pm, vP)); }
+    const aj = PVM.v[n]; let ajustaV = () => colocarRelMin(pm, vP || margenBB(bb));
+    if (aj) pm.setView(aj.c, aj.z, { animate: false });
+    else if (vP) {
+      const ajusta = q => pm.fitBounds(vP, { paddingBottomRight: [Math.max(0, q[0] - 24), Math.max(0, q[1] - 24)], maxZoom: 20 }); ajusta(padRel); ajustaV = () => ajusta(colocarRelMin(pm, vP));
     } else if (bb.isValid()) pm.fitBounds(margenBB(bb), { paddingTopLeft: [mg, mg], paddingBottomRight: padRel, maxZoom: 19 }); else pm.setView([39.2, -6.15], 8);
-    if (!vP && bb.isValid() && bb.getNorthEast().equals(bb.getSouthWest())) pm.setView(bb.getCenter(), 17);
+    if (aj || vP) {
+      const v = pm.getBounds(), ids = new Set(hj.b.items.map(it => it.id)), fuera = pares.filter(({ it, d }) => ids.has(it.id) && !d.rec.some(r => v.intersects(L.geoJSON(r.g).getBounds()))).map(x => x.it.ord), rm = pm.getContainer().parentNode.querySelector('.rmin');
+      if (fuera.length && rm) { rm.insertAdjacentHTML('beforeend', `<small class='fueraE'>Fuera de este encuadre: ${fuera.length > 12 ? fuera.length + ' parcelas' : 'nº ' + fuera.join(', ')}</small>`); ajustaV(); }
+    }
+    if (!vP && !aj && bb.isValid() && bb.getNorthEast().equals(bb.getSouthWest())) pm.setView(bb.getCenter(), 17);
     L.control.scale({ imperial: false, position: 'bottomleft', maxWidth: 220 }).addTo(pm);
     { const todo = A.dib;
       for (const t of trazosDe(b)) if (todo || (A.base && marcada(t))) for (const l of capaTrazo(t, pm.getZoom(), { bn: A.bn })) l.addTo(pm);
@@ -6776,13 +6812,13 @@ async function imprimir(sinDialogo) {
     if (!A.etq) pm.getContainer().classList.add('sin-etq');
     if (sit) { capaSepZonas(Z).addTo(pm); rotularZonas(pm, Z, b); pm._sit = true; }
     colocarBocadillos(pm);
-    if (vP && A.etq) globosEnMarco(pm, gl);
+    if ((vP || aj) && A.etq && !sit) globosEnMarco(pm, gl);
     apartarEtqDib(pm);
     const capas = FONDOS[S.ajustes.fondo].capas();
     if (S.ajustes.capa === 'cat' && A.lin) capas.push(capaCat());
     if (S.ajustes.capa === 'sigpac' && A.lin) capas.push(capaSig());
     if (esParc(S.ajustes.capa) && A.lin) capas.push(capaParc({ letra: A.letra, fino: A.pan ? finLin(map.getZoom()) : sit, sinNum: true, negro: S.ajustes.capa === 'parcn' }));
-    if (!n) pmap = pm; PMS.push(pm); todas.push({ pm, capas, pares, hs });
+    if (!n) pmap = pm; PMS.push(pm); gestoPV(pm, n); todas.push({ pm, capas, pares, hs });
   });
   const capas = todas.flatMap(x => x.capas);
   let total = 0, hechas = 0, fallos = 0, reint = 0;
@@ -6808,19 +6844,20 @@ async function imprimir(sinDialogo) {
   if (!pmap || gen !== pvEstado.gen) return;
   await sleep(500);
   if (gen !== pvEstado.gen) return;
-  pvEstado.listo = true; btP.disabled = false;
+  pvEstado.listo = true; btP.disabled = false; $('#pvMover').disabled = false;
   if (res.includes('tarde') || fallos) {
     st.textContent = `Atención: ${fallos ? fallos + ' tesela(s) del fondo no han cargado' : 'el fondo no ha terminado de cargar'}. Puede imprimir igualmente o cerrar y reintentar.`;
-  } else if (sinDialogo) st.textContent = 'Listo. Pruebe otro tamaño de números o pulse «Imprimir».';
+  } else if (sinDialogo) st.textContent = `Listo${faltaImp(A) ? ', como en la pantalla: ' + faltaImp(A) : ''}. Mueva el mapa${A.pan ? '' : ', pruebe otro tamaño de números'} o pulse «Imprimir».`;
   else if (faltaImp(A)) { st.textContent = `Listo, como en la pantalla: ${faltaImp(A)}.`; window.print(); }
   else {
     st.textContent = 'Listo. Si no se abre el diálogo de impresión, pulse «Imprimir».';
     window.print();
   }
 }
-$('#btPrint').onclick = () => imprimir(GUIA.on);
+$('#btPrev').onclick = () => { PVM.v = []; imprimir(true); };
+$('#btPrint').onclick = () => { PVM.v = []; imprimir(GUIA.on); };
 $('#pvPrint').onclick = () => window.print();
-$('#pvClose').onclick = () => { $('#pv').classList.remove('on'); quitarPlanos(); $('#pvSc').innerHTML = ''; };
+$('#pvClose').onclick = () => { if (PVM.on) moverPV(false); PVM.v = []; pvEstado.gen = (pvEstado.gen || 0) + 1; $('#pv').classList.remove('on'); quitarPlanos(); $('#pvSc').innerHTML = ''; };
 window.addEventListener('resize', () => { if ($('#pv').classList.contains('on')) ajustarVista(); });
 
 $('#btCsv').onclick = () => {
@@ -6872,7 +6909,7 @@ base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { metrosDib: (P, c) => metrosDib(P, c), finLin: z => finLin(z), recintoAqui: (a, o) => recintoAqui(a, o), juntarPestanas: () => juntarPestanas(), clave: x => clave(x), PEST, escribirNota: (a, o, n) => escribirNota(a, o, n), trozoEn: (a, o) => trozoEn(a, o), txtVa: p => txtVa(p), dibApretado, dibDeApretado, conBorde: () => conBorde(), urlGuardarSP: (b, n) => urlGuardarSP(b, n), guardarEnSP: b => guardarEnSP(b), tablaPegada: t => tablaPegada(t), leerSolicitud: f => leerSolicitud(f), zonasBase: b => zonasBase(b), subBase: (b, Z, i) => subBase(b, Z, i), txtDist: m => txtDist(m), tocarEncuadre: () => tocarEncuadre(), ENC, ZON, PMS, practicar: (r, w) => practicar(r, w), pasoDib: a => pasoDib(a), tarjetaDib: e => tarjetaDib(e), marcarDib: (e, x) => marcarDib(e, x), sumaDib: (b, f) => sumaDib(b, f), limpiarDib: a => limpiarDib(a), LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIAS() { return GUIAS; }, crearJuntos: () => crearJuntos(), esconderMsj: s => esconderMsj(s), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { PVM, metrosDib: (P, c) => metrosDib(P, c), finLin: z => finLin(z), recintoAqui: (a, o) => recintoAqui(a, o), juntarPestanas: () => juntarPestanas(), clave: x => clave(x), PEST, escribirNota: (a, o, n) => escribirNota(a, o, n), trozoEn: (a, o) => trozoEn(a, o), txtVa: p => txtVa(p), dibApretado, dibDeApretado, conBorde: () => conBorde(), urlGuardarSP: (b, n) => urlGuardarSP(b, n), guardarEnSP: b => guardarEnSP(b), tablaPegada: t => tablaPegada(t), leerSolicitud: f => leerSolicitud(f), zonasBase: b => zonasBase(b), subBase: (b, Z, i) => subBase(b, Z, i), txtDist: m => txtDist(m), tocarEncuadre: () => tocarEncuadre(), ENC, ZON, PMS, practicar: (r, w) => practicar(r, w), pasoDib: a => pasoDib(a), tarjetaDib: e => tarjetaDib(e), marcarDib: (e, x) => marcarDib(e, x), sumaDib: (b, f) => sumaDib(b, f), limpiarDib: a => limpiarDib(a), LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIAS() { return GUIAS; }, crearJuntos: () => crearJuntos(), esconderMsj: s => esconderMsj(s), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS, VOZ, SIM, geoVoz, mirarLindes, pasoVoz, vozACero, vozAdelanto, simularVoz, ponerVoz };
 const numVersion = v => +(/[(]([0-9]+)[)]/.exec(v || '') || [])[1] || 0;
 function avisarVersion() {

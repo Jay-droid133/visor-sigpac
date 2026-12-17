@@ -305,6 +305,8 @@ body.guia-mapa #map .leaflet-control *{pointer-events:none!important}
 #barDib u{display:block;width:22px;border-radius:4px;background:currentColor}
 #barDib .gama{position:relative;flex:1 0 100%;height:96px;margin:2px 0;border-radius:9px;border:1px solid #8a949d;box-sizing:border-box;touch-action:none;cursor:crosshair;background:linear-gradient(#fff,#000) right/8% 100% no-repeat,linear-gradient(#fff,rgba(255,255,255,0) 50%,rgba(0,0,0,0) 50%,#000) left/92% 100% no-repeat,linear-gradient(to right,#f00,#ff0 16.67%,#0f0 33.33%,#0ff 50%,#00f 66.67%,#f0f 83.33%,#f00) left/92% 100% no-repeat}
 #barDib .gama b{display:none;position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border:3px solid #fff;border-radius:50%;box-sizing:border-box;box-shadow:0 0 0 1.5px #000,inset 0 0 0 1px #000;pointer-events:none}
+#barDib .nsel{flex-basis:100%;margin:0 4px;font-size:13px;text-align:center}
+#barDib .nsel[hidden],#barDib .gama[hidden]{display:none}
 #barDib .ay{flex-basis:100%;margin:2px 4px;max-height:38vh;overflow:auto}
 .ctl button#btResaltar.dib{background:var(--acc);color:#fff}
 #btResaltar .lap,#btResaltar.dib .rot{display:none}
@@ -1136,7 +1138,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '17/12/2026 (173)';
+const VERSION = '17/12/2026 (174)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -3164,7 +3166,7 @@ function medirCamara() {
 }
 const TOQ = { capa: null };
 const ORD = { on: false }; let PERFIL_BOT = null; const REJ = { pos: null, ult: null, prio: null, ro: null, prog: 0 };
-const DIB = { on: false, h: 'mano', iman: false, c: 0, g: 0, tz: null, pl: null, cur: null, im: null, ges: null, dedos: new Set(), lineas: [], sig: [], gen: 0, H: {}, capa: null, vivo: null, rend: null, med: null };
+const DIB = { on: false, h: 'mano', iman: false, c: 0, g: 0, tz: null, pl: null, cur: null, im: null, ges: null, sel: null, dedos: new Set(), lineas: [], sig: [], gen: 0, H: {}, capa: null, vivo: null, rend: null, med: null };
 const MED = { on: false, quieto: false, parar: false };
 const LIG = { on: false, dedo: -1e9, t: null, raf: 0, ms: [], u: 0, n: 0, fin: 0, malos: [], prueba: false };
 const SOLO = { on: false, etq: false };
@@ -3684,7 +3686,7 @@ function pasoDib(atras) {
   if (atras && DIB.pl) { DIB.pl.pts.pop(); if (!DIB.pl.pts.length) DIB.pl = null; pintarVivo(); estadoDib(); return; }
   const b = base(), H = histDib(b), de = atras ? H.pila : H.reh, a = atras ? H.reh : H.pila; if (!de.length) return;
   if (marcasConCandado(trazosDe(b), JSON.parse(de[de.length - 1]))) return;
-  a.push(JSON.stringify(trazosDe(b))); const r = JSON.parse(de.pop()); if (r.length) b.dib = r; else delete b.dib; guardar(); pintarDibujo(); estadoDib(); pintarTotales();
+  a.push(JSON.stringify(trazosDe(b))); const r = JSON.parse(de.pop()); if (r.length !== trazosDe(b).length) DIB.sel = null; if (r.length) b.dib = r; else delete b.dib; guardar(); pintarDibujo(); estadoDib(); pintarTotales();
 }
 function nuevoTrazo(pts, t, pres) {
   let f = ''; const p = []; for (const q of pts) { const ll = deW15(q), u = p[p.length - 1]; if (!u || u[0] !== ll[0] || u[1] !== ll[1]) { p.push(ll); f += nivelF(q); } }
@@ -3727,7 +3729,7 @@ function cruce(a, b, c, d) {
 function borrarEn(x, y) {
   const r = 14 / escDib(), d = trazosDe(base());
   const i = d.findIndex(t => { if (S.ajustes.candado && marcada(t)) return false;  const P = t.p.map(q => { const w = aW15(q); return [w.x, w.y]; }); if (Math.hypot(P[0][0] - x, P[0][1] - y) <= r) return true; return !!cercaEn(lineaIman(P, t.t === 2), x, y, r); });
-  if (i < 0) return; if (!DIB.gomaHist) { DIB.gomaHist = true; cambiarDib(a => { a.splice(i, 1); return a; }); } else { const b = base(), a = trazosDe(b).slice(); a.splice(i, 1); if (a.length) b.dib = a; else delete b.dib; guardar(); pintarDibujo(); pintarTotales(); }
+  if (i < 0) return; DIB.sel = null; if (!DIB.gomaHist) { DIB.gomaHist = true; cambiarDib(a => { a.splice(i, 1); return a; }); } else { const b = base(), a = trazosDe(b).slice(); a.splice(i, 1); if (a.length) b.dib = a; else delete b.dib; guardar(); pintarDibujo(); pintarTotales(); }
 }
 
 const grosorDib = (t, z) => t.t ? GRO_DIB[t.g] : Math.max(1, Math.min(GRO_DIB[t.g] * 3, GRO_DIB[t.g] * Math.pow(2, z - t.z)));
@@ -3778,11 +3780,12 @@ function etiquetaDib(m, e, mapa) {
   if (mapa === map) mk.on('click', () => tarjetaDib(e)); m.addLayer(mk);
 }
 function pintarDibujo() {
-  if (!map || !DIB.capa) return; const b = base(), z = map.getZoom(); DIB.capa.clearLayers();
-  trazosDe(b).forEach((t, i) => { if (DIB.ed && DIB.ed.i === i) return; for (const l of capaTrazo(t, z, { op: opDib() })) DIB.capa.addLayer(l); });
+  if (!map || !DIB.capa) return; const b = base(), z = map.getZoom(), s = selDib(); DIB.capa.clearLayers();
+  trazosDe(b).forEach((t, i) => { if (DIB.ed ? DIB.ed.i === i : s && s.i === i) return; for (const l of capaTrazo(t, z, { op: opDib() })) DIB.capa.addLayer(l); });
   for (const e of medidasDib(b)) etiquetaDib(DIB.capa, e, map);
   clearTimeout(DIB.tEtq); DIB.tEtq = setTimeout(() => apartarEtqDib(map), 260);
   if (DIB.on && DIB.iman && !DIB.ed) { clearTimeout(DIB.tIman); DIB.tIman = setTimeout(cargarIman, 120); }
+  if (s) pintarVivo(); else if (DIB.sel) { DIB.sel = null; pintarVivo(); estadoDib(); }
 }
 function apartarEtqDib(mapa) {
   const C = mapa.getContainer(), es = [...C.querySelectorAll('.etq-dib span')]; if (!es.length) return;
@@ -3806,7 +3809,10 @@ function pintarVivo() {
   const redondel = (q, cls) => DIB.vivo.addLayer(L.circleMarker(deW15(q), Object.assign({ interactive: false, radius: cls === 'im' ? 8 : cls === 'ini' ? 9 : 5, weight: 2, color: cls === 'im' ? '#00e5ff' : '#000', fill: cls !== 'im', fillColor: '#fff', fillOpacity: 1 }, opDib())));
   if (DIB.tz) { pon(puntosTrazo(DIB.tz), DIB.tz.iman ? 1 : 0, conPresion(DIB.tz)); if (DIB.tz.run) redondel(puntoEn(DIB.tz.run.ln, DIB.tz.run.s), 'im'); }
   if (DIB.pl) { pon(DIB.cur ? DIB.pl.pts.concat([DIB.cur]) : DIB.pl.pts, 1); DIB.pl.pts.forEach((q, i, P) => redondel(q, !i && P.length > 2 ? 'ini' : 'v')); }
-  if (DIB.ed) { const E = DIB.ed, t = trazosDe(base())[E.i]; if (t) { for (const l of capaTrazo(Object.assign({}, t, { p: E.p.map(deW15) }), z, { op: opDib() })) DIB.vivo.addLayer(l); if (E.p.length < 60) E.p.forEach((q, i) => { if (i !== E.j) redondel(q, 'v'); }); redondel(E.p[E.j], 'ini'); } }
+  if (DIB.ed) { const E = DIB.ed, t = trazosDe(base())[E.i]; if (t) { for (const l of capaTrazo(Object.assign({}, t, { p: E.p.map(deW15) }), z, { op: opDib() })) DIB.vivo.addLayer(l); if (E.p.length < 60) E.p.forEach((q, i) => { if (i !== E.j) redondel(q, 'v'); }); if (E.p[E.j]) redondel(E.p[E.j], 'ini'); } }
+  else { const s = selDib(); if (s) { const w = marcada(s.t) ? Math.max(3, grosorDib(s.t, z)) : grosorDib(s.t, z), tope = Math.max(0.5, 2.4 * Math.pow(2, z - s.t.z)), d = s.t.t ? P => dLinea(P, s.t.t === 2) : P => dLinea(curvaDib(P, null, tope).concat(P.length > 1 ? [] : P));
+    DIB.vivo.addLayer(trazoDib(s.t.p, Object.assign({ d, color: '#00e5ff', weight: w + 10, opacity: 0.65, fill: false }, opDib())));
+    for (const l of capaTrazo(s.t, z, { op: opDib() })) DIB.vivo.addLayer(l); if (s.t.t && s.t.p.length < 60) s.t.p.forEach(q => { const u = aW15(q); redondel([u.x, u.y], 'v'); }); } }
   if (DIB.im) redondel(DIB.im, 'im');
 }
 function vivoLuego() { if (!DIB.raf) DIB.raf = requestAnimationFrame(() => { DIB.raf = 0; pintarVivo(); }); }
@@ -3955,6 +3961,7 @@ function marcarDib(e, x) {
 
 const ICO_DIB = {
   mano: '<path d="M4 17c3-9 6-11 7.500-9.500S8 16 10 17s4-6 6-5 0 5 4 4"/>', puntos: '<path d="M5 18L8 7l9 2 2 8"/><g fill="currentColor"><circle cx="5" cy="18" r="2"/><circle cx="8" cy="7" r="2"/><circle cx="17" cy="9" r="2"/><circle cx="19" cy="17" r="2"/></g>',
+  sel: '<path d="M6 3l13 9-6 1.200 3.500 6.300-2.600 1.500-3.500-6.400L6 18.500z"/>',
   goma: '<path d="M8 20l-5-5 10-10 7 7-8 8z"/><path d="M8 10l7 7M12 20h8"/>', iman: '<path d="M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4z"/><path d="M6 8h4M14 8h4"/>',
   mover: '<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>', dedo: '<path d="M9 12V5a2 2 0 0 1 4 0v6l5 1.500a2 2 0 0 1 1.500 2.300L18.500 21H10l-4.500-5.500a1.700 1.700 0 0 1 2.500-2.200z"/>' };
 const TIT_RES = 'Resaltar: cada toque en el mapa resalta la parcela (o el recinto); otro toque la deja como estaba. Pulsación larga: dibujar sobre el mapa';
@@ -3962,7 +3969,7 @@ function ponerDibujo(si) {
   si = !!si; if (!map || si === DIB.on) return;
   if (!si && DIB.pl) acabarLinea();
   if (!si && !DIB.dicho && !S.ajustes.candado && medidasDib(base()).some(e => !e.e)) { DIB.dicho = true; toast('Toque las hectáreas de lo dibujado para añadirlo a la base o quitarlo de ella.', '', 7000); }
-  DIB.on = si; DIB.tz = null; DIB.pl = null; DIB.cur = null; DIB.im = null; DIB.ges = null; DIB.panel = false; DIB.h = 'mano'; DIB.dedos.clear();
+  DIB.on = si; DIB.tz = null; DIB.pl = null; DIB.cur = null; DIB.im = null; DIB.ges = null; DIB.panel = false; DIB.h = 'mano'; DIB.dedos.clear(); if (DIB.sel) { DIB.sel = null; pintarDibujo(); }
   const c = map.getContainer(); c.classList.toggle('dibujando', si); map.doubleClickZoom[si ? 'disable' : 'enable']();
   if (si) {
     if (modoCampo) ponerModoCampo(null); if (marcando) finMarcar(); if (afinando) finAfinar(false); if (SOLO.on) ponerOjo('todo');
@@ -3979,55 +3986,79 @@ function estadoDib() {
     const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO_DIB[k]}</svg>`, bot = (a, k, t) => `<button type="button" data-d="${a}" title="${t}" aria-label="${t}">${ico(k)}</button>`;
     b = document.createElement('div'); b.id = 'barDib'; b.setAttribute('role', 'toolbar'); b.setAttribute('aria-label', 'Dibujar');
     b.innerHTML = `<div class="fi">${bot('mano', 'mano', 'A mano alzada')}${bot('puntos', 'puntos', 'Punto a punto')}${bot('goma', 'goma', 'Goma: borra el trazo que se toca')}${bot('mover', 'mover', 'Mover el mapa')}${bot('iman', 'iman', 'Imán: pegarse a las lindes')}<button type="button" data-d="color" title="Color y grosor" aria-label="Color y grosor" aria-expanded="false"><i></i></button></div>
-      <div class="fi">${bot('dedo', 'dedo', 'Dibujar también con el dedo')}<button type="button" data-d="des" title="Deshacer" aria-label="Deshacer">↶</button><button type="button" data-d="reh" title="Rehacer" aria-label="Rehacer">↷</button><button type="button" class="q" data-ayuda="ayDib" aria-label="Ayuda" aria-expanded="false">?</button><button type="button" class="fin" data-d="fin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13l5.500 5.500L20 6.500"/></svg></button></div>
-      <div class="fi pal">${COL_DIB.map((c, i) => `<button type="button" data-d="c${i}" title="${NOM_COL[i]}" aria-label="${NOM_COL[i]}"><i style="background:${c}"></i></button>`).join('')}<button type="button" data-d="cx" title="El color elegido en la gama" aria-label="El color elegido en la gama"><i></i></button><div class="gama" role="img" aria-label="Gama de colores: toque o deslice para elegir uno" title="Toque o deslice para elegir un color"><b></b></div>${ORD_GRO.map(i => `<button type="button" data-d="g${i}" title="${NOM_GRO[i]}" aria-label="${NOM_GRO[i]}"><u style="height:${Math.max(2, GRO_DIB[i])}px"></u></button>`).join('')}<button type="button" class="txt" data-d="halo" title="Borde fino alrededor de los trazos, para que destaquen sobre la foto">Borde</button><button type="button" class="txt" data-d="pres" title="A mano: cuanto más se aprieta el lápiz, más grueso el trazo">Presión</button><button type="button" class="todo" data-d="todo">Borrar todo</button></div>
-      <p class="hint ay" id="ayDib" hidden>El lápiz dibuja y los dedos mueven el mapa; a mano, cuanto más se aprieta, más grueso es el trazo. Sin lápiz, un dedo dibuja y dos dedos mueven el mapa; el botón del dedo lo cambia. <b>Punto a punto:</b> cada toque pone un punto; tocando el primero se cierra la figura y tocando el último (o ✓) se termina la línea, y con un lápiz también al alejarlo de la pantalla hasta que deja de seguirle; si acaba junto al primero, también se cierra. <b>Cambiar una línea o figura ya hecha:</b> manténgala pulsada; coge la esquina que tenga al lado o crea una nueva, y se arrastra. Si no la arrastra, pone ahí un punto, para empezar otra línea. Con el imán puesto se pega a las lindes. Si la suelta sobre la esquina vecina, se quita. A mano, un contorno grande que acaba donde empezó es una figura, con su superficie. Sin una línea a medias, ✓ cierra el dibujo. <b>Imán:</b> al acercarse a una linde, el trazo la sigue; al separarse, se suelta. Se pega a las parcelas y, en modo recintos o con la capa «Recintos SIGPAC» puesta, también a los recintos. Con el imán o punto a punto salen las hectáreas: de la figura cerrada, o de cada trozo si la línea cruza de lado a lado una parcela de la base. Al terminar de dibujar, toque esas hectáreas para <b>añadirlas a la base o quitarlas</b> de ella. Las cifras con * son calculadas, no oficiales.</p>`;
+      <div class="fi">${bot('sel', 'sel', 'Seleccionar un trazo para cambiarlo')}${bot('dedo', 'dedo', 'Dibujar también con el dedo')}<button type="button" data-d="des" title="Deshacer" aria-label="Deshacer">↶</button><button type="button" data-d="reh" title="Rehacer" aria-label="Rehacer">↷</button><button type="button" class="q" data-ayuda="ayDib" aria-label="Ayuda" aria-expanded="false">?</button><button type="button" class="fin" data-d="fin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13l5.500 5.500L20 6.500"/></svg></button></div>
+      <div class="fi pal">${COL_DIB.map((c, i) => `<button type="button" data-d="c${i}" title="${NOM_COL[i]}" aria-label="${NOM_COL[i]}"><i style="background:${c}"></i></button>`).join('')}<button type="button" data-d="cx" title="El color elegido en la gama" aria-label="El color elegido en la gama"><i></i></button><div class="gama" role="img" aria-label="Gama de colores: toque o deslice para elegir uno" title="Toque o deslice para elegir un color"><b></b></div>${ORD_GRO.map(i => `<button type="button" data-d="g${i}" title="${NOM_GRO[i]}" aria-label="${NOM_GRO[i]}"><u style="height:${Math.max(2, GRO_DIB[i])}px"></u></button>`).join('')}<button type="button" class="txt" data-d="halo" title="Borde fino alrededor de los trazos, para que destaquen sobre la foto">Borde</button><button type="button" class="txt" data-d="pres" title="A mano: cuanto más se aprieta el lápiz, más grueso el trazo">Presión</button><button type="button" class="todo" data-d="todo">Borrar todo</button><button type="button" class="todo" data-d="bsel">Borrar este trazo</button><p class="nsel" hidden></p></div>
+      <p class="hint ay" id="ayDib" hidden>El lápiz dibuja y los dedos mueven el mapa; a mano, cuanto más se aprieta, más grueso es el trazo. Sin lápiz, un dedo dibuja y dos dedos mueven el mapa; el botón del dedo lo cambia. <b>Punto a punto:</b> cada toque pone un punto; tocando el primero se cierra la figura y tocando el último (o ✓) se termina la línea, y con un lápiz también al alejarlo de la pantalla hasta que deja de seguirle; si acaba junto al primero, también se cierra. <b>Cambiar una línea o figura ya hecha:</b> manténgala pulsada; coge la esquina que tenga al lado o crea una nueva, y se arrastra. Si no la arrastra, pone ahí un punto, para empezar otra línea. Con el imán puesto se pega a las lindes. Si la suelta sobre la esquina vecina, se quita. <b>Seleccionar (la flecha):</b> toque un trazo, o dentro de una figura, y queda marcado en azul claro; arriba puede cambiarle el color y el grosor o borrarlo. Arrastrando uno de sus puntos se cambia la forma, y arrastrando la línea se mueve entero. Un toque fuera lo suelta. A mano, un contorno grande que acaba donde empezó es una figura, con su superficie. Sin una línea a medias, ✓ cierra el dibujo. <b>Imán:</b> al acercarse a una linde, el trazo la sigue; al separarse, se suelta. Se pega a las parcelas y, en modo recintos o con la capa «Recintos SIGPAC» puesta, también a los recintos. Con el imán o punto a punto salen las hectáreas: de la figura cerrada, o de cada trozo si la línea cruza de lado a lado una parcela de la base. Al terminar de dibujar, toque esas hectáreas para <b>añadirlas a la base o quitarlas</b> de ella. Las cifras con * son calculadas, no oficiales.</p>`;
     map.getContainer().appendChild(b); L.DomEvent.disableClickPropagation(b); L.DomEvent.disableScrollPropagation(b);
     b.addEventListener('click', e => { const x = e.target.closest('button[data-d]'); if (x) ordenDib(x.dataset.d); });
     { const g = $('.gama', b); let id = null;
-      const coge = e => { const q = g.getBoundingClientRect(), x = Math.max(0, Math.min(1, (e.clientX - q.left) / q.width)), y = Math.max(0, Math.min(1, (e.clientY - q.top) / q.height)); $('b', g).style.cssText = `display:block;left:${x * 100}%;top:${y * 100}%`; DIB.c = S.ajustes.dibCol = colorGama(x, y); estadoDib(); pintarVivo(); };
-      g.addEventListener('pointerdown', e => { id = e.pointerId; try { g.setPointerCapture(id); } catch (_) { } e.preventDefault(); coge(e); });
+      const coge = (e, ini) => { const q = g.getBoundingClientRect(), x = Math.max(0, Math.min(1, (e.clientX - q.left) / q.width)), y = Math.max(0, Math.min(1, (e.clientY - q.top) / q.height)); $('b', g).style.cssText = `display:block;left:${x * 100}%;top:${y * 100}%`; const col = S.ajustes.dibCol = colorGama(x, y); if (selDib()) cambiarSel({ c: col }, !ini); else DIB.c = col; estadoDib(); pintarVivo(); };
+      g.addEventListener('pointerdown', e => { id = e.pointerId; try { g.setPointerCapture(id); } catch (_) { } e.preventDefault(); coge(e, true); });
       g.addEventListener('pointermove', e => { if (e.pointerId === id) coge(e); });
-      for (const n of ['pointerup', 'pointercancel']) g.addEventListener(n, e => { if (e.pointerId === id) { id = null; S.ajustes.dibC = DIB.c; guardar(); } }); }
+      for (const n of ['pointerup', 'pointercancel']) g.addEventListener(n, e => { if (e.pointerId === id) { id = null; if (selDib()) pintarDibujo(); else S.ajustes.dibC = DIB.c; guardar(); } }); }
     $('[data-d=dedo]', b).hidden = !(navigator.maxTouchPoints > 0);
   }
   const H = histDib(base()), q = a => $('[data-d="' + a + '"]', b), on = (a, v) => { const e = q(a); e.classList.toggle('on', !!v); e.setAttribute('aria-pressed', !!v); };
-  for (const h of ['mano', 'puntos', 'goma', 'mover']) on(h, DIB.h === h); on('iman', DIB.iman); on('dedo', conDedo());
-  COL_DIB.forEach((c, i) => on('c' + i, DIB.c === i)); GRO_DIB.forEach((g, i) => on('g' + i, DIB.g === i));
-  $('i', q('color')).style.cssText = (d => `background:${colDib(DIB.c)};width:${d}px;height:${d}px`)([15, 18, 12, 22, 26][DIB.g]); on('cx', esHex(DIB.c)); q('cx').hidden = !esHex(S.ajustes.dibCol); $('i', q('cx')).style.background = colDib(S.ajustes.dibCol); q('color').setAttribute('aria-expanded', DIB.panel); $('.pal', b).hidden = !DIB.panel;
-  q('des').disabled = !DIB.pl && !H.pila.length; q('reh').disabled = !!DIB.pl || !H.reh.length; on('halo', conBorde()); on('pres', S.ajustes.dibPres !== false); q('pres').hidden = !S.ajustes.dibLapiz; { const x = DIB.pl ? 'Terminar esta línea' : 'Terminar de dibujar'; q('fin').title = x; q('fin').setAttribute('aria-label', x); } q('todo').disabled = !trazosDe(base()).length;
+  const s = selDib(), mk = !!s && marcada(s.t), eligiendo = DIB.h === 'sel', C = s ? s.t.c : DIB.c, G = s ? s.t.g : DIB.g, cx = s && esHex(s.t.c) ? s.t.c : S.ajustes.dibCol, pal = DIB.panel && (!eligiendo || !!s);
+  for (const h of ['mano', 'puntos', 'goma', 'mover', 'sel']) on(h, DIB.h === h); on('iman', DIB.iman); on('dedo', conDedo());
+  COL_DIB.forEach((c, i) => { on('c' + i, C === i); q('c' + i).hidden = mk; }); GRO_DIB.forEach((g, i) => on('g' + i, G === i));
+  $('i', q('color')).style.cssText = (d => `background:${mk ? (s.t.e === 'n' ? AZUL : AMARILLO) : colDib(C)};width:${d}px;height:${d}px`)([15, 18, 12, 22, 26][G]); on('cx', esHex(C)); q('cx').hidden = mk || !esHex(cx); $('i', q('cx')).style.background = colDib(cx); q('color').setAttribute('aria-expanded', pal); q('color').disabled = eligiendo && !s; $('.pal', b).hidden = !pal;
+  $('.gama', b).hidden = mk; { const n = $('.nsel', b); n.hidden = !mk; n.textContent = mk ? `${s.t.e === 'n' ? 'Está añadida a la base: se ve siempre en azul.' : 'Está quitada de la base: se ve siempre en amarillo.'}` : ''; } q('bsel').hidden = !s; q('todo').hidden = q('halo').hidden = !!s;
+  q('des').disabled = !DIB.pl && !H.pila.length; q('reh').disabled = !!DIB.pl || !H.reh.length; on('halo', conBorde()); on('pres', S.ajustes.dibPres !== false); q('pres').hidden = !!s || !S.ajustes.dibLapiz; { const x = DIB.pl ? 'Terminar esta línea' : s ? 'Soltar este trazo' : 'Terminar de dibujar'; q('fin').title = x; q('fin').setAttribute('aria-label', x); } q('todo').disabled = !trazosDe(base()).length;
   colocarBarDib();
 }
 function ordenDib(a) {
-  if (['mano', 'puntos', 'goma', 'mover'].includes(a)) { if (DIB.pl && a !== 'mover' && a !== 'puntos') acabarLinea(); DIB.h = a; DIB.im = null; DIB.cur = null; pintarVivo(); }
+  if (['mano', 'puntos', 'goma', 'mover', 'sel'].includes(a)) { if (DIB.pl && a !== 'mover' && a !== 'puntos') acabarLinea(); if (DIB.sel || a === 'sel') DIB.panel = false; if (DIB.sel) { DIB.sel = null; pintarDibujo(); }
+    if (a === 'sel' && DIB.h !== 'sel') toast(trazosDe(base()).length ? 'Toque el trazo que quiera cambiar.' : 'Todavía no hay ningún trazo que seleccionar.', '', 4000); DIB.h = a; DIB.im = null; DIB.cur = null; pintarVivo(); }
   if (a === 'iman') { DIB.iman = !DIB.iman; S.ajustes.dibIman = DIB.iman; guardar(); DIB.im = null; if (DIB.iman) cargarIman(); pintarVivo(); }
   if (a === 'dedo') { S.ajustes.dibDedo = !conDedo(); guardar(); toast(conDedo() ? 'Un dedo dibuja; con dos se mueve el mapa.' : 'Dibuja solo el lápiz; los dedos mueven el mapa.', '', 4000); }
   if (a === 'color') DIB.panel = !DIB.panel;
-  if (/^c[\dx]$/.test(a)) { DIB.c = S.ajustes.dibC = a === 'cx' ? S.ajustes.dibCol : +a[1]; guardar(); pintarVivo(); } if (/^g\d$/.test(a)) { DIB.g = S.ajustes.dibG = +a[1]; guardar(); pintarVivo(); }
+  const s = selDib(); if (s && /^[cg][\dx]$/.test(a)) cambiarSel(a[0] === 'g' ? { g: +a[1] } : { c: a === 'cx' ? (esHex(s.t.c) ? s.t.c : S.ajustes.dibCol) : +a[1] }); else if (/^c[\dx]$/.test(a)) { DIB.c = S.ajustes.dibC = a === 'cx' ? S.ajustes.dibCol : +a[1]; guardar(); pintarVivo(); } else if (/^g\d$/.test(a)) { DIB.g = S.ajustes.dibG = +a[1]; guardar(); pintarVivo(); }
   if (a === 'des') pasoDib(true); if (a === 'reh') pasoDib(false);
-  if (a === 'todo' && confirm('¿Borrar todo el dibujo de esta base? Se puede recuperar con ↶ mientras no cierre el visor.')) { DIB.pl = null; DIB.panel = false; cambiarDib(a => S.ajustes.candado ? a.filter(marcada) : []); pintarVivo(); }
+  if (a === 'todo' && confirm('¿Borrar todo el dibujo de esta base? Se puede recuperar con ↶ mientras no cierre el visor.')) { DIB.pl = null; DIB.panel = false; DIB.sel = null; cambiarDib(a => S.ajustes.candado ? a.filter(marcada) : []); pintarVivo(); }
   if (a === 'pres') { S.ajustes.dibPres = S.ajustes.dibPres === false; guardar(); }
   if (a === 'halo') { const c = !conBorde(), b = base(); S.ajustes.dibHalo = c; if (trazosDe(b).length) { if (c) delete b.dibSb; else b.dibSb = 1; } guardar(); pintarDibujo(); pintarVivo(); }
-  if (a === 'fin') { if (DIB.pl) acabarLinea(); else if (Date.now() - (DIB.finLejos || 0) > 2000) { ponerDibujo(false); return; } DIB.finLejos = 0; }
+  if (a === 'bsel') borrarSel();
+  if (a === 'fin') { if (DIB.pl) acabarLinea(); else if (s) ponerSel(null); else if (Date.now() - (DIB.finLejos || 0) > 2000) { ponerDibujo(false); return; } DIB.finLejos = 0; }
   estadoDib();
 }
 
 const MANT_ED = 450;
-function lineaTocada(x, y, r) {
-  let m = null; const ven = 5 / escDib(); trazosDe(base()).forEach((t, i) => { if (!t.t) return; const P = t.p.map(q => { const w = aW15(q); return [w.x, w.y]; }), c = cercaEn(lineaIman(P, t.t === 2), x, y, r), pd = c && c.d - (t.t === 1 ? ven : 0); if (!c || (m && pd > m.pd + 1e-9)) return;
+function selDib() { const x = DIB.sel, t = DIB.on && DIB.h === 'sel' && x && x.b === base() && trazosDe(x.b)[x.i]; return t ? { i: x.i, t } : null; }
+function ponerSel(i, y) {
+  const otro = !DIB.sel || DIB.sel.i !== i; DIB.sel = i == null ? null : { b: base(), i }; if (i == null) DIB.panel = false; else if (otro) DIB.panel = true;
+  pintarDibujo(); pintarVivo(); estadoDib(); if (i != null && otro && y !== undefined && $('#barDib').getBoundingClientRect().bottom + 12 > y) { DIB.panel = false; estadoDib(); }
+}
+function cambiarSel(o, sigue) {
+  const s = selDib(); if (!s || Object.keys(o).every(k => s.t[k] === o[k])) return; if (marcada(s.t) && conCandado()) return;
+  if (sigue) { const b = base(); b.dib = trazosDe(b).slice(); b.dib[s.i] = Object.assign({}, s.t, o); } else cambiarDib(a => { a[s.i] = Object.assign({}, s.t, o); return a; });
+}
+function borrarSel() { const s = selDib(); if (!s || (marcada(s.t) && conCandado())) return; DIB.sel = null; DIB.panel = false; cambiarDib(a => { a.splice(s.i, 1); return a; }); pintarVivo(); }
+const radioSel = tipo => (tipo === 'touch' ? 22 : 14) / escDib();
+function trazoEn(x, y, tipo, solo) {
+  const r = radioSel(tipo), k = escDib(), z = map.getZoom(); let m = null, f = null;
+  trazosDe(base()).forEach((t, i) => { if (solo !== undefined && solo !== i) return; const P = t.p.map(q => { const w = aW15(q); return [w.x, w.y]; }), w = grosorDib(t, z) / 2 / k, c = cercaEn(lineaIman(P, t.t === 2), x, y, r + w), d = Math.min(c ? c.d : Infinity, Math.hypot(P[0][0] - x, P[0][1] - y)) - w;
+    if (d <= r) { const pd = Math.max(0, d) + (t.d ? 5 / k : 0); if (!m || pd <= m.pd) m = { i, pd }; }
+    if (t.t === 2 && solo === undefined && dentroDe(P, x, y)) { const a = areaPl(P); if (!f || a < f.a) f = { i, a }; } });
+  return m || f; }
+function tocarSel(q, tipo, y) { const h = trazoEn(q[0], q[1], tipo); ponerSel(h ? h.i : null, y); }
+function empezarMover(i, q) { const p = trazosDe(base())[i].p.map(x => { const w = aW15(x); return [w.x, w.y]; }); DIB.ed = { i, j: -1, p, p0: p, q0: q, nuevo: false, mov: false, todo: true }; DIB.im = DIB.cur = null; pintarDibujo(); pintarVivo(); }
+function lineaTocada(x, y, r, solo) {
+  let m = null; const ven = 5 / escDib(); trazosDe(base()).forEach((t, i) => { if (!t.t || (solo !== undefined && solo !== i)) return; const P = t.p.map(q => { const w = aW15(q); return [w.x, w.y]; }), c = cercaEn(lineaIman(P, t.t === 2), x, y, r), pd = c && c.d - (t.t === 1 ? ven : 0); if (!c || (m && pd > m.pd + 1e-9)) return;
     let j = -1, dj = r * 1.2; P.forEach((q, k) => { const d = Math.hypot(q[0] - x, q[1] - y); if (d < dj) { dj = d; j = k; } }); let s = c.s, k = 1; const lg = c.ln.lg; while (k < lg.length - 1 && lg[k] < s) k++; m = { d: c.d, pd, i, P, j, k, x: c.x, y: c.y }; });
   return m; }
 function empezarPunto(h) {
   const P = h.P.map(q => q.slice()); let j = h.j; if (j < 0) { P.splice(h.k, 0, [h.x, h.y]); j = h.k; }
   DIB.ed = { i: h.i, j, p: P, nuevo: h.j < 0, mov: false }; { const tr = trazosDe(base()); DIB.lineas = DIB.lineas.filter(l => l.ti !== h.i && !(l.ti >= 0 && tr[l.ti] && tr[l.ti].d)); } DIB.im = DIB.cur = null; try { if (navigator.vibrate) navigator.vibrate(20); } catch (e) {  } pintarDibujo(); pintarVivo(); }
-function moverPuntoDib(q, tipo) { const E = DIB.ed, s = imanPunto(q[0], q[1], tipo); E.p[E.j] = s ? [s.x, s.y] : [q[0], q[1]]; E.mov = true; DIB.im = s ? [s.x, s.y] : null; vivoLuego(); }
+function moverPuntoDib(q, tipo) { const E = DIB.ed; if (E.todo) { const x = q[0] - E.q0[0], y = q[1] - E.q0[1]; E.p = E.p0.map(a => [a[0] + x, a[1] + y]); E.mov = true; vivoLuego(); return; } const s = imanPunto(q[0], q[1], tipo); E.p[E.j] = s ? [s.x, s.y] : [q[0], q[1]]; E.mov = true; DIB.im = s ? [s.x, s.y] : null; vivoLuego(); }
 function soltarPuntoDib(vale) {
   const E = DIB.ed, t = E && trazosDe(base())[E.i]; DIB.ed = null; DIB.im = null; if (!t) { pintarDibujo(); return; }
-  if (vale && E.mov) { const fig = t.t === 2, n = E.p.length, ve = [E.j - 1, E.j + 1].map(k => fig ? (k + n) % n : k).filter(k => k >= 0 && k < n), junta = ve.some(k => Math.hypot(E.p[k][0] - E.p[E.j][0], E.p[k][1] - E.p[E.j][1]) * escDib() < 10);
-    const p = t.p.slice(), nuevo = deW15(E.p[E.j]); if (junta) { if (!E.nuevo && n > (fig ? 3 : 2)) p.splice(E.j, 1); else if (!E.nuevo) p[E.j] = nuevo; } else if (E.nuevo) p.splice(E.j, 0, nuevo); else p[E.j] = nuevo;
-    if (fig && !anilloLimpio(p)) toast('Así la figura se cruza consigo misma y no se puede calcular su superficie. Con ↶ vuelve a como estaba.', 'err', 7000);
-    if (JSON.stringify(p) !== JSON.stringify(t.p)) { let x = null; cambiarDib(a => { const v = a.slice(); a[E.i] = Object.assign({}, t, { p }); if (fig) return a; try { x = seguirLinea(base(), v, a); return x.d; } catch (e) { console.warn('seguirLinea', e); return a; } });
-      if (x && x.perdidos > 0 && trazosDe(base())[E.i].p.length === p.length) toast('Con la línea así, algún trozo ha dejado de partirse: tiene que llegar a la linde o a otra línea por los dos lados. Con ↶ vuelve a como estaba.', 'warn', 8000); } }
+  if (vale && E.mov) { const fig = t.t === 2, n = E.p.length, ve = (E.todo ? [] : [E.j - 1, E.j + 1]).map(k => fig ? (k + n) % n : k).filter(k => k >= 0 && k < n), junta = ve.some(k => Math.hypot(E.p[k][0] - E.p[E.j][0], E.p[k][1] - E.p[E.j][1]) * escDib() < 10);
+    const p = E.todo ? E.p.map(deW15) : t.p.slice(), nuevo = E.todo ? null : deW15(E.p[E.j]); if (E.todo) {  } else if (junta) { if (!E.nuevo && n > (fig ? 3 : 2)) p.splice(E.j, 1); else if (!E.nuevo) p[E.j] = nuevo; } else if (E.nuevo) p.splice(E.j, 0, nuevo); else p[E.j] = nuevo;
+    if (fig && !E.todo && !anilloLimpio(p)) toast('Así la figura se cruza consigo misma y no se puede calcular su superficie. Con ↶ vuelve a como estaba.', 'err', 7000);
+    if (JSON.stringify(p) !== JSON.stringify(t.p)) { let x = null; const nv = Object.assign({}, t, { p }); cambiarDib(a => { const v = a.slice(); a[E.i] = nv; if (t.t !== 1) return a; try { x = seguirLinea(base(), v, a); return x.d; } catch (e) { console.warn('seguirLinea', e); return a; } });
+      { const i = trazosDe(base()).indexOf(nv); if (DIB.sel && i >= 0 && DIB.sel.i !== i) { DIB.sel.i = i; } }
+      if (x && x.perdidos > 0 && trazosDe(base()).includes(nv)) toast('Con la línea así, algún trozo ha dejado de partirse: tiene que llegar a la linde o a otra línea por los dos lados. Con ↶ vuelve a como estaba.', 'warn', 8000); } }
   pintarDibujo(); estadoDib();
 }
 
@@ -4042,9 +4073,9 @@ function prepararDibujo() {
   const soltar = guardarlo => { const g = DIB.ges; DIB.ges = null; if (!g) return; calla(); DIB.gomaHist = false; DIB.im = null; const tz = DIB.tz; DIB.tz = null; if (g.ed) {
       const E = DIB.ed, q = guardarlo && !g.ido && DIB.h === 'puntos' && E && !E.mov && E.p[E.j]; soltarPuntoDib(guardarlo); if (q) ponerVertice(q[0], q[1], g.tipo); } else if (tz && guardarlo) acabarTrazo(tz); pintarVivo(); };
   let mant = null; const noMant = () => { if (mant) { clearTimeout(mant.t); mant = null; } };
-  const esperaPunto = (e, tipo) => { noMant(); if (DIB.h === 'goma' || DIB.pl || DIB.ed || tipo === 'mouse' && e.button !== 0 || tipo === 'pen' && e.buttons & 34) return; const q = pos(e), r = (tipo === 'touch' ? 18 : 12) / escDib(); if (!lineaTocada(q[0], q[1], r)) return;
-    const id = e.pointerId; mant = { id, x: e.clientX, y: e.clientY, t: setTimeout(() => { mant = null; const h = DIB.on && !DIB.pl && lineaTocada(q[0], q[1], r); if (!h || (S.ajustes.candado && marcada(trazosDe(base())[h.i]))) { if (h) conCandado(); return; }
-      DIB.tz = null; DIB.ges = { id, tipo, x: e.clientX, y: e.clientY, t: Date.now(), ed: true }; clearTimeout(DIB.tTr); DIB.tr = true; try { c.setPointerCapture(id); } catch (_) { } if (map.dragging.enabled()) { map.dragging.disable(); map.dragging.enable(); } empezarPunto(h); }, MANT_ED) }; };
+  const esperaPunto = (e, tipo) => { noMant(); if (DIB.h === 'goma' || DIB.pl || DIB.ed || tipo === 'mouse' && e.button !== 0 || tipo === 'pen' && e.buttons & 34) return; const q = pos(e), r = (tipo === 'touch' ? 18 : 12) / escDib(), toca = () => { const s = selDib(); return (s && lineaTocada(q[0], q[1], r, s.i)) || lineaTocada(q[0], q[1], r); }; if (!toca()) return;
+    const id = e.pointerId; mant = { id, x: e.clientX, y: e.clientY, t: setTimeout(() => { mant = null; const h = DIB.on && !DIB.pl && toca(); if (!h || (S.ajustes.candado && marcada(trazosDe(base())[h.i]))) { if (h) conCandado(); return; }
+      DIB.tz = null; DIB.ges = { id, tipo, x: e.clientX, y: e.clientY, t: Date.now(), ed: true }; clearTimeout(DIB.tTr); DIB.tr = true; try { c.setPointerCapture(id); } catch (_) { } if (map.dragging.enabled()) { map.dragging.disable(); map.dragging.enable(); } if (DIB.h === 'sel') { if (!DIB.sel || DIB.sel.i !== h.i) DIB.sel = { b: base(), i: h.i }; DIB.panel = false; estadoDib(); } empezarPunto(h); }, MANT_ED) }; };
   V.addEventListener('pointerdown', e => {
     if (!DIB.on || ORD.on || afinando || !enMapa(e)) return; const tipo = e.pointerType || 'mouse', dedo = tipo === 'touch', lapiz = tipo === 'pen';
     if (dedo) DIB.dedos.add(e.pointerId); if (algoAbierto()) return;
@@ -4054,9 +4085,12 @@ function prepararDibujo() {
     if (!DIB.ges && !(dedo && DIB.dedos.size > 1)) esperaPunto(e, tipo);
     if (DIB.ges) {
       if (dedo && DIB.ges.tipo === 'touch') { const g = DIB.ges; if (g.toque) DIB.ges = null; else soltar(Date.now() - g.t > 300); DIB.tr = false; return; }
-      if (!DIB.ges.toque) { e.stopPropagation(); return; } DIB.ges = null;
+      if (!DIB.ges.toque || dedo && DIB.ges.tipo === 'pen') { e.stopPropagation(); return; } DIB.ges = null;
     }
     DIB.tr = false;
+    if (DIB.h === 'sel' && !(lapiz && e.buttons & 34)) { if (dedo && DIB.dedos.size > 1 || tipo === 'mouse' && e.button !== 0) return; const q = pos(e), s = (!dedo || conDedo()) && selDib(), h = s && trazoEn(q[0], q[1], tipo, s.i);
+      DIB.ges = { id: e.pointerId, tipo, x: e.clientX, y: e.clientY, t: Date.now(), sel: h ? { i: s.i, q } : null, toque: !h }; if (!h) return;
+      e.stopPropagation(); calla(); try { c.setPointerCapture(e.pointerId); } catch (_) { } if (map.dragging.enabled()) { map.dragging.disable(); map.dragging.enable(); } return; }
     if (dedo && (DIB.dedos.size > 1 || !conDedo())) return;
     if (DIB.h === 'mover' || tipo === 'mouse' && e.button !== 0) return;
     const goma = DIB.h === 'goma' || lapiz && !!(e.buttons & 34), q = pos(e);
@@ -4067,19 +4101,24 @@ function prepararDibujo() {
     if (map.dragging.enabled()) { map.dragging.disable(); map.dragging.enable(); }
     if (goma) borrarEn(q[0], q[1]); else if (DIB.h === 'puntos') seguirPunto(q, tipo); else { DIB.tz = { pts: [], run: null, iman: DIB.iman }; meterPunto(DIB.tz, q[0], q[1], tipo, e.pressure); vivoLuego(); }
   }, op);
+  const arrastrarSel = g => {
+    const { i, q } = g.sel, t = trazosDe(base())[i], h = t && t.t && lineaTocada(q[0], q[1], radioSel(g.tipo), i); g.sel = null; noMant(); if (!t) return; if (marcada(t) && S.ajustes.candado) { conCandado(); return; }
+    if (h && h.j >= 0) empezarPunto(h); else if (t.d) { toast('Este trozo sale de la línea que lo corta: seleccione la línea para moverlo.', '', 5000); return; } else empezarMover(i, q);
+    g.ed = true; if (DIB.panel) { DIB.panel = false; estadoDib(); } };
   const seguirPunto = (q, tipo) => { const s = imanPunto(q[0], q[1], tipo); DIB.im = s ? [s.x, s.y] : null; DIB.cur = DIB.pl ? (DIB.im || q) : null; vivoLuego(); };
   V.addEventListener('pointermove', e => {
     if (!DIB.on) return; const g = DIB.ges; if (mant && e.pointerId === mant.id && Math.hypot(e.clientX - mant.x, e.clientY - mant.y) > 8) noMant();
-    if (!g) { if (e.pointerType === 'touch' || !enMapa(e) || DIB.h === 'goma' || DIB.h === 'mover') { if (DIB.im || DIB.cur) { DIB.im = DIB.cur = null; vivoLuego(); } return; } if (DIB.h === 'puntos' || DIB.iman) seguirPunto(pos(e), e.pointerType); return; }
+    if (!g) { if (e.pointerType === 'touch' || !enMapa(e) || DIB.h === 'goma' || DIB.h === 'mover' || DIB.h === 'sel') { if (DIB.im || DIB.cur) { DIB.im = DIB.cur = null; vivoLuego(); } return; } if (DIB.h === 'puntos' || DIB.iman) seguirPunto(pos(e), e.pointerType); return; }
     if (e.pointerId !== g.id) { if (!g.toque && c.contains(e.target)) e.stopPropagation(); return; } if (g.toque) return;
+    if (g.sel && Math.hypot(e.clientX - g.x, e.clientY - g.y) > 9) arrastrarSel(g);
     if (g.ed) { e.stopPropagation(); if (DIB.ed && (DIB.ed.mov || Math.hypot(e.clientX - g.x, e.clientY - g.y) > 9)) moverPuntoDib(pos(e), g.tipo); return; }
-    e.stopPropagation(); const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : []; if (!ev.length) ev.push(e);
+    e.stopPropagation(); if (DIB.h === 'sel' && !g.goma) return; const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : []; if (!ev.length) ev.push(e);
     for (const x of ev) { const q = pos(x); if (g.goma) borrarEn(q[0], q[1]); else if (DIB.tz) meterPunto(DIB.tz, q[0], q[1], g.tipo, x.pressure); else seguirPunto(q, g.tipo); } vivoLuego();
   }, op);
   V.addEventListener('pointerup', e => {
     DIB.dedos.delete(e.pointerId); noMant(); const g = DIB.ges; if (!DIB.on || !g || e.pointerId !== g.id) return;
-    if (g.toque) { DIB.ges = null; if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < 10 && Date.now() - g.t < 700) { const q = pos(e); ponerVertice(q[0], q[1], g.tipo); } return; }
-    e.stopPropagation(); if (!g.goma && !g.ed && DIB.h === 'puntos') { const q = pos(e); ponerVertice(q[0], q[1], g.tipo); DIB.cur = null; } soltar(true);
+    if (g.toque) { DIB.ges = null; if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < 10 && Date.now() - g.t < 700) { const q = pos(e); if (DIB.h === 'sel') tocarSel(q, g.tipo, e.clientY); else ponerVertice(q[0], q[1], g.tipo); } return; }
+    e.stopPropagation(); if (g.sel && !g.ed) tocarSel(pos(e), g.tipo, e.clientY); else if (!g.goma && !g.ed && DIB.h === 'puntos') { const q = pos(e); ponerVertice(q[0], q[1], g.tipo); DIB.cur = null; } soltar(true);
   }, op);
   let lejos = null, vl = null, ux = 0, uy = 0; const noLejos = () => { if (lejos) { clearTimeout(lejos); lejos = null; } }, tactil = matchMedia('(pointer:coarse)'),
     esLapiz = e => e.pointerType === 'pen' || e.pointerType === 'mouse' && tactil.matches && !!S.ajustes.dibLapiz;
@@ -4097,7 +4136,7 @@ function prepararDibujo() {
   for (const n of ['click', 'dblclick', 'contextmenu']) V.addEventListener(n, e => { if (!DIB.on || !enMapa(e) || algoAbierto()) return; e.stopPropagation(); if (n === 'contextmenu') e.preventDefault(); }, op);
   V.addEventListener('keydown', e => {
     if (!DIB.on || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) return;
-    if (e.key === 'Escape') { if (DIB.pl) { DIB.pl = null; pintarVivo(); estadoDib(); } else ponerDibujo(false); } else if (e.key === 'Enter' && DIB.pl && e.target === document.body) acabarLinea();
+    if (e.key === 'Escape') { if (DIB.pl) { DIB.pl = null; pintarVivo(); estadoDib(); } else if (selDib()) ponerSel(null); else ponerDibujo(false); } else if ((e.key === 'Delete' || e.key === 'Backspace') && selDib()) { e.preventDefault(); borrarSel(); } else if (e.key === 'Enter' && DIB.pl && e.target === document.body) acabarLinea();
     else if ((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key)) { e.preventDefault(); pasoDib(e.key.toLowerCase() === 'z' && !e.shiftKey); }
   });
   map.on('resize', () => { colocarBarDib(); setTimeout(colocarBarDib, 350); });
@@ -6826,7 +6865,7 @@ const REPASOS = {
     { en: '#btResaltar', g: 'toque', t: 'Resaltar', mu: 'res', x: 'Un toque, y las parcelas que toque en el mapa quedan en amarillo fosforito para señalarlas. Otro toque en una la deja como estaba. No cambia la base ni sale en el plano, y vale con el candado echado.' },
     { en: '#btResaltar', g: '', t: 'De resaltadas a la base', x: 'Mientras resalta, arriba salen «Añadir a la base» y «Quitar de la base», que lo hacen con todas las resaltadas a la vez. «Quitar todas» solo borra el resaltado.' },
     { en: '#btResaltar', g: 'larga', t: 'Dibujar', x: 'Manténgalo pulsado y el botón se convierte en un lápiz. Con un lápiz digital, él dibuja y los dedos mueven el mapa; sin él, un dedo dibuja y dos lo mueven. Otro toque en el botón termina.' },
-    { en: '#btResaltar', g: '', t: 'A mano, punto a punto e imán', x: 'Al dibujar, arriba sale una barra: a mano, para escribir o trazar libre; punto a punto, para líneas rectas y figuras; y el imán, que sigue las lindes. También están la goma, los colores y el grosor. Para cambiar una línea ya hecha, manténgala pulsada: sale una esquina que puede arrastrar.' },
+    { en: '#btResaltar', g: '', t: 'A mano, punto a punto e imán', x: 'Al dibujar, arriba sale una barra: a mano, para escribir o trazar libre; punto a punto, para líneas rectas y figuras; y el imán, que sigue las lindes. También están la goma, los colores y el grosor. Para cambiar un trazo ya hecho, toque la flecha y luego el trazo: color, grosor, forma, sitio o borrarlo.' },
     { en: '#btResaltar', g: '', t: 'Hectáreas de lo dibujado', x: 'Una figura cerrada enseña sus hectáreas. Y una línea punto a punto que cruce una parcela de la base de lado a lado da las de cada trozo; y otra que corte uno de esos trozos lo vuelve a partir, aunque ya esté añadido o quitado. Llevan * porque están calculadas: no son las oficiales.' },
     { en: '#btResaltar', g: '', t: 'Lo dibujado, a la base', mu: 'dib', x: 'Cuando termine de dibujar, toque esas hectáreas: «Añadir a la base» o «Quitar de la base». Lo añadido queda en azul, lo quitado en amarillo, y cuentan en el total en línea aparte. «Solo dibujo» lo deja como estaba. Hace falta quitar el candado.' },
     { en: 'mapa', g: 'toque', t: 'Un texto en el mapa', x: 'Toque el mapa y elija «Poner un texto aquí». Escríbalo y diga a qué va unido: la parcela, el recinto o el trozo dibujado. Sale en el plano y se guarda con la base. Tocándolo, se cambia, se mueve o se borra.' }
@@ -7046,7 +7085,7 @@ const GUIAS = {
     { h: () => DIB.on || gFig().length > 0, en: () => '#btResaltar', g: 'larga', t: 'Dibujar', prep: verMapa, x: () => 'Mantenga pulsado el rotulador hasta que se convierta en un lápiz.' },
     { h: () => DIB.h === 'puntos' || gFig().length > 0, en: () => '#barDib [data-d=puntos]', g: 'toque', t: 'Punto a punto', x: () => 'Arriba ha salido la barra de dibujar. Toque este botón, que hace figuras de líneas rectas. El de su izquierda es a mano alzada.' },
     { h: () => gFig().length > 0, una: true, en: () => 'mapa', g: 'toque', t: 'Dibuje una figura', x: () => { const n = DIB.pl ? DIB.pl.pts.length : 0; return n < 3 ? `Toque tres esquinas o más, separadas, por la zona de arriba del mapa.${n ? ` Lleva ${n}.` : ''}` : `Lleva ${n}. Para cerrarla, toque otra vez el primer punto.`; } },
-    { lee: true, en: () => '#barDib', g: '', t: 'Lo demás de la barra', x: () => 'Además de dibujar a mano y punto a punto: la goma, mover el mapa, el imán, que sigue las lindes, y el color y el grosor. Las flechas deshacen y rehacen.' },
+    { lee: true, en: () => '#barDib', g: '', t: 'Lo demás de la barra', x: () => 'Además de dibujar a mano y punto a punto: la goma, mover el mapa, el imán, que sigue las lindes, el color y el grosor, y la flecha, que selecciona un trazo para cambiarlo. Las flechas curvas deshacen y rehacen.' },
     { h: () => !DIB.on, una: true, en: () => '#btResaltar', g: 'toque', t: 'Termine el dibujo', x: () => 'Un toque en el lápiz y se acaba de dibujar.' },
     { h: () => gFig().some(t => t.e), una: true, en: () => 'mapa', g: 'toque', t: 'Lo dibujado, a la base', mu: 'dib', prep: verMapa, x: () => document.querySelector('.leaflet-popup .pp button[data-e]') ? 'Ahora toque «Añadir a la base» o «Quitar de la base».' : 'La figura enseña sus hectáreas. Tóquelas.' },
     { lee: true, pan: true, en: () => '#totales', g: '', t: 'Ya cuenta en el total', prep: verPanel('#totDib'), x: () => 'En línea aparte y con *, porque está calculado sobre el mapa: no es oficial. Una línea punto a punto que cruce una parcela de lado a lado da también las hectáreas de cada trozo.' }

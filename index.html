@@ -246,6 +246,8 @@ header.top.vuelve{transition:translate .15s ease-out}
 #repaso.guia .foco{box-shadow:0 0 0 3px #00e5ff;transition:none}
 #repaso.guia .tapa{position:absolute;background:rgba(0,0,0,.62);pointer-events:auto;touch-action:none}
 #repaso.guia .tj{pointer-events:auto}
+body:has(#pv.on) #repaso{z-index:6100}
+body.guiando #pv{padding-bottom:250px}
 #repaso .dedo.g-{display:none}
 #repaso .tj .rp-mu{justify-content:center;gap:14px;margin:2px 0 10px}
 #repaso .tj .rp-mu[hidden]{display:none}
@@ -266,6 +268,7 @@ body.guiando #desp{z-index:5950}
 #repaso.guia.lee .foco{pointer-events:auto}
 #repaso.guia .tj .bt{flex-wrap:wrap}
 .menu .dd #segNiveles button,.menu .dd #segRepaso button{flex:auto;width:auto;min-width:0;padding-left:3px;padding-right:3px;font-size:13px}
+.menu .dd #segRepaso{flex-wrap:wrap}.menu .dd #segRepaso button{flex:1 1 30%;margin-bottom:-1px;border-bottom:1px solid var(--line)}.menu .dd #segRepaso button:nth-child(4){border-left:0}
 body.repasando #toasts,body.repasando #gpsBox,body.repasando #chipCampo,body.repasando #barDib{display:none!important}
 body.guia-mapa #toasts{bottom:190px}
 body.guia-mapa #map .leaflet-control{pointer-events:none!important}
@@ -561,6 +564,7 @@ body.candado #lista .fila input{background:transparent;border-color:transparent;
 
 #pv{display:none;position:fixed;inset:0;z-index:6000;background:#5b636b;overflow:auto}
 #pv.on{display:block}
+#pvTam{color:var(--ink)}
 .pvbar{position:sticky;top:0;z-index:10;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--ink);color:#fff;padding:8px 12px}
 .pvbar .st{flex:1;font-size:14px;min-width:200px}
 .pvbar .btn{min-height:38px;color:var(--ink)}
@@ -835,8 +839,8 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
         </div></details>
         <details class="gr" data-g="aprender"><summary>Aprender</summary><div class="gd">
           <div class="marg"><span>Tutoriales <button type="button" class="q" data-ayuda="ayRepaso" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segNiveles"><button data-m="repaso" data-v="basico">Básico</button><button data-m="repaso" data-v="medio">Medio</button><button data-m="repaso" data-v="avanzado">Avanzado</button><button data-m="repaso" data-v="superior">Superior</button><button data-m="repaso" data-v="gestos">Gestos</button></span></div>
-          <div class="marg"><span>Practicar, paso a paso <button type="button" class="q" data-ayuda="ayPract" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segRepaso"><button data-m="repaso" data-v="crear">Crear una base</button><button data-m="repaso" data-v="p-medio">Medio</button><button data-m="repaso" data-v="p-avanzado">Avanzado</button><button data-m="repaso" data-v="p-superior">Superior</button><button data-m="repaso" data-v="p-gestos">Gestos</button></span></div>
-          <p class="hint ay" id="ayPract" hidden>Los mismos niveles, y los gestos, pero lo hace usted: se ilumina lo que toca en cada paso, el visor nota cuándo está hecho y sigue solo. «Crear una base» es el básico. Se hace en una base de práctica: las suyas no cambian y, al acabar, todo queda como estaba. Hace falta conexión, porque las parcelas vienen del SIGPAC.</p>
+          <div class="marg"><span>Practicar, paso a paso <button type="button" class="q" data-ayuda="ayPract" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segRepaso"><button data-m="repaso" data-v="crear">Crear una base</button><button data-m="repaso" data-v="p-medio">Medio</button><button data-m="repaso" data-v="p-avanzado">Avanzado</button><button data-m="repaso" data-v="p-superior">Superior</button><button data-m="repaso" data-v="p-zonas">Dos zonas</button><button data-m="repaso" data-v="p-gestos">Gestos</button></span></div>
+          <p class="hint ay" id="ayPract" hidden>Los mismos niveles, y los gestos, pero lo hace usted: se ilumina lo que toca en cada paso, el visor nota cuándo está hecho y sigue solo. «Crear una base» es el básico. «Dos zonas»: una base con las parcelas repartidas en dos sitios, a más de 500 metros. Se hace en una base de práctica: las suyas no cambian y, al acabar, todo queda como estaba. Hace falta conexión, porque las parcelas vienen del SIGPAC.</p>
           <p class="hint ay" id="ayRepaso" hidden>Señalan los botones uno a uno y dicen para qué son, sin cambiar nada. «Básico»: lo imprescindible. «Medio»: escribir parcelas y recintos, leer una solicitud y las capas. «Avanzado»: la base fijada, con parcelas nuevas y quitadas. «Superior»: resaltar y dibujar. «Gestos»: las pulsaciones largas y lo que se hace deslizando el dedo. Para hacerlo usted, debajo, «Practicar, paso a paso». Si el visor lleva 30 días sin abrirse, ofrece el básico él solo.</p>
           <div class="marg"><span>Probar los avisos de voz <button type="button" class="q" data-ayuda="ayVoz" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segVoz"><button data-m="simVoz" data-v="coche">En coche</button><button data-m="simVoz" data-v="pie">Andando</button></span></div>
           <p class="hint ay" id="ayVoz" hidden>Recorrido simulado, sin moverse de casa, por una carretera de verdad y con una finca de ejemplo (su base no se toca): en coche, a 50 km/h, la finca empieza a la izquierda y más adelante a la derecha, y luego termina por cada lado; andando, empieza y termina a la izquierda. Un toque en el botón de ubicación lo para. En el campo: con el mapa girando con usted (la flecha), mantenga pulsado el botón de ubicación para encender la voz; un toque la apaga y sigue la flecha. Avisa unos 10 segundos antes de que empiece o termine la linde, y otra vez unos 5 segundos antes («Ahora…»), para que dé tiempo a mirar. No conoce las carreteras: si hay una curva antes de la finca, el primer aviso puede llegar tarde, equivocarse de lado o ser «Linde de frente», y el lado bueno se oye al llegar.</p>
@@ -1147,7 +1151,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '17/12/2026 (179)';
+const VERSION = '17/12/2026 (180)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -6596,7 +6600,7 @@ async function imprimir(sinDialogo) {
   if (t.carg) toast(`Aún se están consultando ${t.carg} parcela(s); saldrán como «pendientes». Espere si las necesita.`, 'warn', 9000);
   const pv = $('#pv'), st = $('#pvSt'), btP = $('#pvPrint');
   quitarPlanos();
-  const Z = S.ajustes.zonasImp === 'junta' ? null : zonasBase(b), enZonas = Z && Z.z.length > 1;
+  const Z = S.ajustes.zonasImp === 'junta' && !GUIA.on ? null : zonasBase(b), enZonas = Z && Z.z.length > 1;
   const hojas = enZonas ? Z.z.map((_, i) => { const s = subBase(b, Z, i); return { b: s, t: totales(s), puntos: puntos.filter(([p]) => Z.z[i].puntos.includes(p.id)) }; }) : [{ b, t, puntos }];
   $('#pvSc').innerHTML = htmlPaginas(b, t, puntos, undefined, hojas, Z);
   pv.classList.add('on'); btP.disabled = true; pvEstado.listo = false; const gen = pvEstado.gen = (pvEstado.gen || 0) + 1;
@@ -6662,7 +6666,7 @@ async function imprimir(sinDialogo) {
     window.print();
   }
 }
-$('#btPrint').onclick = () => imprimir();
+$('#btPrint').onclick = () => imprimir(GUIA.on);
 $('#pvPrint').onclick = () => window.print();
 $('#pvClose').onclick = () => { $('#pv').classList.remove('on'); quitarPlanos(); $('#pvSc').innerHTML = ''; };
 window.addEventListener('resize', () => { if ($('#pv').classList.contains('on')) ajustarVista(); });
@@ -7038,8 +7042,10 @@ function botonLado() {
   return { sel: '#btEncuadre', der: enEspejo() }; }
 const botonVis = l => l.find(sel => sitioRepaso({ en: sel })) || l[0];
 function botonesComoAntes(fin) { const a = S.ajustes, q = a.gestAntes; if (!q || !map) return; for (const k of ['ordenBot', 'rejBot', 'despBot']) if (q[k] && (fin || k !== 'despBot')) a[k] = JSON.parse(JSON.stringify(q[k])); else delete a[k]; guardar(); ordenBotones(); }
+const gZonas = () => zonasBase(gBase() || base()), gPlano = () => $('#pv').classList.contains('on'), txtZonaG = i => { const Z = gZonas(), q = subBase(gBase(), Z, i), t = totales(q); return `${ha(t.sup)} ha, ${nomCuenta(t.ok, q.items)}`; };
+function ladoG() { if (window.innerHeight >= 540 || !GUIA.on) return; if (map._animatingZoom || Date.now() - ENC.t < 500) { setTimeout(ladoG, 120); return; } if (ENC.zona || !enEncuadre()) return; const P = [[190, 20], [Math.min(340, window.innerWidth * 0.4) + 30, 20]], o = enEspejo() ? { paddingTopLeft: P[1], paddingBottomRight: P[0] } : { paddingTopLeft: P[0], paddingBottomRight: P[1] }, t = map._getBoundsCenterZoom(margenBB(limites(true)), o); ENC.c = t.center; ENC.z = t.zoom; map.setView(t.center, t.zoom, { animate: false }); }
 const PASO_BASE = { h: () => gItems().length > 0 && gItems().every(it => (datos(it) || {}).st === 'ok'), una: true, en: () => null, g: '', t: 'Preparando la base de práctica', prep: verMapa,
-  x: () => sinRedG() || (gItems().some(it => (datos(it) || {}).st === 'error') ? 'El SIGPAC no contesta. Se puede esperar, o cerrar con la X y probar más tarde.' : 'Un momento: pidiendo tres parcelas de ejemplo al SIGPAC…') };
+  x: () => sinRedG() || (gItems().some(it => (datos(it) || {}).st === 'error') ? 'El SIGPAC no contesta. Se puede esperar, o cerrar con la X y probar más tarde.' : 'Un momento: pidiendo las parcelas de ejemplo al SIGPAC…') };
 const GUIAS = {
   basico: { t: 'Creemos una base juntos', x: 'Una sencilla, de práctica. Haga cada paso en lo que se ilumine: el visor nota cuándo está hecho y sigue solo. Al final puede borrarla.', pasos: [
     { h: () => !S.ajustes.candado || !!gOk(), en: () => '#btCandado', g: 'toque', t: 'Quite el candado', prep: verMapa, x: () => 'Tóquelo: con el candado echado no se puede añadir nada. Al acabar lo vuelvo a echar.' },
@@ -7103,6 +7109,19 @@ const GUIAS = {
     { h: () => !DIB.on, una: true, en: () => '#btResaltar', g: 'toque', t: 'Termine el dibujo', x: () => 'Un toque en el lápiz y se acaba de dibujar.' },
     { h: () => gFig().some(t => t.e), una: true, en: () => 'mapa', g: 'toque', t: 'Lo dibujado, a la base', mu: 'dib', prep: verMapa, x: () => document.querySelector('.leaflet-popup .pp button[data-e]') ? 'Ahora toque «Añadir a la base» o «Quitar de la base».' : 'La figura enseña sus hectáreas. Tóquelas.' },
     { lee: true, pan: true, en: () => '#totales', g: '', t: 'Ya cuenta en el total', prep: verPanel('#totDib'), x: () => 'En línea aparte y con *, porque está calculado sobre el mapa: no es oficial. Una línea punto a punto que cruce una parcela de lado a lado da también las hectáreas de cada trozo.' }
+  ] },
+  zonas: { t: 'Dos zonas separadas, practicando', x: 'Una base con las parcelas en dos sitios, a más de 500 metros: cómo se ve entera, cómo se pasa de una zona a otra, qué distancia hay y cómo sale impresa. Es de práctica y al final se borra sola.', tit: '¡Dos zonas, hecho!', fin: 'Las zonas las hace el visor solo, cuando hay más de 500 metros entre unas parcelas y otras.', ej: [[12, 74], [12, 75], [11, 5], [11, 6]], pasos: [
+    PASO_BASE,
+    { entra: () => { TOQUE_MAPA = Date.now(); ENC.c = null; irEjemplo(); }, h: () => ENC.zona === 0 && !!ZON.capa, una: true, en: () => '#btEncuadre', g: 'toque', t: 'Véala entera', prep: verMapa, x: () => 'Aquí solo se ven dos de las cuatro parcelas; las otras dos están lejos. Toque este botón y salen todas.' },
+    { lee: true, en: () => 'mapa', g: '', t: 'La distancia', prep: () => { verMapa(); ladoG(); verSepZonas(gZonas()); clearTimeout(ZON.t); }, x: () => `La línea a trazos va de una zona a otra por donde están más cerca: ${txtDist(gZonas().d(0, 1).m)}, de linde a linde y en línea recta.` },
+    { h: () => ENC.zona === 1, una: true, en: () => '#btEncuadre', g: 'toque', t: 'A la zona 1', prep: verMapa, x: () => 'Otro toque en el mismo botón y el mapa va a la primera zona.' },
+    { h: () => ENC.zona === 2, una: true, en: () => '#btEncuadre', g: 'toque', t: 'A la zona 2', prep: verMapa, x: () => ENC.zona === 1 ? `Esta es la zona 1: ${txtZonaG(0)}. Otro toque y pasa a la 2.` : 'Toque otra vez, hasta llegar a la zona 2.' },
+    { entra: () => { GUIA.n0 = gItems().length; }, h: () => modoCampo === 'elegir' || gItems().length > GUIA.n0, en: btAnadirG, g: 'toque', t: 'Añada una parcela aquí', prep: verMapa, x: () => modoCampo === 'quitar' ? 'Ahora está puesto «quitar». Toque otra vez, hasta que arriba diga «Toque para añadir».' : `Esta es la zona 2: ${txtZonaG(1)}. Vamos a añadirle otra parcela: toque el botón de añadir.` },
+    { h: () => gItems().length > GUIA.n0 && !esperaG(gItems()), una: true, en: () => 'mapa', g: 'toque', t: 'Toque una de al lado', prep: verMapa, x: () => sinRedG() || (gItems().length > GUIA.n0 ? esperaG(gItems()) : '') || zoomG('Una que esté junto a las rojas. No hay que decir de qué zona es: lo sabe el visor.') },
+    { lee: true, pan: true, en: () => gZonas().z.length > 1 ? '#totZonas' : '#totales', g: '', t: 'Cada zona, con su superficie', prep: () => { sinModo(); verPanel(gZonas().z.length > 1 ? '#totZonas' : '#totales')(); }, x: () => gZonas().z.length < 2 ? 'Con lo que ha añadido quedan menos de 500 metros entre unas parcelas y otras, así que ahora cuentan como una sola zona.' : `En el panel salen las hectáreas de cada zona y la distancia. La que ha añadido ya cuenta${gZonas().z.length === 2 ? ' en la suya' : ''}, y en total son ${ha(totales().sup)} ha.` },
+    { lee: true, pan: true, en: () => '#fldZonas', g: '', t: 'Al imprimir, una hoja por zona', prep: verPanel('#fldZonas', '', 'imp'), x: () => gZonas().z.length < 2 ? 'Cuando hay zonas separadas, cada una sale grande en su hoja, y aquí aparece la opción de ponerlas todas en la misma.' : 'Así cada zona sale grande en su hoja. Aquí se puede elegir que vayan todas en la misma.' },
+    { h: () => gPlano(), una: true, pan: true, en: () => '#btPrint', g: 'toque', t: 'Vea el plano', prep: verPanel('#btPrint', '', 'imp'), x: () => 'Toque este botón. Practicando, solo se ve en la pantalla: no se imprime nada.' },
+    { h: () => !gPlano(), una: true, pan: true, en: () => '#pv', g: '', t: 'Las hojas del plano', x: () => `${/^Cargando/.test($('#pvSt').textContent) ? 'Se está cargando el fondo. ' : ''}Hay una por zona, y se pueden deslizar. Cada una lleva su escala, sus parcelas y un croquis que dice hacia dónde y a qué distancia queda la otra zona.`, ok: () => 'Cerrar el plano', hacer: () => $('#pvClose').click() }
   ] },
   gestos: { t: 'Gestos, practicando', x: 'Lo que se hace manteniendo el dedo o deslizándolo. Haga cada gesto en lo que se ilumine. Los botones y las barras que mueva vuelven después a su sitio.', tit: '¡Gestos hechos!', fin: 'Ha guardado una ubicación, dibujado, girado y acercado con un dedo, y movido y escondido los botones.', suelta: true, pasos: [
     { h: () => hayChin() || gPuntos() > 0, en: () => 'mapa', g: 'larga', t: 'Mantenga el dedo en el mapa', prep: verMapa, x: () => 'En cualquier sitio, sin moverlo, hasta que se clave una chincheta.' },
@@ -7198,7 +7217,7 @@ function mirarGuia() {
   v.querySelectorAll('.rp-pts i').forEach((p, k) => { p.classList.toggle('on', k === n); p.classList.toggle('he', k < n); });
   const cam = CAM.b && CAM.b.t < 40 ? CAM.b.b : 0;
   if (enMapa && r) { const lado = H < 540; colocarTarjeta(tj, null, cam); if (lado) { const izq = pop ? pop[0] > W - pop[1] : enEspejo(), h = pop ? (izq ? pop[0] : W - pop[1]) - 24 : W; Object.assign(tj.style, { left: izq ? '12px' : 'auto', right: izq ? 'auto' : '12px', transform: 'none', width: Math.min(340, W * 0.4, Math.max(200, h)) + 'px' }); } }
-  else colocarTarjeta(tj, r, cam);
+  else colocarTarjeta(tj, en === '#pv' ? null : r, cam);
   if (tecl && r) { const h = tj.offsetHeight, arriba = R.t - tecl[0] >= h + 12; Object.assign(tj.style, { bottom: 'auto', top: (arriba ? R.t - h - 10 : R.t + R.h + 10) + 'px' }); }
   if (otro && n >= 0 && !matchMedia('(prefers-reduced-motion:reduce)').matches) tj.animate([{ translate: '60px 0', opacity: 0.2 }, { translate: '0 0', opacity: 1 }], { duration: 200, easing: 'ease-out' });
   if (GUIA.fin && otro) bo.focus({ preventScroll: true });
@@ -7209,7 +7228,7 @@ function sitioGuia(en) {
   const r = sitioRepaso({ en }); if (!r) return null; for (const k in r) r[k] = Math.round(r[k]); return r; }
 function salirGuia() { if (GUIA.fin) return; const b = gBase(); if (!b || baseVacia(b) || GUIA.r !== 'basico') { acabarGuia(true); return; } GUIA.fin = 'dejada'; if (modoCampo) ponerModoCampo(modoCampo); mirarGuia(); }
 function acabarGuia(borrar, quieta) {
-  if (!GUIA.on) return; GUIA.on = false; GUIA.quitar(); const q = GUIA.antes, b = GUIA.id && S.bases[GUIA.id], a = S.ajustes; if (ORD.on) salirOrden(); cerrarTodo(); sinCorrer(); ponerDibujo(false); if (modoCampo) ponerModoCampo(modoCampo);
+  if (!GUIA.on) return; GUIA.on = false; GUIA.quitar(); quitarSepZonas(); if (gPlano()) $('#pvClose').click(); const q = GUIA.antes, b = GUIA.id && S.bases[GUIA.id], a = S.ajustes; if (ORD.on) salirOrden(); cerrarTodo(); sinCorrer(); ponerDibujo(false); if (modoCampo) ponerModoCampo(modoCampo);
   if (a.gestAntes) { quitarChincheta(); cancelAnimationFrame(GIRO.anim); ponerGiro(q.giro); botonesComoAntes(true); ajustesGestos(a); pintarMano(); colocarRejilla(); if (q.chin) { chincheta.setLatLng(q.chin); chincheta.addTo(map); } }
   if (b) delete b.prac; a.mun = q.mun; a.prov = q.prov;
   if (GUIA.r !== 'basico') { quitarResaltes(); a.dibDedo = q.dedo; a.dibIman = q.iman; DIB.iman = !!q.iman; ponerModoSel(q.modo); ponerOjo(q.ojo); $('#dTexto').open = q.texto; $('#inPares').value = ''; $('#parseMsg').innerHTML = '';

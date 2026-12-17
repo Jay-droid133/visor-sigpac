@@ -495,6 +495,8 @@ body.candado #lista .fila input{background:transparent;border-color:transparent;
 .pp{min-width:230px;font-size:13.5px}
 .pp .utm{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;margin:2px 0}
 .pp .geo{color:var(--mut);font-variant-numeric:tabular-nums}
+.pp .mgErr{font-size:13px;margin:3px 0}
+.pp .mgErr.mal{color:#9b0400}
 .pp .utm.con-cp{display:flex;align-items:center;gap:8px}
 .pp .utm .cpUTM{width:34px;height:32px;padding:0;margin:0;display:flex;align-items:center;justify-content:center;border:1px solid var(--line,#ccd2d8);border-radius:8px;background:#fff;color:var(--ink);flex:0 0 auto;cursor:pointer}
 .pp .sig{margin:8px 0;padding:7px 8px;background:var(--bg);border-radius:6px}
@@ -723,6 +725,9 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
 }
 #asaPanel{display:none}
 @media (orientation:landscape) and (max-height:540px) and (pointer:coarse){
+  #map.con-tarjeta~#gpsBox{display:none}
+  .pp .b.tipos{display:grid;grid-template-columns:1fr 1fr}
+  .pp .b.tipos button{padding:6px;font-size:12.5px}
   #side{transition:margin-left .2s}
   #side,#side *{touch-action:pan-y}
   body.sin-panel #side{margin-left:-410px;visibility:hidden}
@@ -894,7 +899,7 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
         <div class="btns" style="align-items:center"><button class="btn pri" id="utmOk">Guardar punto</button><button class="btn" id="utmNo">Cancelar</button><button type="button" class="q" data-ayuda="ayUtm" aria-label="Ayuda" aria-expanded="false">?</button></div>
         <p class="hint ay" id="ayUtm" hidden>Coordenadas UTM en ETRS89 (las del SIGPAC y el Catastro).</p>
       </div>
-      <p class="hint ay" id="ayPunto" hidden>También puede mantener pulsado el mapa (en el ordenador, botón derecho): se clava una chincheta, que puede arrastrar para afinar, y en su menú «Guardar ubicación» pregunta el tipo.</p>
+      <p class="hint ay" id="ayPunto" hidden>También puede mantener pulsado el mapa (en el ordenador, botón derecho): se clava una chincheta, que puede arrastrar para afinar, y en su menú «Guardar ubicación» pregunta el tipo. Y si ya está en el sitio, con la ubicación encendida, toque su posición en el mapa o la cajita de las coordenadas: «Guardar ubicación».</p>
       <h2>Puntos de esta base territorial</h2>
       <ul class="pts" id="pts"></ul>
       <h2>Ajustes de coordenadas<button type="button" class="q" data-ayuda="ayHuso" aria-label="Ayuda" aria-expanded="false">?</button></h2>
@@ -935,7 +940,7 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
   <div id="mapwrap">
     <div id="map" aria-label="Mapa"></div>
     <div class="banner" id="banner"><span id="bannerTxt"></span><button id="bannerNo">Cancelar</button></div>
-    <button class="gps" id="gpsBox" title="Ver la parcela donde estoy"></button>
+    <button class="gps" id="gpsBox" title="Ver la parcela donde estoy y guardar la ubicación"></button>
     <button id="asaPanel" type="button" title="Mostrar el panel" aria-label="Mostrar el panel de parcelas, puntos e imprimir">›</button>
     <button id="asaPanelPC" type="button" title="Esconder el panel" aria-label="Esconder el panel de parcelas, puntos e imprimir" aria-expanded="true">‹</button>
   </div>
@@ -1110,7 +1115,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '17/12/2026 (158)';
+const VERSION = '17/12/2026 (159)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -4339,7 +4344,7 @@ function abrirMenuCtx(ll, x, y) {
   const lat = ll.lat, lon = ll.lng, u = utmDe(lat, lon);
   const box = L.DomUtil.create('div', 'pp ctx');
   box.innerHTML = (pt ? `<b>${esc(pt.ref)} · ${esc(TIPOS[pt.p.tipo])}${pt.p.desc ? ' – ' + esc(pt.p.desc) : ''}</b>` : '') +
-    `<div class="utm" style="font-size:14px">${fUTM(u)}</div><div class="geo" style="font-size:12px">huso ${u.h} · ${num(lat, 6)}°, ${num(lon, 6)}°</div><div class="b" style="margin-top:6px"></div>`;
+    `<div class="utm" style="font-size:14px">${fUTM(u)}</div><div class="geo" style="font-size:12px">huso ${u.h} · ${num(lat, 6)}°, ${num(lon, 6)}°</div>${pt.p.prec ? `<div class="mgErr">${txtMargen(pt.p.prec)}</div>` : ''}<div class="b" style="margin-top:6px"></div>`;
   const b = $('.b', box), op = (txt, fn) => { const x = document.createElement('button'); x.textContent = txt; x.onclick = () => { map.closePopup(menuCtx); fn(); }; b.appendChild(x); };
   op('Abrir en Google Maps', () => abrirMaps(lat, lon, false, etiquetaMaps(pt && pt.p)));
   op('Cómo llegar (Google Maps)', () => abrirMaps(lat, lon, true));
@@ -4409,19 +4414,27 @@ function moverPunto(p) {
     ok: ll => guardarPunto({ tipo: p.tipo, desc: p.desc, mover: p.id }, ll.lat, ll.lng, null, 'mapa'), no: () => pintar() });
   grpPts.eachLayer(l => { if (l.options.ptId === p.id) l.setOpacity(0.35); });
 }
+const txtMargen = (acc, gps) => `Margen de error: <b>± ${Math.max(1, Math.round(acc))} m</b>${gps && acc > 30 ? ' · precisión baja' : ''}`;
+function pintarMargen() {
+  const g = document.querySelector('.pp .geoVivo'); if (!g || !GPS.ult) return;
+  const u = utmDe(GPS.ult.lat, GPS.ult.lon), m = g.parentNode.querySelector('.mgErr');
+  g.textContent = `${fUTM(u)} · huso ${u.h}`; m.innerHTML = txtMargen(GPS.ult.acc, true); m.classList.toggle('mal', GPS.ult.acc > 30);
+}
+function menuTipoPunto(box, u, elegir, volver, acc) {
+  box.innerHTML = `<b>Guardar ubicación</b><div class="geo${acc ? ' geoVivo' : ''}" style="font-size:12px">${fUTM(u)} · huso ${u.h}</div>${acc ? `<div class="mgErr${acc > 30 ? ' mal' : ''}">${txtMargen(acc, true)}</div>` : ''}
+      <label class="fld" style="margin:8px 0 6px"><span>Descripción (opcional)</span><input type="text" class="ctxDesc" autocomplete="off" placeholder="Manga, embarcadero, corrales…"></label>
+      <div style="font-weight:600;margin:2px 0 5px">¿Qué tipo de ubicación es?</div><div class="b tipos"></div>`;
+  const boton = (html, fn) => { const x = document.createElement('button'); x.innerHTML = html; x.onclick = fn; $('.b', box).appendChild(x); };
+  for (const tp of Object.keys(TIPOS)) boton(`<span class="sym ${tp}" style="width:20px;height:20px;font-size:10px;vertical-align:middle;margin-right:6px">${LETRA[tp]}</span>${esc(TIPOS[tp])}`, () => elegir({ tipo: tp, desc: $('.ctxDesc', box).value.trim() }));
+  boton('Volver', volver);
+}
 function menuChincheta(paso) {
   if (!chincheta) return;
   const ll = chincheta.getLatLng(), lat = ll.lat, lon = ll.lng, u = utmDe(lat, lon);
   const box = L.DomUtil.create('div', 'pp ctx');
   const boton = (html, fn, cls, donde) => { const x = document.createElement('button'); x.innerHTML = html; if (cls) x.className = cls; x.onclick = fn; $(donde || '.b', box).appendChild(x); return x; };
   if (paso === 'tipo') {
-    box.innerHTML = `<b>Guardar ubicación</b><div class="geo" style="font-size:12px">${fUTM(u)} · huso ${u.h}</div>
-      <label class="fld" style="margin:8px 0 6px"><span>Descripción (opcional)</span><input type="text" class="ctxDesc" autocomplete="off" placeholder="Manga, embarcadero, corrales…"></label>
-      <div style="font-weight:600;margin:2px 0 5px">¿Qué tipo de ubicación es?</div><div class="b"></div>`;
-    for (const tp of Object.keys(TIPOS)) boton(`<span class="sym ${tp}" style="width:20px;height:20px;font-size:10px;vertical-align:middle;margin-right:6px">${LETRA[tp]}</span>${esc(TIPOS[tp])}`, () => {
-      const desc = $('.ctxDesc', box).value.trim(); quitarChincheta(); guardarPunto({ tipo: tp, desc }, lat, lon, null, 'mapa');
-    });
-    boton('Volver', () => menuChincheta());
+    menuTipoPunto(box, u, m => { quitarChincheta(); guardarPunto(m, lat, lon, null, 'mapa'); }, () => menuChincheta());
   } else {
     box.innerHTML = `<div class="utm" style="font-size:14px">${fUTM(u)} <span class="geo" style="font-size:12px;font-weight:400">huso ${u.h}</span></div>
       <div class="sig" style="margin:5px 0">Consultando el SIGPAC…</div><div class="b"></div><div class="b g2"></div><div class="gmh">También se mueve arrastrándola o manteniendo pulsado el sitio nuevo.</div>`;
@@ -4966,8 +4979,8 @@ async function abrirPopup(ll, op) {
   if (esMovil() && $('#side').classList.contains('open')) { abrirPanel(false); await sleep(300); }
   const lat = ll.lat, lon = ll.lng, u = utmDe(lat, lon);
   const box = L.DomUtil.create('div', 'pp');
-  const titulo = op.punto ? `<b><span class="sym ${op.punto.tipo}" style="width:22px;height:22px;font-size:10px;vertical-align:middle">${esc(op.ref)}</span> ${esc(TIPOS[op.punto.tipo])}</b>${op.punto.desc ? ' · ' + esc(op.punto.desc) : ''}<br>`
-    : op.gps ? `<b>Mi posición</b> (± ${Math.round(op.gps.acc)} m)<br>` : '';
+  const titulo = op.punto ? `<b><span class="sym ${op.punto.tipo}" style="width:22px;height:22px;font-size:10px;vertical-align:middle">${esc(op.ref)}</span> ${esc(TIPOS[op.punto.tipo])}</b>${op.punto.desc ? ' · ' + esc(op.punto.desc) : ''}${op.punto.prec ? `<div class="mgErr">${txtMargen(op.punto.prec)}</div>` : '<br>'}`
+    : op.gps ? `<b>Mi posición</b><div class="mgErr${op.gps.acc > 30 ? ' mal' : ''}">${txtMargen(op.gps.acc, true)}</div>` : '';
   box.innerHTML = `${titulo}<div style="color:var(--mut);font-size:12px">UTM ETRS89 · huso ${u.h}</div>
     <div class="utm con-cp"><span>${fUTM(u)}</span><button type="button" class="cpUTM" title="Copiar las coordenadas UTM" aria-label="Copiar las coordenadas UTM"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button></div>
     <div class="sig">Consultando el SIGPAC…</div>
@@ -4980,6 +4993,13 @@ async function abrirPopup(ll, op) {
     boton('Mover este punto', () => moverPunto(op.punto));
     boton('Borrar este punto', () => { if (confirm('¿Borrar este punto?')) { borrarPunto(op.punto.id); map.closePopup(); } });
   }
+  if (op.gps) boton('Guardar ubicación', ev => {
+    ev.stopPropagation();
+    box.className = 'pp ctx';
+    menuTipoPunto(box, u, m => { map.closePopup(popup); guardarMiPosicion(m, true); }, popupGPS, op.gps.acc);
+    pintarMargen();
+    popup.update();
+  }, true);
   popup = L.popup({ maxWidth: 300, autoPanPaddingTopLeft: [10, 10], autoPanPaddingBottomRight: [10, GPS.watch !== null ? 70 : 20] }).setLatLng(ll).setContent(box).openOn(map);
   consultaPunto(lat, lon).then(async q => {
     if (!q) { sig.textContent = 'Aquí no hay ningún recinto SIGPAC.'; return; }
@@ -5069,16 +5089,27 @@ $('#utmOk').onclick = () => {
   guardarPunto(nuevoPt(), g.lat, g.lon, null, 'utm'); $('#ptDesc').value = ''; $('#utmX').value = ''; $('#utmY').value = ''; $('#utmForm').hidden = true;
   if (map) map.setView([g.lat, g.lon], Math.max(map.getZoom(), 16));
 };
-$('#ptGps').onclick = async () => {
-  const m = nuevoPt(); const sp = toast('Obteniendo la posición GPS… espere unos segundos al aire libre.', '', 20000);
+let guardandoPos = false;
+async function guardarMiPosicion(m, enMapa) {
+  if (guardandoPos) { toast('Ya se está guardando una ubicación. Espere unos segundos.', 'warn'); return false; }
+  guardandoPos = true;
+  const b = base(), ult = () => GPS.watch !== null && !SIM.on && GPS.ult ? GPS.ult : null, hace = () => ult() ? Date.now() - ult().t : Infinity;
+  const sp = toast('Obteniendo la posición GPS… quédese en el sitio unos segundos.', '', 20000);
   try {
-    const pos = await mejorPosicion(15000, 6, a => { sp.textContent = `Obteniendo la posición GPS… precisión actual ± ${Math.round(a)} m`; });
-    sp.parentNode && sp.parentNode.remove();
-    guardarPunto(m, pos.lat, pos.lon, pos.acc, 'gps'); $('#ptDesc').value = '';
+    let pos, viejo = 0;
+    if (ult() && ult().acc <= 6 && hace() < 3000) pos = ult();
+    else try { pos = await mejorPosicion(enMapa ? 10000 : 15000, 6, a => { sp.textContent = `Obteniendo la posición GPS… quédese en el sitio. Precisión actual ± ${Math.round(a)} m`; }); }
+    catch (e) { if (hace() >= 60000) throw e; viejo = Math.round(hace() / 1000); pos = ult(); }
+    if (base() !== b) throw new Error('No se ha guardado la ubicación: ha cambiado de base mientras se obtenía.');
+    guardarPunto(m, pos.lat, pos.lon, pos.acc, 'gps');
+    if (viejo > 20) toast(`Ojo: el GPS no ha dado un dato nuevo y se ha guardado el último, de hace ${viejo} s. Compruebe en el mapa que es el sitio.`, 'warn', 9000);
     if (pos.acc > 30) toast(`Ojo: la precisión es baja (± ${Math.round(pos.acc)} m). Puede moverlo luego con «Mover».`, 'warn', 9000);
-    if (map) map.setView([pos.lat, pos.lon], Math.max(map.getZoom(), 17));
-  } catch (e) { sp.parentNode && sp.parentNode.remove(); toast(e.message, 'err'); }
-};
+    if (map && !enMapa) map.setView([pos.lat, pos.lon], Math.max(map.getZoom(), 17));
+    return true;
+  } catch (e) { toast(e.message, 'err'); return false; }
+  finally { guardandoPos = false; sp.parentNode && sp.parentNode.remove(); }
+}
+$('#ptGps').onclick = async () => { if (await guardarMiPosicion(nuevoPt())) $('#ptDesc').value = ''; };
 $('#selHuso').value = S.ajustes.huso;
 $('#selHuso').onchange = e => { S.ajustes.huso = e.target.value; guardar(); pintarPuntos(); actualizarGpsBox(); };
 
@@ -5230,6 +5261,7 @@ function etqModo() {
   return GPS.seguir ? 'Te sigue' : '';
 }
 function actualizarGpsBox() {
+  pintarMargen();
   const el = $('#gpsBox'); GPS.etq = GPS.watch === null ? '' : etqModo();
   if (GPS.watch === null) { el.classList.remove('on'); colocarResumen(); return; }
   el.classList.add('on');
@@ -6223,7 +6255,7 @@ const REPASOS = {
     { en: '#btResaltar', g: '', t: 'Lo dibujado, a la base', mu: 'dib', x: 'Cuando termine de dibujar, toque esas hectáreas: «Añadir a la base» o «Quitar de la base». Lo añadido queda en azul, lo quitado en amarillo, y cuentan en el total en línea aparte. «Solo dibujo» lo deja como estaba. Hace falta quitar el candado.' }
   ],
   gestos: [
-    { en: 'mapa', g: 'larga', t: 'Guardar una ubicación', x: 'Mantenga el dedo en el mapa: se clava una chincheta para guardar el sitio, abrirlo en Google Maps o ir hasta él.' },
+    { en: 'mapa', g: 'larga', t: 'Guardar una ubicación', x: 'Mantenga el dedo en el mapa: se clava una chincheta para guardar el sitio, abrirlo en Google Maps o ir hasta él. Si ya está en el sitio, encienda la ubicación, toque su posición en el mapa y después «Guardar ubicación».' },
     { en: '#btLoc', g: 'larga', t: 'Ubicación y avisos de voz', x: 'Un toque, dónde está; otro, el mapa gira con usted; otro, se apaga. Con el mapa girando, manténgalo pulsado para oír por qué lado empieza y termina la linde.' },
     { en: '#btResaltar', g: 'larga', t: 'Resaltar y dibujar', x: 'Un toque, resaltar parcelas. Manténgalo pulsado para dibujar sobre el mapa; con otro toque se termina.' },
     { en: '#btBrujula', g: 'vert', t: 'Girar el mapa', x: 'Deslice sobre la brújula hacia arriba o hacia abajo y el mapa gira. Un toque vuelve a poner el norte arriba.' },

@@ -462,7 +462,8 @@ body.sin-cab #map.dibujando #rotuloMapa{display:none}
 .ctl button#btOjo .tachado,.ctl button#btOjo .sinet{display:none}
 .ctl button#btOjo.on,.ctl button#btOjo.et{background:#3b4650;color:#fff}
 .ctl button#btOjo.on .tachado,.ctl button#btOjo.et .sinet{display:inline}
-#map.sin-lin .capa-parc,#map.sin-nz .etq-num:not(.etq-rnum),#map.sin-nz .etq-cortada{visibility:hidden}
+#map.sin-lin .capa-parc,#map.sin-nz .etq-num:not(.etq-rnum),#map.sin-nz .etq-cortada,
+#map.sin-nz .etq-dib:not(.sepz){visibility:hidden}
 #map.sin-etq .lbl,#map.sin-etq .lblr,#map.sin-etq .etq-num,#map.sin-etq .etq-cortada{visibility:hidden}
 .ctl button#btCandado .ce{display:none}
 .ctl button#btCandado.on{background:#3b4650;color:#fff}
@@ -799,7 +800,7 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
           <div class="marg"><span>Borde de las lindes del SIGPAC <button type="button" class="q" data-ayuda="ayHalo" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segHalo"><button data-m="halo" data-v="si">Con borde</button><button data-m="halo" data-v="no">Sin borde</button></span></div>
           <p class="hint ay" id="ayHalo" hidden>Las lindes de las capas «Parcelas SIGPAC» (blancas) y «Parcelas SIGPAC, lindes negras» llevan un borde del color contrario para que se vean sobre cualquier fondo. «Sin borde»: solo la línea blanca o negra, más limpia sobre la ortofoto. En la pantalla y en el plano impreso.</p>
           <div class="marg"><span>Lindes del SIGPAC<span id="estZLin"></span> <button type="button" class="q" data-ayuda="ayZParc" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segZLin"><button data-m="zLin" data-v="si">Siempre</button><button data-m="zLin" data-v="aqui">Desde este zoom</button></span></div>
-          <p class="hint ay" id="ayZParc" hidden>Para limpiar el mapa de lejos. Acerque o aleje el mapa hasta donde quiera que empiecen a verse, y pulse «Desde este zoom»: más lejos, no se ven. Las lindes y los números se eligen por separado, y valen para las capas «Parcelas SIGPAC». Aun con «Siempre», el SIGPAC no da las lindes más lejos del zoom 13, y los números salen hacia el 15. Las parcelas de la base se ven siempre. El plano impreso no cambia.</p>
+          <p class="hint ay" id="ayZParc" hidden>Para limpiar el mapa de lejos. Acerque o aleje el mapa hasta donde quiera que empiecen a verse, y pulse «Desde este zoom»: más lejos, no se ven. Las lindes y los números se eligen por separado, y valen para las capas «Parcelas SIGPAC». Aun con «Siempre», el SIGPAC no da las lindes más lejos del zoom 13, y los números salen hacia el 15. Con los números se esconden también las hectáreas de los trozos y figuras dibujados. Las parcelas de la base se ven siempre. El plano impreso no cambia.</p>
           <div class="marg"><span>Números de las parcelas del SIGPAC<span id="estZNum"></span></span><span class="seg" id="segZNum"><button data-m="zNum" data-v="si">Siempre</button><button data-m="zNum" data-v="aqui">Desde este zoom</button></span></div>
           <div class="marg"><span>Margen del encuadre (pantalla y plano)</span><span class="seg" id="segMargen"><button data-m="margen" data-v="poco">Poco</button><button data-m="margen" data-v="normal">Normal</button><button data-m="margen" data-v="mucho">Mucho</button></span></div>
         </div></details>
@@ -1135,7 +1136,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '17/12/2026 (169)';
+const VERSION = '17/12/2026 (170)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',

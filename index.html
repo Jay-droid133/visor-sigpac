@@ -1136,7 +1136,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '17/12/2026 (172)';
+const VERSION = '17/12/2026 (173)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -3862,15 +3862,7 @@ function partirFiguras(d, nv, amp) {
   if (cand && !amp) toast('Ese trozo está añadido a la base o quitado de ella: con el candado echado no se puede partir.', 'warn', 7000);
   return { d: sal, n };
 }
-function medidasDib(b, amp) {
-  const tr = trazosDe(b); if (!tr.some(t => t.t)) return [];
-  const pares = b.items.map(it => ({ it, d: datos(it) })).filter(x => x.d && x.d.st === 'ok' && x.d.rec.length), clv = b.id + tr.map((t, i) => t.t ? i + JSON.stringify(t) : '').filter(Boolean).join('|') + claveBaseDib(b);
-  if (!amp && DIB.med && DIB.med.clv === clv) return DIB.med.r;
-  const r = [], pon = (c, sup, mas) => {
-    const pe = puntoEtiquetaRecinto([{ g: { type: 'Polygon', coordinates: [c.concat([c[0]])] } }]); if (!pe) return;
-    r.push({ ha: sup, pe, b: [Math.min(...c.map(q => q[1])), Math.min(...c.map(q => q[0])), Math.max(...c.map(q => q[1])), Math.max(...c.map(q => q[0]))], ...mas }); };
-  tr.forEach((t, i) => { if (t.t !== 2) return; const an = anilloLimpio(t.p); if (!an) return; const c = an.map(q => [q[1], q[0]]), sup = GEO.areaHa({ type: 'Polygon', coordinates: [c.concat([c[0]])] }); let v = sup; if (marcada(t)) { try { v = t.e === 'n' ? sumaDib(b, [t]).n : sumaDib(b, tr.filter(x => x === t || (x.t === 2 && x.e === 'n'))).q; } catch (e) { console.warn('medidasDib', e); } } pon(c, v, { i, sup, e: marcada(t) ? t.e : '' }); });
-  const hechas = tr.filter(t => t.t === 2 && marcada(t));
+function trozosDib(pares, tr, amp) { const sal = [];
   const lineas = tr.filter(t => t.t === 1);
   if (lineas.length) for (const { d } of pares) { try {
     const an = anillosFuera(contorno(d.rec)); if (!an || !an.length) continue;
@@ -3881,8 +3873,35 @@ function medidasDib(b, amp) {
         const hechos = []; const cola = tz; let n = 0; while (cola.length) { const q = cola.pop(), par = n++ < 60 ? partirPor(q, l, l.tol) : null; if (par) cola.push(...par); else hechos.push(q); } tz = hechos; } }
       if (tz.length < 2) return;
       const hs = R.filter((Q, j) => hueco[j] && dentroDe(P, Q[0][0], Q[0][1])); if (hs.some(Q => D.some(l => l.some(q => dentroDe(Q, q[0], q[1]))))) return;
-      for (const q of tz) { const s = areaPl(q) - hs.filter(Q => dentroDe(q, Q[0][0], Q[0][1])).reduce((a, Q) => a + areaPl(Q), 0); const c = q.map(([x, y]) => { const g = GEO.deUTM(x, y, h); return [g.lon, g.lat]; }), pe = hechas.length && puntoEtiquetaRecinto([{ g: { type: 'Polygon', coordinates: [c.concat([c[0]])] } }]); if (pe && hechas.some(t => { const P = L.latLng(pe); return dentroDe(t.p, P.lat, P.lng); })) continue; pon(c, s / 10000, { c }); } });
-  } catch (e) { console.warn('medidasDib', e); } }
+      for (const q of tz) { const s = areaPl(q) - hs.filter(Q => dentroDe(q, Q[0][0], Q[0][1])).reduce((a, Q) => a + areaPl(Q), 0); const c = q.map(([x, y]) => { const g = GEO.deUTM(x, y, h); return [g.lon, g.lat]; }); sal.push({ c, s }); } });
+  } catch (e) { console.warn('trozosDib', e); } }
+  return sal;
+}
+const parcelasDib = b => b.items.map(it => ({ it, d: datos(it) })).filter(x => x.d && x.d.st === 'ok' && x.d.rec.length);
+function seguirLinea(b, antes, desp) {
+  const pares = parcelasDib(b), V = trozosDib(pares, antes), N = trozosDib(pares, desp), perdidos = V.length - N.length; if (!desp.some(t => t.t === 2 && marcada(t) && t.d)) return { d: desp, perdidos };
+  const prep = t => { t.b = [0, 1].flatMap(k => { const a = t.c.map(q => q[k]); return [Math.min(...a), Math.max(...a)]; }); t.pe = puntoEtiquetaRecinto([{ g: { type: 'Polygon', coordinates: [t.c.concat([t.c[0]])] } }]); }; V.forEach(prep); N.forEach(prep);
+  const en = (t, x, y) => x >= t.b[0] && x <= t.b[1] && y >= t.b[2] && y <= t.b[3] && dentroDe(t.c, x, y);
+  const M = V.map(v => { const m = N.map(() => 0), n = 48; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = v.b[0] + (v.b[1] - v.b[0]) * (i + 0.5) / n, y = v.b[2] + (v.b[3] - v.b[2]) * (j + 0.5) / n; if (!en(v, x, y)) continue; const k = N.findIndex(t => en(t, x, y)); if (k >= 0) m[k] += (v.b[1] - v.b[0]) * (v.b[3] - v.b[2]); } return m; });
+  const viejoDe = N.map(() => -1), caja = t => { let n = 0; for (let i = 0; i < 48; i++) for (let j = 0; j < 48; j++) if (en(t, t.b[0] + (t.b[1] - t.b[0]) * (i + 0.5) / 48, t.b[2] + (t.b[3] - t.b[2]) * (j + 0.5) / 48)) n++; return n * (t.b[1] - t.b[0]) * (t.b[3] - t.b[2]); }, av = V.map(caja), an = N.map(caja), usado = new Set();
+  M.flatMap((f, i) => f.map((x, k) => ({ i, k, v: x / (av[i] + an[k] - x || 1) }))).filter(x => x.v > 0.001).sort((a, c) => c.v - a.v).forEach(({ i, k }) => { if (viejoDe[k] < 0 && !usado.has(i)) { viejoDe[k] = i; usado.add(i); } });
+  N.forEach((_, k) => { if (viejoDe[k] < 0) { let d = 0; M.forEach((f, i) => { if (f[k] > d) { d = f[k]; viejoDe[k] = i; } }); } });
+  const sal = desp.flatMap(t => { if (t.t !== 2 || !marcada(t) || !t.d) return [t];
+    const h = GEO.husoDe(t.p[0][1]), a = P => areaPl(P.map(([la, lo]) => { const u = GEO.aUTM(la, lo, h); return [u.x, u.y]; })), sup = a(t.p), i = V.findIndex(v => v.pe && dentroDe(t.p, v.pe[0], v.pe[1]) && Math.abs(a(v.c.map(q => [q[1], q[0]])) - sup) < Math.max(40, sup * 0.02)); if (i < 0) return [t];
+    const ks = N.map((_, k) => k).filter(k => viejoDe[k] === i); if (!ks.length || ks.some(k => V.some((v, o) => o !== i && !N.some((_, q) => viejoDe[q] === o) && M[o][k] > 0))) return [t];
+    return ks.map(k => Object.assign({}, t, { p: N[k].c.map(q => [Math.round(q[1] * 1e7) / 1e7, Math.round(q[0] * 1e7) / 1e7]) })); });
+  return { d: sal, perdidos };
+}
+function medidasDib(b, amp) {
+  const tr = trazosDe(b); if (!tr.some(t => t.t)) return [];
+  const pares = parcelasDib(b), clv = b.id + tr.map((t, i) => t.t ? i + JSON.stringify(t) : '').filter(Boolean).join('|') + claveBaseDib(b);
+  if (!amp && DIB.med && DIB.med.clv === clv) return DIB.med.r;
+  const r = [], pon = (c, sup, mas) => {
+    const pe = puntoEtiquetaRecinto([{ g: { type: 'Polygon', coordinates: [c.concat([c[0]])] } }]); if (!pe) return;
+    r.push({ ha: sup, pe, b: [Math.min(...c.map(q => q[1])), Math.min(...c.map(q => q[0])), Math.max(...c.map(q => q[1])), Math.max(...c.map(q => q[0]))], ...mas }); };
+  tr.forEach((t, i) => { if (t.t !== 2) return; const an = anilloLimpio(t.p); if (!an) return; const c = an.map(q => [q[1], q[0]]), sup = GEO.areaHa({ type: 'Polygon', coordinates: [c.concat([c[0]])] }); let v = sup; if (marcada(t)) { try { v = t.e === 'n' ? sumaDib(b, [t]).n : sumaDib(b, tr.filter(x => x === t || (x.t === 2 && x.e === 'n'))).q; } catch (e) { console.warn('medidasDib', e); } } pon(c, v, { i, sup, e: marcada(t) ? t.e : '' }); });
+  const hechas = tr.filter(t => t.t === 2 && marcada(t));
+  for (const { c, s } of trozosDib(pares, tr, amp)) { const pe = hechas.length && puntoEtiquetaRecinto([{ g: { type: 'Polygon', coordinates: [c.concat([c[0]])] } }]); if (pe && hechas.some(t => dentroDe(t.p, pe[0], pe[1]))) continue; pon(c, s / 10000, { c }); }
   if (!amp) DIB.med = { clv, r }; return r;
 }
 
@@ -3995,19 +4014,20 @@ function ordenDib(a) {
 
 const MANT_ED = 450;
 function lineaTocada(x, y, r) {
-  let m = null; trazosDe(base()).forEach((t, i) => { if (!t.t) return; const P = t.p.map(q => { const w = aW15(q); return [w.x, w.y]; }), c = cercaEn(lineaIman(P, t.t === 2), x, y, r); if (!c || (m && c.d > m.d + 1e-9)) return;
-    let j = -1, dj = r * 1.2; P.forEach((q, k) => { const d = Math.hypot(q[0] - x, q[1] - y); if (d < dj) { dj = d; j = k; } }); let s = c.s, k = 1; const lg = c.ln.lg; while (k < lg.length - 1 && lg[k] < s) k++; m = { d: c.d, i, P, j, k, x: c.x, y: c.y }; });
+  let m = null; const ven = 5 / escDib(); trazosDe(base()).forEach((t, i) => { if (!t.t) return; const P = t.p.map(q => { const w = aW15(q); return [w.x, w.y]; }), c = cercaEn(lineaIman(P, t.t === 2), x, y, r), pd = c && c.d - (t.t === 1 ? ven : 0); if (!c || (m && pd > m.pd + 1e-9)) return;
+    let j = -1, dj = r * 1.2; P.forEach((q, k) => { const d = Math.hypot(q[0] - x, q[1] - y); if (d < dj) { dj = d; j = k; } }); let s = c.s, k = 1; const lg = c.ln.lg; while (k < lg.length - 1 && lg[k] < s) k++; m = { d: c.d, pd, i, P, j, k, x: c.x, y: c.y }; });
   return m; }
 function empezarPunto(h) {
   const P = h.P.map(q => q.slice()); let j = h.j; if (j < 0) { P.splice(h.k, 0, [h.x, h.y]); j = h.k; }
-  DIB.ed = { i: h.i, j, p: P, nuevo: h.j < 0, mov: false }; DIB.lineas = DIB.lineas.filter(l => l.ti !== h.i); DIB.im = DIB.cur = null; try { if (navigator.vibrate) navigator.vibrate(20); } catch (e) {  } pintarDibujo(); pintarVivo(); }
+  DIB.ed = { i: h.i, j, p: P, nuevo: h.j < 0, mov: false }; { const tr = trazosDe(base()); DIB.lineas = DIB.lineas.filter(l => l.ti !== h.i && !(l.ti >= 0 && tr[l.ti] && tr[l.ti].d)); } DIB.im = DIB.cur = null; try { if (navigator.vibrate) navigator.vibrate(20); } catch (e) {  } pintarDibujo(); pintarVivo(); }
 function moverPuntoDib(q, tipo) { const E = DIB.ed, s = imanPunto(q[0], q[1], tipo); E.p[E.j] = s ? [s.x, s.y] : [q[0], q[1]]; E.mov = true; DIB.im = s ? [s.x, s.y] : null; vivoLuego(); }
 function soltarPuntoDib(vale) {
   const E = DIB.ed, t = E && trazosDe(base())[E.i]; DIB.ed = null; DIB.im = null; if (!t) { pintarDibujo(); return; }
   if (vale && E.mov) { const fig = t.t === 2, n = E.p.length, ve = [E.j - 1, E.j + 1].map(k => fig ? (k + n) % n : k).filter(k => k >= 0 && k < n), junta = ve.some(k => Math.hypot(E.p[k][0] - E.p[E.j][0], E.p[k][1] - E.p[E.j][1]) * escDib() < 10);
     const p = t.p.slice(), nuevo = deW15(E.p[E.j]); if (junta) { if (!E.nuevo && n > (fig ? 3 : 2)) p.splice(E.j, 1); else if (!E.nuevo) p[E.j] = nuevo; } else if (E.nuevo) p.splice(E.j, 0, nuevo); else p[E.j] = nuevo;
     if (fig && !anilloLimpio(p)) toast('Así la figura se cruza consigo misma y no se puede calcular su superficie. Con ↶ vuelve a como estaba.', 'err', 7000);
-    if (JSON.stringify(p) !== JSON.stringify(t.p)) cambiarDib(a => { a[E.i] = Object.assign({}, t, { p }); return a; }); }
+    if (JSON.stringify(p) !== JSON.stringify(t.p)) { let x = null; cambiarDib(a => { const v = a.slice(); a[E.i] = Object.assign({}, t, { p }); if (fig) return a; try { x = seguirLinea(base(), v, a); return x.d; } catch (e) { console.warn('seguirLinea', e); return a; } });
+      if (x && x.perdidos > 0 && trazosDe(base())[E.i].p.length === p.length) toast('Con la línea así, algún trozo ha dejado de partirse: tiene que llegar a la linde o a otra línea por los dos lados. Con ↶ vuelve a como estaba.', 'warn', 8000); } }
   pintarDibujo(); estadoDib();
 }
 

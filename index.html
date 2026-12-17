@@ -465,6 +465,7 @@ body.candado #lista .fila input{background:transparent;border-color:transparent;
 #btLoc{position:relative}
 #btLoc.voz::after{content:'🔊';position:absolute;right:1px;top:1px;font-size:11px;line-height:16px;width:16px;height:16px;border-radius:50%;background:#fff;text-align:center;pointer-events:none}
 .placa-giro{position:absolute;left:0;top:0;width:100%;height:100%}
+@supports (-moz-appearance:none){.placa-giro.girada .leaflet-pane>svg{filter:opacity(.999)}}
 #btBrujula svg{width:34px;height:34px}
 .ctl svg{width:34px;height:34px}
 .gps{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:900;background:rgba(29,35,41,.92);color:#fff;border-radius:22px;
@@ -1096,7 +1097,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '17/12/2026 (155)';
+const VERSION = '17/12/2026 (156)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -3127,7 +3128,7 @@ function ponerGiro(b, sinFlecha) {
       if (dr && dr._startPos) dr._startPos = dr._startPos.subtract(off); }
     map.fire('move').fire('moveend').fire('resize', { oldSize: antes, newSize: ahora });
   } else GIRO.b = b;
-  GIRO.placa.style.transform = b ? 'rotate(' + (-b) + 'deg)' : '';
+  GIRO.placa.classList.toggle('girada', !!b); GIRO.placa.style.transform = b ? 'rotate(' + (-b) + 'deg)' : '';
   GIRO.placa.style.setProperty('--antigiro', b + 'deg');
   const s = document.querySelector('#btBrujula svg'); if (s) s.style.transform = b ? 'rotate(' + (-b) + 'deg)' : '';
   const bbr = document.getElementById('btBrujula'); if (bbr) bbr.classList.toggle('girado', !!b);
@@ -6014,7 +6015,7 @@ async function actualizarVisor() {
 $('#btActualizar').hidden = !PUBLICADO;
 document.addEventListener('visibilitychange', versionAlVolver);
 const K_FLU = 'bts.medida.v1', GESTOS_FLU = [['arrastrar', 'Arrastrar'], ['acercar', 'Acercar'], ['girar', 'Girar']];
-const VAR_FLU = { todo: 'Tal como está', quietas: 'Etiquetas quietas', sinnum: 'Sin números del SIGPAC', fondo: 'Solo el fondo' };
+const VAR_FLU = { todo: 'Tal como está', cerca: 'Muy de cerca (zoom 19)', quietas: 'Etiquetas quietas', sinnum: 'Sin números del SIGPAC', fondo: 'Solo el fondo' };
 const AYUDA_FLU = { quietas: 'que los globitos y los números no se recoloquen mientras se mueve el mapa', sinnum: 'quitar los números del SIGPAC', fondo: 'quitar todo menos el fondo' };
 const nivelFlu = f => f >= 40 ? 'bien' : f >= 20 ? 'justo' : 'mal';
 function resumenFlu(ms) {
@@ -6023,6 +6024,8 @@ function resumenFlu(ms) {
 }
 function conclusionFlu(r) {
   const med = v => GESTOS_FLU.reduce((a, [g]) => a + r[v][g].f, 0) / GESTOS_FLU.length, b = med('todo'), peor = GESTOS_FLU.reduce((a, g) => r.todo[g[0]].f < r.todo[a[0]].f ? g : a), f = r.todo[peor[0]].f;
+  const cer = r.cerca ? GESTOS_FLU.reduce((a, g) => r.cerca[g[0]].f < r.cerca[a[0]].f ? g : a) : null;
+  if (f >= 40 && cer && r.cerca[cer[0]].f < 40) return `Va fluido, salvo muy de cerca: lo peor, ${cer[1].toLowerCase()}, a ${r.cerca[cer[0]].f} imágenes por segundo.`;
   if (f >= 40) return 'Va fluido: en este aparato no hace falta rebajar nada.';
   const t = `${f < 20 ? 'Va a tirones' : 'Va justo'}: lo peor, ${peor[1].toLowerCase()}, a ${f} imágenes por segundo.`;
   for (const v of ['quietas', 'sinnum', 'fondo']) if (r[v] && med(v) >= b * 1.25 && med(v) >= b + 4) return `${t} Lo que más ayudaría sin quitar de más: ${AYUDA_FLU[v]} (de ${Math.round(b)} a ${Math.round(med(v))} de media).`;
@@ -6035,7 +6038,7 @@ async function aparatoFlu() {
   let mod = ''; try { const h = await navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']); mod = [h.model, navigator.userAgentData.platform, h.platformVersion].filter(Boolean).join(' ') + ' · '; } catch (e) { }
   return `${mod}pantalla ${innerWidth} × ${innerHeight} (× ${Math.round(devicePixelRatio * 100) / 100})${navigator.hardwareConcurrency ? ' · ' + navigator.hardwareConcurrency + ' núcleos' : ''}${navigator.deviceMemory ? ' · ' + navigator.deviceMemory + ' GB' : ''} · ${navigator.userAgent}`;
 }
-const medidaLenta = m => !!(m && m.r && m.r.todo && !m.lig && GESTOS_FLU.some(([g]) => m.r.todo[g] && m.r.todo[g].f < 22));
+const medidaLenta = m => !!(m && m.r && m.r.todo && !m.lig && ['todo', 'cerca'].some(v => m.r[v] && GESTOS_FLU.some(([g]) => m.r[v][g] && m.r[v][g].f < 22)));
 try { if (ligAuto() && medidaLenta((JSON.parse(localStorage.getItem(K_FLU) || '[]'))[0])) esLento(); } catch (e) { }
 async function medirFluidez(op = {}) {
   if (!map || MED.on || REP.on || GUIA.on || SIM.on) return null;
@@ -6074,6 +6077,7 @@ async function medirFluidez(op = {}) {
     for (const [g] of GESTOS_FLU) { await gesto(g, T * 0.6); sigue(); await esp(500); }
     const vs = Object.keys(VAR_FLU).filter(v => v !== 'sinnum' || /^(parc|parcn|sigpac)$/.test(S.ajustes.capa)), r = {}; let h = 0;
     for (const v of vs) { await poner(v); r[v] = {};
+      if (v === 'cerca' || map.getZoom() !== 16.5) { map.setView(c, v === 'cerca' ? 19 : 16.5, { animate: false }); for (let i = 0; i < 16; i++) { await esp(250); sigue(); if (i > 3 && !cargando()) break; } if (v === 'cerca') { await gesto('acercar', T * 0.4); sigue(); await esp(500); } }
       for (const [g, t] of GESTOS_FLU) { fase.textContent = `${VAR_FLU[v]}: ${t.toLowerCase()}`; bar.value = h++ / (vs.length * GESTOS_FLU.length); await esp(250); r[v][g] = resumenFlu((await gesto(g, T)).slice(1)); sigue(); } }
     const s = $('#selCapa'); m = { v: VERSION, f: new Date().toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }), n, lig: LIG.on, capa: s.options[s.selectedIndex].textContent, r, ap: await aparatoFlu() };
   } catch (e) { if (e.message !== 'parado') { console.warn('medirFluidez', e); toast('No se ha podido medir la fluidez.', 'err'); } }

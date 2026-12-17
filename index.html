@@ -1138,7 +1138,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '17/12/2026 (175)';
+const VERSION = '17/12/2026 (176)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -4258,7 +4258,7 @@ if (HAY_MAPA) {
   $('#btOjo').onclick = () => ponerOjo(SOLO.on ? 'todo' : SOLO.etq ? 'fondo' : 'etq');
   const ZoomDedo = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
     const d = L.DomUtil.create('div', 'ctl leaflet-bar');
-    d.innerHTML = '<button id="btZoomDedo" title="Zoom con un dedo: deslice hacia arriba para acercar y hacia abajo para alejar" aria-label="Zoom con un dedo: deslice hacia arriba para acercar y hacia abajo para alejar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="10.2" r="5"/><path d="M4.800 14.200L1.600 18.600M19.500 3v18M16.500 6L19.500 3 22.500 6M16.500 18L19.500 21 22.500 18"/></svg></button>';
+    d.innerHTML = '<button id="btZoomDedo" title="Zoom con un dedo: deslice hacia arriba para acercar y hacia abajo para alejar" aria-label="Zoom con un dedo: deslice hacia arriba para acercar y hacia abajo para alejar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1.500v10M7 6.500h10M7 20h10"/></svg></button>';
     L.DomEvent.disableClickPropagation(d); return d; } });
   map.addControl(new ZoomDedo()); prepararZoomDedo();
   const Mano = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
@@ -6880,7 +6880,7 @@ const REPASOS = {
     { en: '#btLoc', g: 'larga', t: 'Ubicación y avisos de voz', x: 'Un toque, dónde está; otro, el mapa gira con usted; otro, se apaga. Con el mapa girando, manténgalo pulsado para oír por qué lado empieza y termina la linde.' },
     { en: '#btResaltar', g: 'larga', t: 'Resaltar y dibujar', x: 'Un toque, resaltar parcelas. Manténgalo pulsado para dibujar sobre el mapa; con otro toque se termina.' },
     { en: '#btBrujula', g: 'vert', t: 'Girar el mapa', x: 'Deslice sobre la brújula hacia arriba o hacia abajo y el mapa gira. Un toque vuelve a poner el norte arriba.' },
-    { en: '#btZoomDedo', g: 'vert', t: 'Zoom con un dedo', x: 'Deslice sobre la lupa: hacia arriba acerca y hacia abajo aleja.' },
+    { en: '#btZoomDedo', g: 'vert', t: 'Zoom con un dedo', x: 'Deslice sobre el botón del + y el −: hacia arriba acerca y hacia abajo aleja.' },
     { en: '#btModo', g: 'vert', col: true, t: 'Subir y bajar los botones', x: 'Deslice sobre un botón hacia arriba o hacia abajo y se mueve toda su columna, para dejar el que quiera a mano. En la brújula y en la lupa no: ahí giran y acercan el mapa.' },
     { en: '#btEncuadre', g: 'izq', t: 'Esconder los botones', x: 'Deslice los botones hacia el borde de la pantalla y se esconden. Vuelven deslizando desde ese borde hacia dentro.' },
     { en: ['#selBase', '#asaCab'], g: 'sube', t: 'Esconder la barra de arriba', x: 'Deslice hacia arriba la barra con el nombre de la base y se esconde. Vuelve tocando la esquina de arriba a la derecha, que se pone amarilla si hay cambios sin grabar.' },
@@ -7103,7 +7103,7 @@ const GUIAS = {
     { h: () => !DIB.on, una: true, en: () => '#btResaltar', g: 'toque', t: 'Termine el dibujo', x: () => 'Arriba ha salido la barra de dibujar. Un toque en el lápiz y se termina.' },
     { h: () => Math.abs(GIRO.b) > 8, una: true, en: () => '#btBrujula', g: 'vert', t: 'Gire el mapa', prep: verMapaLibre, x: () => 'Ponga el dedo en la brújula y, sin soltarlo, deslice hacia arriba o hacia abajo.' },
     { h: () => !GIRO.b, una: true, en: () => '#btBrujula', g: 'toque', t: 'El norte, arriba', prep: verMapa, x: () => 'La brújula está amarilla porque el mapa está girado. Un toque y el norte vuelve arriba.' },
-    { entra: () => { GUIA.z0 = map.getZoom(); }, h: () => Math.abs(map.getZoom() - GUIA.z0) > 0.3, una: true, nc: true, en: () => '#btZoomDedo', g: 'vert', t: 'Zoom con un dedo', prep: verMapa, x: () => 'Deslice sobre la lupa: hacia arriba acerca y hacia abajo aleja.' },
+    { entra: () => { GUIA.z0 = map.getZoom(); }, h: () => Math.abs(map.getZoom() - GUIA.z0) > 0.3, una: true, nc: true, en: () => '#btZoomDedo', g: 'vert', t: 'Zoom con un dedo', prep: verMapa, x: () => 'Deslice sobre el botón del + y el −: hacia arriba acerca y hacia abajo aleja.' },
     { entra: () => { GUIA.d0 = despG(); GUIA.bt = botonVis(['#btModo', '#btEncuadre', '#btOjo', '#btCandado']); }, h: () => despG() !== GUIA.d0, una: true, nc: true, en: () => GUIA.bt, g: 'vert', t: 'Suba o baje los botones', prep: verMapa, x: () => 'Deslice sobre este botón hacia arriba o hacia abajo, y se mueve toda su columna. Vale con cualquiera, menos con la brújula y la lupa.' },
     { entra: () => { botonesComoAntes(); ponerBotonesOcultos(false, true); ponerBotonesDerOcultos(false, true); }, h: () => sinBotG(), una: true, nc: true, en: () => botonLado().sel, g: () => botonLado().der ? 'der' : 'izq', t: 'Esconda los botones', prep: verMapa, x: () => `La columna ha vuelto a su sitio. Ahora deslice este botón hacia la ${botonLado().der ? 'derecha' : 'izquierda'}, hasta el borde.` },
     { h: () => !sinBotG(), una: true, en: () => mapaCon('sin-botones') ? '#asaBotones' : '#asaBotonesDer', g: () => mapaCon('sin-botones') ? 'der' : 'izq', t: 'Y tráigalos', prep: verMapa, x: () => `Deslice desde ese borde hacia dentro, o tóquelo.` },

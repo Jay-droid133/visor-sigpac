@@ -325,6 +325,7 @@ body.sin-cab #map.dibujando #rotuloMapa{display:none}
 .etq-dib.sepz span{font-size:15px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
 .etq-dib span{position:absolute;transform:translate(-50%,-50%);font:700 13px/1 "Segoe UI",Arial,sans-serif;color:#111;background:rgba(255,255,255,.86);border-radius:5px;padding:3px 5px;white-space:nowrap}
 #map.sin-etq .etq-dib,#map.sin-etq .bub.nota{visibility:hidden}
+.etq-dib.med span{font-size:12px;padding:2px 4px;pointer-events:none}.etq-dib.med.suma span{background:rgba(17,17,17,.88);color:#fff;margin-top:-26px}.etq-dib.med.suma.ab span{margin-top:24px}
 .etq-dib.leaflet-interactive span{cursor:pointer}
 .etq-dib.leaflet-interactive span::after{content:'';position:absolute;inset:-11px -8px}
 .etq-dib.n span{color:#0d5ea8;border:1.5px solid var(--azu)}
@@ -472,7 +473,7 @@ body.sin-cab #map.dibujando #rotuloMapa{display:none}
 .ctl button#btOjo.on,.ctl button#btOjo.et{background:#3b4650;color:#fff}
 .ctl button#btOjo.on .tachado,.ctl button#btOjo.et .sinet{display:inline}
 #map.sin-lin .capa-parc,#map.sin-nz .etq-num:not(.etq-rnum),#map.sin-nz .etq-cortada,
-#map.sin-nz .etq-dib:not(.sepz){visibility:hidden}
+#map.sin-nz .etq-dib:not(.sepz):not(.med){visibility:hidden}
 #map.sin-etq .lbl,#map.sin-etq .lblr,#map.sin-etq .etq-num,#map.sin-etq .etq-cortada{visibility:hidden}
 .ctl button#btCandado .ce{display:none}
 .ctl button#btCandado.on{background:#3b4650;color:#fff}
@@ -847,7 +848,7 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
           <p class="hint ay" id="ayPract" hidden>Los mismos niveles, y los gestos, pero lo hace usted: se ilumina lo que toca en cada paso, el visor nota cuándo está hecho y sigue solo. «Crear una base» es el básico. «Dos zonas»: una base con las parcelas repartidas en dos sitios, a más de 500 metros. Se hace en una base de práctica: las suyas no cambian y, al acabar, todo queda como estaba. Hace falta conexión, porque las parcelas vienen del SIGPAC.</p>
           <p class="hint ay" id="ayRepaso" hidden>Señalan los botones uno a uno y dicen para qué son, sin cambiar nada. «Básico»: lo imprescindible. «Medio»: escribir parcelas y recintos, leer una solicitud y las capas. «Avanzado»: la base fijada, con parcelas nuevas y quitadas. «Superior»: resaltar y dibujar. «Gestos»: las pulsaciones largas y lo que se hace deslizando el dedo. Para hacerlo usted, debajo, «Practicar, paso a paso». Si el visor lleva 30 días sin abrirse, ofrece el básico él solo.</p>
           <div class="marg"><span>Probar los avisos de voz <button type="button" class="q" data-ayuda="ayVoz" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segVoz"><button data-m="simVoz" data-v="coche">En coche</button><button data-m="simVoz" data-v="pie">Andando</button></span></div>
-          <p class="hint ay" id="ayVoz" hidden>Recorrido simulado, sin moverse de casa, por una carretera de verdad y con una finca de ejemplo (su base no se toca): en coche, a 50 km/h, la finca empieza a la izquierda y más adelante a la derecha, y luego termina por cada lado; andando, empieza y termina a la izquierda. Un toque en el botón de ubicación lo para. En el campo: con el mapa girando con usted (la flecha), mantenga pulsado el botón de ubicación para encender la voz; un toque la apaga y sigue la flecha. Avisa unos 10 segundos antes de que empiece o termine la linde, y otra vez unos 5 segundos antes («Ahora…»), para que dé tiempo a mirar. No conoce las carreteras: si hay una curva antes de la finca, el primer aviso puede llegar tarde, equivocarse de lado o ser «Linde de frente», y el lado bueno se oye al llegar.</p>
+          <p class="hint ay" id="ayVoz" hidden>Recorrido simulado, sin moverse de casa, por una carretera de verdad y con una finca de ejemplo (su base no se toca): en coche, a 50 km/h, la finca empieza a la izquierda y más adelante a la derecha, y luego termina por cada lado; andando, empieza y termina a la izquierda. Un toque en el botón de ubicación lo para. En el campo: con el mapa girando con usted (la flecha), mantenga pulsado el botón de ubicación para encender la voz; un toque la apaga y sigue la flecha. Avisa unos 10 segundos antes de que empiece o termine la linde, y otra vez unos 5 segundos antes («Ahora…»), para que dé tiempo a mirar. Si la base no pega con la carretera y hay otra finca en medio, también avisa, hasta 150 metros a cada lado (50 andando): «la linde queda cerca, a la derecha, a unos 60 metros de la carretera»; y si luego se arrima, «la linde ya muy cerca». No conoce las carreteras: si hay una curva antes de la finca, el primer aviso puede llegar tarde, equivocarse de lado o ser «Linde de frente», y el lado bueno se oye al llegar.</p>
         </div></details>
       </div>
     </details>
@@ -1155,7 +1156,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '17/12/2026 (182)';
+const VERSION = '17/12/2026 (183)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -3726,7 +3727,7 @@ function nuevoTrazo(pts, t, pres) {
   if (p.length === 1) { if (t) return; p.push(p[0].slice()); f += f; }
   if (t === 2 && !anilloLimpio(p)) toast('La figura se cruza consigo misma: no se puede calcular su superficie. Con ↶ la quita y puede dibujarla otra vez.', 'err', 7000);
   if (p.length) { const nv = Object.assign({ c: DIB.c, g: DIB.g, t, z: Math.round(map.getZoom() * 10) / 10, p }, pres && !t ? { f } : null); let n = 0;
-    cambiarDib(d => { if (t !== 1) return d.concat([nv]); const x = partirFiguras(d, nv); n = x.n; return x.d.concat([nv]); }); return n; }
+    cambiarDib(d => { if (t !== 1) return d.concat([nv]); const x = partirFiguras(d, nv); n = x.n; return x.d.concat([nv]); }); DIB.ult = t && DIB.h === 'puntos' ? nv : null; return n; }
 }
 function acabarTrazo(tz) {
   cerrarGrupo(tz, true); const k = escDib(), a = tz.pts[0], b = tz.pts[tz.pts.length - 1]; if (!a) return; let largo = 0, t = tz.iman ? 1 : 0;
@@ -3816,10 +3817,10 @@ function pintarDibujo() {
   for (const e of medidasDib(b)) etiquetaDib(DIB.capa, e, map);
   clearTimeout(DIB.tEtq); DIB.tEtq = setTimeout(() => apartarEtqDib(map), 260);
   if (DIB.on && DIB.iman && !DIB.ed) { clearTimeout(DIB.tIman); DIB.tIman = setTimeout(cargarIman, 120); }
-  if (s) pintarVivo(); else if (DIB.sel) { DIB.sel = null; pintarVivo(); estadoDib(); }
+  if (s) pintarVivo(); else if (DIB.sel) { DIB.sel = null; pintarVivo(); estadoDib(); } else if (DIB.ult) pintarVivo();
 }
 function apartarEtqDib(mapa) {
-  const C = mapa.getContainer(), es = [...C.querySelectorAll('.etq-dib span')]; if (!es.length) return;
+  const C = mapa.getContainer(), es = [...C.querySelectorAll('.etq-dib:not(.med) span')]; if (!es.length) return;
   for (const e of es) e.style.margin = '';
   const oc = [...C.querySelectorAll('.lbl > *, .bub')].map(x => x.getBoundingClientRect()).filter(q => q.width && q.height); if (mapa === map && CAM.b) oc.push({ left: CAM.b.l, right: CAM.b.r, top: CAM.b.t, bottom: CAM.b.b });
   for (const e of es) {
@@ -3844,7 +3845,23 @@ function pintarVivo() {
   else { const s = selDib(); if (s) { const w = marcada(s.t) ? Math.max(3, grosorDib(s.t, z)) : grosorDib(s.t, z), tope = Math.max(0.5, 2.4 * Math.pow(2, z - s.t.z)), d = s.t.t ? P => dLinea(P, s.t.t === 2) : P => dLinea(curvaDib(P, null, tope).concat(P.length > 1 ? [] : P));
     DIB.vivo.addLayer(trazoDib(s.t.p, Object.assign({ d, color: '#00e5ff', weight: w + 10, opacity: 0.65, fill: false }, opDib())));
     for (const l of capaTrazo(s.t, z, { op: opDib() })) DIB.vivo.addLayer(l); if (s.t.t && s.t.p.length < 60) s.t.p.forEach(q => { const u = aW15(q); redondel([u.x, u.y], 'v'); }); } }
-  if (DIB.im) redondel(DIB.im, 'im');
+  if (DIB.im) redondel(DIB.im, 'im'); medirVivo();
+}
+function metrosDib(P, cerrada) {
+  if (P.length < 2) return []; const h = GEO.husoDe(P[0][1]), U = P.map(q => GEO.aUTM(q[0], q[1], h)), r = [];
+  for (let i = cerrada ? 0 : 1; i < U.length; i++) { const a = U[(i || U.length) - 1], b = U[i], x = (a.x + b.x) / 2 - 500000; r.push({ a: P[(i || P.length) - 1], b: P[i], m: Math.hypot(a.x - b.x, a.y - b.y) / (0.9996 * (1 + x * x / (2 * 6380000 ** 2))) }); }
+  return r;
+}
+const txtMed = m => (m < 20 ? num(m, 1) : num(Math.round(m), 0)) + ' m';
+function verMedidas(P, t) {
+  const T = metrosDib(P, t === 2), pon = (ll, txt, cls) => DIB.vivo.addLayer(L.marker(ll, { interactive: false, keyboard: false, zIndexOffset: 400, icon: L.divIcon({ className: 'etq-dib med' + cls, html: `<span>${txt}</span>`, iconSize: [0, 0] }) })); if (!T.length) return;
+  if (t && T.length <= 60) for (const q of T) { const a = map.latLngToContainerPoint(q.a), b = map.latLngToContainerPoint(q.b), w = txtMed(q.m); if (Math.hypot(a.x - b.x, a.y - b.y) >= 14 + 8 * w.length) pon([(q.a[0] + q.b[0]) / 2, (q.a[1] + q.b[1]) / 2], w, ''); }
+  if (!t || T.length > 1) pon(t === 2 ? [Math.min(...P.map(q => q[0])), P.reduce((x, q) => x + q[1], 0) / P.length] : P[P.length - 1], (t === 2 ? 'Perímetro ' : t ? 'Total ' : '') + txtMed(T.reduce((s, q) => s + q.m, 0)), ' suma' + (t === 2 ? ' ab' : ''));
+}
+function medirVivo() {
+  const E = DIB.ed, d = trazosDe(base()), s = selDib();
+  if (E) { if (d[E.i]) verMedidas(E.p.map(deW15), d[E.i].t); } else if (DIB.pl) verMedidas((DIB.cur ? DIB.pl.pts.concat([DIB.cur]) : DIB.pl.pts).map(deW15), 1);
+  else if (s) verMedidas(s.t.p, s.t.t); else if (DIB.h === 'puntos' && DIB.ult && d.length && d[d.length - 1] === DIB.ult) verMedidas(DIB.ult.p, DIB.ult.t);
 }
 function vivoLuego() { if (!DIB.raf) DIB.raf = requestAnimationFrame(() => { DIB.raf = 0; pintarVivo(); }); }
 
@@ -4019,7 +4036,7 @@ function estadoDib() {
     b.innerHTML = `<div class="fi">${bot('mano', 'mano', 'A mano alzada')}${bot('puntos', 'puntos', 'Punto a punto')}${bot('goma', 'goma', 'Goma: borra el trazo que se toca')}${bot('mover', 'mover', 'Mover el mapa')}${bot('iman', 'iman', 'Imán: pegarse a las lindes')}<button type="button" data-d="color" title="Color y grosor" aria-label="Color y grosor" aria-expanded="false"><i></i></button></div>
       <div class="fi">${bot('sel', 'sel', 'Seleccionar un trazo para cambiarlo')}${bot('dedo', 'dedo', 'Dibujar también con el dedo')}<button type="button" data-d="des" title="Deshacer" aria-label="Deshacer">↶</button><button type="button" data-d="reh" title="Rehacer" aria-label="Rehacer">↷</button><button type="button" class="q" data-ayuda="ayDib" aria-label="Ayuda" aria-expanded="false">?</button><button type="button" class="fin" data-d="fin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13l5.500 5.500L20 6.500"/></svg></button></div>
       <div class="fi pal">${COL_DIB.map((c, i) => `<button type="button" data-d="c${i}" title="${NOM_COL[i]}" aria-label="${NOM_COL[i]}"><i style="background:${c}"></i></button>`).join('')}<button type="button" data-d="cx" title="El color elegido en la gama" aria-label="El color elegido en la gama"><i></i></button><button type="button" class="mgama" data-d="gama" title="Más colores" aria-label="Más colores" aria-expanded="false"><i></i></button><span class="corte"></span><div class="gama" role="img" aria-label="Gama de colores: toque o deslice para elegir uno" title="Toque o deslice para elegir un color"><b></b></div>${ORD_GRO.map(i => `<button type="button" data-d="g${i}" title="${NOM_GRO[i]}" aria-label="${NOM_GRO[i]}"><u style="height:${Math.max(2, GRO_DIB[i])}px"></u></button>`).join('')}<button type="button" class="todo" data-d="bsel" title="Borrar este trazo" aria-label="Borrar este trazo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5.500M14 11v5.500"/></svg></button><span class="corte"></span><button type="button" class="txt" data-d="halo" title="Borde fino alrededor de los trazos, para que destaquen sobre la foto">Borde</button><button type="button" class="txt" data-d="pres" title="A mano: cuanto más se aprieta el lápiz, más grueso el trazo">Presión</button><button type="button" class="todo" data-d="todo">Borrar todo</button><p class="nsel" hidden></p></div>
-      <p class="hint ay" id="ayDib" hidden>El lápiz dibuja y los dedos mueven el mapa; a mano, cuanto más se aprieta, más grueso es el trazo. Sin lápiz, un dedo dibuja y dos dedos mueven el mapa; el botón del dedo lo cambia. <b>Punto a punto:</b> cada toque pone un punto; tocando el primero se cierra la figura y tocando el último (o ✓) se termina la línea, y con un lápiz también al alejarlo de la pantalla hasta que deja de seguirle; si acaba junto al primero, también se cierra. <b>Cambiar una línea o figura ya hecha:</b> manténgala pulsada; coge la esquina que tenga al lado o crea una nueva, y se arrastra. Si no la arrastra, pone ahí un punto, para empezar otra línea. Con el imán puesto se pega a las lindes. Si la suelta sobre la esquina vecina, se quita. <b>Seleccionar (la flecha):</b> toque un trazo, o dentro de una figura, y queda marcado en azul claro; arriba puede cambiarle el color (el redondel de colores saca todos) y el grosor o borrarlo con la papelera. Arrastrando uno de sus puntos se cambia la forma, y arrastrando la línea se mueve entero. Un toque fuera lo suelta. A mano, un contorno grande que acaba donde empezó es una figura, con su superficie. Sin una línea a medias, ✓ cierra el dibujo. <b>Imán:</b> al acercarse a una linde, el trazo la sigue; al separarse, se suelta. Se pega a las parcelas y, en modo recintos o con la capa «Recintos SIGPAC» puesta, también a los recintos. Con el imán o punto a punto salen las hectáreas: de la figura cerrada, o de cada trozo si la línea cruza de lado a lado una parcela de la base. Al terminar de dibujar, toque esas hectáreas para <b>añadirlas a la base o quitarlas</b> de ella. Las cifras con * son calculadas, no oficiales.</p>`;
+      <p class="hint ay" id="ayDib" hidden>El lápiz dibuja y los dedos mueven el mapa; a mano, cuanto más se aprieta, más grueso es el trazo. Sin lápiz, un dedo dibuja y dos dedos mueven el mapa; el botón del dedo lo cambia. <b>Punto a punto:</b> cada toque pone un punto; tocando el primero se cierra la figura y tocando el último (o ✓) se termina la línea, y con un lápiz también al alejarlo de la pantalla hasta que deja de seguirle; si acaba junto al primero, también se cierra. <b>Medir distancias:</b> en punto a punto se ven los metros de cada tramo y el total; siguen a la vista al terminar la línea, hasta empezar otra, y vuelven al seleccionarla con la flecha. Si solo quería medir, ↶ la borra. <b>Cambiar una línea o figura ya hecha:</b> manténgala pulsada; coge la esquina que tenga al lado o crea una nueva, y se arrastra. Si no la arrastra, pone ahí un punto, para empezar otra línea. Con el imán puesto se pega a las lindes. Si la suelta sobre la esquina vecina, se quita. <b>Seleccionar (la flecha):</b> toque un trazo, o dentro de una figura, y queda marcado en azul claro; arriba puede cambiarle el color (el redondel de colores saca todos) y el grosor o borrarlo con la papelera. Arrastrando uno de sus puntos se cambia la forma, y arrastrando la línea se mueve entero. Un toque fuera lo suelta. A mano, un contorno grande que acaba donde empezó es una figura, con su superficie. Sin una línea a medias, ✓ cierra el dibujo. <b>Imán:</b> al acercarse a una linde, el trazo la sigue; al separarse, se suelta. Se pega a las parcelas y, en modo recintos o con la capa «Recintos SIGPAC» puesta, también a los recintos. Con el imán o punto a punto salen las hectáreas: de la figura cerrada, o de cada trozo si la línea cruza de lado a lado una parcela de la base. Al terminar de dibujar, toque esas hectáreas para <b>añadirlas a la base o quitarlas</b> de ella. Las cifras con * son calculadas, no oficiales.</p>`;
     map.getContainer().appendChild(b); L.DomEvent.disableClickPropagation(b); L.DomEvent.disableScrollPropagation(b);
     b.addEventListener('click', e => { const x = e.target.closest('button[data-d]'); if (x) ordenDib(x.dataset.d); });
     { const g = $('.gama', b); let id = null;
@@ -5880,6 +5897,7 @@ function actualizarGpsBox() {
 function popupGPS() { if (SIM.on) { toast('Es un recorrido simulado: esta posición no es la suya.', 'warn'); return; } if (GPS.ult) abrirPopup(L.latLng(GPS.ult.lat, GPS.ult.lon), { gps: GPS.ult }); }
 $('#gpsBox').onclick = popupGPS;
 
+const vozCerca = v => v > 4 ? 150 : 50;
 const VOZ_S = 11, VOZ_YA = 5, VOZ_ANCHO = 25, VOZ_MIN = 6;
 const vozAdelanto = v => Math.min(400, Math.max(20, v * VOZ_S));
 const vozAncho = s => VOZ_ANCHO + 0.08 * s;
@@ -5924,15 +5942,18 @@ function ladosVoz(G, x, y, rx, ry, W) {
   }
   return { i: i >= VOZ_MIN, d: d >= VOZ_MIN, dentro: c >= 15, bi, bd };
 }
-function mirarLindes(G, x, y, rumbo, hasta, ac, hueco) {
+function mirarLindes(G, x, y, rumbo, hasta, ac, hueco, lej) {
   const PASO = 4, MAXG = 5 * Math.PI / 180, out = { i: null, d: null, f: null, fi: null, fd: null, dentro: false, ya: { i: false, d: false } }, n = { i: 0, d: 0, f: 0 }, fin = { i: null, d: null };
-  let r = rumbo * Math.PI / 180, s0 = null, ref = null, ant = null;
+  let r = rumbo * Math.PI / 180, s0 = null, ref = null, ant = null; out.c = { i: cercaCero(), d: cercaCero() }; out.l = { i: 0, d: 0 };
   for (let s = 0; s <= hasta + Math.max(hueco, 1.5 * VOZ_ANCHO) + PASO; s += PASO) {
     const l = ladosVoz(G, x, y, Math.cos(r), -Math.sin(r), vozAncho(s));
     if (s === 0) { out.dentro = l.dentro; out.ya = { i: l.i || l.dentro, d: l.d || l.dentro }; }
+    { const w = ladosVoz(G, x, y, Math.cos(r), -Math.sin(r), lej); for (const k of ['i', 'd']) { const q = out.c[k], b = k === 'i' ? w.bi : w.bd, si = (w[k] && b != null) || l.dentro, lat = l.dentro ? 0 : Math.max(0, k === 'i' ? -b : b);
+      if (s === 0) q.ya = si; if (si) { q.n++; q.hueco = null; if (q.n === 2 && q.ini == null) q.ini = s - PASO; if (q.fin == null) { if (q.lat == null || (s - (q.ini == null ? s : q.ini) <= 40 && lat < q.lat)) q.lat = lat; } }
+      else { if (q.ini == null) q.lat = null; q.n = 0; if (q.hueco == null) q.hueco = s; if ((q.ya || q.ini != null) && q.fin == null && s - q.hueco >= hueco) q.fin = q.hueco; } } }
     if (s0 == null) {
       if (l.dentro && !out.dentro) { if (++n.f > 1) s0 = s - PASO; } else n.f = 0;
-      if (s0 == null) for (const k of ['i', 'd']) { if (!l[k]) n[k] = 0; else if (++n[k] > 1 && out[k] == null) out[k] = s - PASO; }
+      if (s0 == null) for (const k of ['i', 'd']) { if (!l[k]) n[k] = 0; else if (++n[k] > 1 && out[k] == null) { out[k] = s - PASO; out.l[k] = Math.abs((k === 'i' ? l.bi : l.bd) || 0); } }
     }
     for (const k of ['i', 'd']) {
       if (!(ac[k] || out.ya[k]) || out['f' + k] != null) continue;
@@ -5949,16 +5970,46 @@ function mirarLindes(G, x, y, rumbo, hasta, ac, hueco) {
     }
     x += Math.sin(r) * PASO; y += Math.cos(r) * PASO;
   }
+  out.fr = s0 != null;
   if (s0 != null) { for (const k of ['i', 'd']) if (out[k] != null && !out.ya[k] && s0 - out[k] <= 1.4 * vozAncho(out[k])) out[k] = null; if (out.i == null && out.d == null) out.f = s0; }
   return out;
 }
+const cercaCero = () => ({ ya: false, ini: null, lat: null, fin: null, n: 0, hueco: null });
 const metrosVoz = m => m < 12 ? '' : (m < 50 ? Math.round(m / 5) * 5 : Math.round(m / 10) * 10) + ' metros';
 const estVoz = () => ({ dicho: false, ve: 0, sin: 0, ido: false, vf: 0, fin: null, ya: false, yaFin: false });
+function cercaVoz(m, v, A, junto, hueco, pronto, av, calla) {
+  const e = VOZ.est, NOM = { i: 'a la izquierda', d: 'a la derecha' }, out = [], va = { ini: [], ya: [], fin: [] };
+  for (const k of ['i', 'd']) {
+    const c = m.c[k], q = e['c' + k], muy = m.ya[k] || m.dentro;
+    q.ve = c.ini != null && c.ini <= A ? q.ve + 1 : 0; q.sin = c.ini != null || c.ya ? 0 : q.sin + av;
+    if (q.sin > hueco) { e['c' + k] = cercaEst(); continue; }
+    if (muy) { Object.assign(q, { dicho: true, ya: true, ido: true, mudo: true, vf: 0 }); continue; }
+    if (!q.dicho) {
+      if (e[k].dicho && e[k].sin === 0) Object.assign(q, { dicho: true, ya: e[k].ya });
+      else if (q.ve >= 3 && !m.fr && !e.f.dicho && m[k] == null) va.ini.push(k);
+      continue;
+    }
+    if (c.ya) { q.ya = q.ido = true; if (q.mudo) q.mudo = false, q.voz = true; }
+    if (!q.ya && e[k].ya) q.ya = true;
+    if (!q.ya && !m.fr && c.ini != null && c.ini <= pronto && (q.voz || m[k] == null || m.l[k] > VOZ_ANCHO - VOZ_MIN)) va.ya.push(k);
+    if (q.ido && !q.yaFin && c.ya && c.fin != null && c.fin <= pronto && (m[k] == null || m[k] < c.fin) && !(e[k].fin != null && c.fin - e[k].fin < hueco)) { if (++q.vf >= 2) va.fin.push(k); } else q.vf = 0;
+  }
+  if (calla) { for (const k of va.ya) e['c' + k].ya = true; return out; }
+  const dos = l => l.length > 1 ? 'por los dos lados' : NOM[l[0]], menor = (l, f) => Math.min(...l.map(k => m.c[k][f]));
+  if (va.ini.length) {
+    const d = menor(va.ini, 'ini'), t = d <= pronto ? '' : metrosVoz(d);
+    out.push(`${t ? 'En ' + t : 'Ahora'}, la linde queda cerca, ${dos(va.ini)}, a unos ${Math.max(10, Math.round(menor(va.ini, 'lat') / 10) * 10)} metros de ${v > 4 ? 'la carretera' : 'usted'}.`);
+    for (const k of va.ini) Object.assign(e['c' + k], { dicho: true, voz: true, ya: m.c[k].ini <= pronto + 2 * v });
+  } else if (va.ya.length) { out.push(`Ahora, la linde queda cerca, ${dos(va.ya)}.`); for (const k of va.ya) e['c' + k].ya = true; }
+  if (va.fin.length) { out.push(`Ahora, la linde termina ${dos(va.fin)}.`); for (const k of va.fin) { e['c' + k].yaFin = true; e[k].fin = m.c[k].fin; e[k].yaFin = true; } }
+  return out;
+}
+const cercaEst = () => ({ dicho: false, voz: false, ve: 0, sin: 0, ya: false, ido: false, mudo: false, yaFin: false, vf: 0 });
 function pasoVoz(lat, lon, rumbo, v) {
   const G = geoVoz(); if (!G.pol.length) return null;
   const x = (lon - G.o.lon) * G.o.kx, y = (lat - G.o.lat) * G.o.ky, A = vozAdelanto(v), junto = Math.max(15, 2 * v), hueco = Math.max(40, 5 * v), pronto = Math.max(10, VOZ_YA * v), basta = pronto + 3 * v, e = VOZ.est;
   const av = VOZ.ult ? Math.hypot(x - VOZ.ult[0], y - VOZ.ult[1]) : 0; VOZ.ult = [x, y];
-  const m = mirarLindes(G, x, y, rumbo, A + junto, { i: e.i.ido, d: e.d.ido }, hueco), NOM = { i: 'a la izquierda', d: 'a la derecha' }, frases = [];
+  const m = mirarLindes(G, x, y, rumbo, A + junto, { i: e.i.ido, d: e.d.ido }, hueco, vozCerca(v)), NOM = { i: 'a la izquierda', d: 'a la derecha' }, frases = [];
   if (m.dentro) {
     if (!e.i.dicho && !e.d.dicho) { if (!e.f.dicho) frases.push('Está dentro de la base.'); else if (!e.f.ya) frases.push('Ahora, entra en la base.'); }
     for (const k of ['i', 'd', 'f']) { e[k].dicho = e[k].ya = true; e[k].sin = 0; e[k].ido = k !== 'f'; }
@@ -5966,8 +6017,9 @@ function pasoVoz(lat, lon, rumbo, v) {
     e[k].ve = m[k] != null && m[k] <= (k === 'f' ? Math.max(20, 6 * v) : A) ? e[k].ve + 1 : 0;
     if (e[k].dicho) { e[k].sin = m[k] != null ? 0 : e[k].sin + av; if (e[k].sin > hueco) e[k] = estVoz(); else if (k !== 'f' && m.ya[k]) e[k].ido = true; }
   }
-  const empieza = (dist, donde) => { const t = metrosVoz(dist); return `${t ? 'En ' + t : 'Ahora'}, la linde empieza ${donde}.`; };
-  const nue = m.dentro ? [] : ['i', 'd'].filter(k => !e[k].dicho && e[k].ve >= 2);
+  const deCerca = k => e['c' + k].voz && !e['c' + k].mudo, cerca = donde => /izq/.test(donde) ? deCerca('i') : /der/.test(donde) ? deCerca('d') : deCerca('i') && deCerca('d');
+  const empieza = (dist, donde) => { const t = metrosVoz(dist); return `${t ? 'En ' + t : 'Ahora'}, la linde ${cerca(donde) ? 'ya muy cerca,' : 'empieza'} ${donde}.`; };
+  const nue = m.dentro ? [] : ['i', 'd'].filter(k => !e[k].dicho && e[k].ve >= 2 && !(deCerca(k) && m.l[k] > VOZ_ANCHO - VOZ_MIN));
   if (nue.length) {
     const k = nue[0], o = k === 'i' ? 'd' : 'i', dos = !e[o].dicho && m[o] != null && Math.abs(m[o] - m[k]) <= junto, tambien = e[o].dicho && e[o].sin === 0 && e[o].fin == null && !e.f.dicho;
     e[k].dicho = true; e[k].sin = 0;
@@ -5977,7 +6029,7 @@ function pasoVoz(lat, lon, rumbo, v) {
   } else if (!m.dentro && !e.i.dicho && !e.d.dicho && !e.f.dicho && e.f.ve >= 2) { e.f.dicho = true; e.f.sin = 0; e.f.ya = m.f <= basta; const t = metrosVoz(m.f); frases.push(t ? `Linde de frente, a ${t}.` : 'Linde de frente.'); }
   if (!m.dentro && !nue.length) {
     const ll = ['i', 'd'].filter(k => e[k].dicho && !e[k].ya && m[k] != null && m[k] <= pronto);
-    if (ll.length) { const o = ll[0] === 'i' ? 'd' : 'i', dos = ll.length > 1 || (e[o].dicho && !e[o].ya && m[o] != null && m[o] <= pronto + Math.max(8, v)); e[ll[0]].ya = true; if (dos) e[o].ya = true; frases.push(`Ahora, la linde empieza ${dos ? 'por los dos lados' : NOM[ll[0]]}.`); }
+    if (ll.length) { const o = ll[0] === 'i' ? 'd' : 'i', dos = ll.length > 1 || (e[o].dicho && !e[o].ya && m[o] != null && m[o] <= pronto + Math.max(8, v)); e[ll[0]].ya = true; if (dos) e[o].ya = true; { const don = dos ? 'por los dos lados' : NOM[ll[0]]; frases.push(`Ahora, la linde ${cerca(don) ? 'muy cerca,' : 'empieza'} ${don}.`); } }
     else if (e.f.dicho && !e.f.ya && m.f != null && m.f <= pronto) { e.f.ya = true; frases.push('Ahora, entra en la base.'); }
   }
   for (const k of ['i', 'd']) {
@@ -5985,25 +6037,27 @@ function pasoVoz(lat, lon, rumbo, v) {
     if (s.fin != null) { s.fin -= av; if (s.fin < -hueco && m.ya[k]) { s.fin = null; s.yaFin = false; } }
     s.vf = s.ido && s.fin == null && q != null && q <= A ? s.vf + 1 : 0;
   }
-  const termina = (t, dos, k, sigue, viene) => `${t ? 'En ' + t : 'Ahora'}, ${dos ? 'sale de la base' : 'la linde termina ' + NOM[k] + (sigue ? ' y sigue ' + NOM[k === 'i' ? 'd' : 'i'] : viene ? '' : ', y sale de la base')}.`;
+  const queda = k => { const c = m.c[k], q = m['f' + k]; return c.ya && q != null && (c.fin == null || c.fin > q + hueco); };
+  const termina = (t, dos, k, sigue, viene) => `${t ? 'En ' + t : 'Ahora'}, ${dos ? 'sale de la base' : queda(k) && !m.dentro ? 'la linde se aparta ' + NOM[k] + ' y sigue cerca' : 'la linde termina ' + NOM[k] + (sigue ? ' y sigue ' + NOM[k === 'i' ? 'd' : 'i'] : viene ? '' : ', y sale de la base')}.`;
   let aca = ['i', 'd'].filter(k => e[k].vf >= 2);
   if (m.dentro && !(m.fi != null && m.fd != null)) aca = [];
   if (aca.length) {
     const k = aca[0], o = k === 'i' ? 'd' : 'i', q = m['f' + o], dos = aca.length > 1 || (e[o].ido && e[o].fin == null && q != null && Math.abs(q - m['f' + k]) <= junto);
     e[k].fin = m['f' + k]; if (dos) e[o].fin = q;
-    const dist = dos ? Math.min(m.fi, m.fd) : m['f' + k], sigue = !dos && e[o].ido && e[o].fin == null && m.ya[o], viene = !dos && !m.ya[o] && m[o] != null;
+    const dist = dos ? Math.min(m.fi, m.fd) : m['f' + k], sigue = !dos && e[o].ido && e[o].fin == null && m.ya[o], viene = !dos && !m.ya[o] && (m[o] != null || m.c[o].ya);
     frases.push(termina(metrosVoz(dist), dos, k, sigue, viene));
     if (dist <= basta) { e[k].yaFin = true; if (dos) e[o].yaFin = true; }
   } else {
     const ll = ['i', 'd'].filter(k => e[k].fin != null && !e[k].yaFin && m['f' + k] != null && m['f' + k] <= pronto);
     if (ll.length) {
       const k = ll[0], o = k === 'i' ? 'd' : 'i', dos = ll.length > 1 || (e[o].fin != null && !e[o].yaFin && m['f' + o] != null && m['f' + o] <= pronto + Math.max(8, v)); e[k].yaFin = true; if (dos) e[o].yaFin = true;
-      frases.push(termina('', dos, k, m.ya[o] && !(m['f' + o] <= pronto && m['f' + o] != null), !m.ya[o] && m[o] != null));
+      frases.push(termina('', dos, k, m.ya[o] && !(m['f' + o] <= pronto && m['f' + o] != null), !m.ya[o] && (m[o] != null || m.c[o].ya)));
     }
   }
+  { const q = cercaVoz(m, v, A, junto, hueco, pronto, av, frases.length > 0); frases.push(...q); }
   return frases.length ? frases.join(' ') : null;
 }
-function vozACero() { VOZ.est = { i: estVoz(), d: estVoz(), f: estVoz() }; VOZ.ult = null; }
+function vozACero() { VOZ.est = { i: estVoz(), d: estVoz(), f: estVoz(), ci: cercaEst(), cd: cercaEst() }; VOZ.ult = null; }
 function hablar(txt, mudo) {
   if (!('speechSynthesis' in window)) return false;
   try {
@@ -6744,7 +6798,7 @@ base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { finLin: z => finLin(z), recintoAqui: (a, o) => recintoAqui(a, o), juntarPestanas: () => juntarPestanas(), clave: x => clave(x), PEST, escribirNota: (a, o, n) => escribirNota(a, o, n), trozoEn: (a, o) => trozoEn(a, o), txtVa: p => txtVa(p), dibApretado, dibDeApretado, conBorde: () => conBorde(), urlGuardarSP: (b, n) => urlGuardarSP(b, n), guardarEnSP: b => guardarEnSP(b), tablaPegada: t => tablaPegada(t), leerSolicitud: f => leerSolicitud(f), zonasBase: b => zonasBase(b), subBase: (b, Z, i) => subBase(b, Z, i), txtDist: m => txtDist(m), tocarEncuadre: () => tocarEncuadre(), ENC, ZON, PMS, practicar: (r, w) => practicar(r, w), pasoDib: a => pasoDib(a), tarjetaDib: e => tarjetaDib(e), marcarDib: (e, x) => marcarDib(e, x), sumaDib: (b, f) => sumaDib(b, f), limpiarDib: a => limpiarDib(a), LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIAS() { return GUIAS; }, crearJuntos: () => crearJuntos(), esconderMsj: s => esconderMsj(s), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { metrosDib: (P, c) => metrosDib(P, c), finLin: z => finLin(z), recintoAqui: (a, o) => recintoAqui(a, o), juntarPestanas: () => juntarPestanas(), clave: x => clave(x), PEST, escribirNota: (a, o, n) => escribirNota(a, o, n), trozoEn: (a, o) => trozoEn(a, o), txtVa: p => txtVa(p), dibApretado, dibDeApretado, conBorde: () => conBorde(), urlGuardarSP: (b, n) => urlGuardarSP(b, n), guardarEnSP: b => guardarEnSP(b), tablaPegada: t => tablaPegada(t), leerSolicitud: f => leerSolicitud(f), zonasBase: b => zonasBase(b), subBase: (b, Z, i) => subBase(b, Z, i), txtDist: m => txtDist(m), tocarEncuadre: () => tocarEncuadre(), ENC, ZON, PMS, practicar: (r, w) => practicar(r, w), pasoDib: a => pasoDib(a), tarjetaDib: e => tarjetaDib(e), marcarDib: (e, x) => marcarDib(e, x), sumaDib: (b, f) => sumaDib(b, f), limpiarDib: a => limpiarDib(a), LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIAS() { return GUIAS; }, crearJuntos: () => crearJuntos(), esconderMsj: s => esconderMsj(s), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS, VOZ, SIM, geoVoz, mirarLindes, pasoVoz, vozACero, vozAdelanto, simularVoz, ponerVoz };
 const numVersion = v => +(/[(]([0-9]+)[)]/.exec(v || '') || [])[1] || 0;
 function avisarVersion() {

@@ -493,7 +493,7 @@ body.candado #lista .fila input{background:transparent;border-color:transparent;
 .ctl button#btResaltar.on svg.mk{background:#e8ff3a;color:#2a2f00}
 #btResaltar.dib svg.mk,#btLoc svg.mk,#btLoc svg.mk .on{display:none}
 #btLoc.gira svg.mk{display:block;color:#fff;background:#0d3f86}
-#btLoc.gira.voz svg.mk{width:17px;height:17px;color:#0d3f86;background:#fff}
+#btLoc.voz svg.mk{display:block;width:17px;height:17px;color:#0d3f86;background:#fff}
 #btLoc.voz svg.mk .on{display:inline}
 .placa-giro{position:absolute;left:0;top:0;width:100%;height:100%}
 @supports (-moz-appearance:none){.placa-giro.girada .leaflet-pane>svg{filter:opacity(.999)}}
@@ -1147,7 +1147,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '17/12/2026 (178)';
+const VERSION = '17/12/2026 (179)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',

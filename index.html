@@ -232,9 +232,12 @@ body.mano-der #repaso .g-izq{transform:scaleX(-1)}
 #repaso .tj button{min-height:44px;padding:6px 14px;border:1px solid #b9c2ca;border-radius:10px;background:#fff;color:var(--ink);font-size:15px;font-weight:700;cursor:pointer}
 #repaso .tj button.ok{background:var(--acc);border-color:var(--acc);color:#fff}
 #repaso .tj button.mas{margin-right:auto}
+#repaso .tj button.pra{background:var(--acc);border-color:var(--acc);color:#fff}
+#repaso .tj button[hidden]{display:none}
+@media (pointer:fine){#repaso .tj button.pra{background:#fff;color:var(--acc)}}
 #repaso .tj button.salta{position:absolute;right:4px;top:4px;width:44px;padding:0;border-color:transparent;background:none;color:var(--mut);font-size:28px;font-weight:400;line-height:1}
 #repaso .tj .pista{justify-content:center;margin-top:8px;color:var(--mut);font-size:14px}
-@media (pointer:coarse){#repaso .tj button[data-k=atras],#repaso .tj button.ok{position:absolute;width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%)}#repaso .tj button.mas{margin:0 auto}}
+@media (pointer:coarse){#repaso .tj button[data-k=atras],#repaso .tj button.ok{position:absolute;width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%)}#repaso .tj button.mas,#repaso .tj button.pra{margin:0}#repaso:not(.guia) .tj div:has(>.mas){justify-content:center;flex-wrap:wrap}}
 @media (pointer:fine){#repaso .tj .pista{display:none}}
 @keyframes rpToque{0%,100%{translate:6px 8px}40%,55%{translate:0 0}}
 @keyframes rpOnda{0%,38%{opacity:0;scale:.4}45%{opacity:1}75%,100%{opacity:0;scale:1.2}}
@@ -270,6 +273,10 @@ header.top.vuelve{transition:translate .15s ease-out}
 #repaso.guia .tj .rp-pts i.on{opacity:1}
 body.guiando #toasts .toast:not(.err):not(.warn){display:none}
 body.guiando #gpsBox{display:none!important}
+body.guiando #desp{z-index:5950}
+#repaso.guia.lee .foco{pointer-events:auto}
+#repaso.guia .tj .bt{flex-wrap:wrap}
+.menu .dd #segNiveles button{flex:auto;width:auto;min-width:0;padding-left:3px;padding-right:3px;font-size:13px}
 body.repasando #toasts,body.repasando #gpsBox,body.repasando #chipCampo,body.repasando #barDib{display:none!important}
 body.guia-mapa #toasts{bottom:190px}
 body.guia-mapa #map .leaflet-control{pointer-events:none!important}
@@ -807,8 +814,10 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
           <p class="hint ay" id="ayFlu" hidden>Para ver cómo aguanta el mapa este aparato. Durante cerca de un minuto el mapa se mueve, se acerca y gira solo sobre la base abierta, y lo repite quitando cada vez algo más (las etiquetas quietas; además, sin los números del SIGPAC; y solo el fondo), para saber qué ayudaría en un móvil lento. No cambia nada y no envía nada: el resultado se puede copiar, y no lleva datos de la base, solo cuántas parcelas tiene. Mejor con la batería cargada y sin el ahorro de energía.</p>
         </div></details>
         <details class="gr" data-g="aprender"><summary>Aprender</summary><div class="gd">
-          <div class="marg"><span>Tutoriales <button type="button" class="q" data-ayuda="ayRepaso" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segNiveles"><button data-m="repaso" data-v="basico">Básico</button><button data-m="repaso" data-v="medio">Medio</button><button data-m="repaso" data-v="avanzado">Avanzado</button><button data-m="repaso" data-v="superior">Superior</button></span><span class="seg" id="segRepaso" style="margin-top:6px"><button data-m="repaso" data-v="gestos">Gestos</button><button data-m="repaso" data-v="crear">Crear una base</button></span></div>
-          <p class="hint ay" id="ayRepaso" hidden>Señalan los botones uno a uno y dicen para qué son, sin cambiar nada. «Básico»: lo imprescindible. «Medio»: escribir parcelas y recintos, leer una solicitud y las capas. «Avanzado»: la base fijada, con parcelas nuevas y quitadas. «Superior»: resaltar y dibujar. «Gestos»: las pulsaciones largas y lo que se hace deslizando el dedo. «Crear una base» va pidiendo los pasos para hacer una de práctica, sabe cuándo están hechos y al final pregunta si la borra. Si el visor lleva 30 días sin abrirse, ofrece el básico él solo.</p>
+          <div class="marg"><span>Tutoriales <button type="button" class="q" data-ayuda="ayRepaso" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segNiveles"><button data-m="repaso" data-v="basico">Básico</button><button data-m="repaso" data-v="medio">Medio</button><button data-m="repaso" data-v="avanzado">Avanzado</button><button data-m="repaso" data-v="superior">Superior</button><button data-m="repaso" data-v="gestos">Gestos</button></span></div>
+          <div class="marg"><span>Practicar, paso a paso <button type="button" class="q" data-ayuda="ayPract" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segRepaso"><button data-m="repaso" data-v="crear">Crear una base</button><button data-m="repaso" data-v="p-medio">Medio</button><button data-m="repaso" data-v="p-avanzado">Avanzado</button><button data-m="repaso" data-v="p-superior">Superior</button></span></div>
+          <p class="hint ay" id="ayPract" hidden>Los mismos niveles, pero lo hace usted: se ilumina lo que toca en cada paso, el visor nota cuándo está hecho y sigue solo. «Crear una base» es el básico. Se hace en una base de práctica: las suyas no cambian y, al acabar, todo queda como estaba. Hace falta conexión, porque las parcelas vienen del SIGPAC.</p>
+          <p class="hint ay" id="ayRepaso" hidden>Señalan los botones uno a uno y dicen para qué son, sin cambiar nada. «Básico»: lo imprescindible. «Medio»: escribir parcelas y recintos, leer una solicitud y las capas. «Avanzado»: la base fijada, con parcelas nuevas y quitadas. «Superior»: resaltar y dibujar. «Gestos»: las pulsaciones largas y lo que se hace deslizando el dedo. Para hacerlo usted, debajo, «Practicar, paso a paso». Si el visor lleva 30 días sin abrirse, ofrece el básico él solo.</p>
           <div class="marg"><span>Probar los avisos de voz <button type="button" class="q" data-ayuda="ayVoz" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segVoz"><button data-m="simVoz" data-v="coche">En coche</button><button data-m="simVoz" data-v="pie">Andando</button></span></div>
           <p class="hint ay" id="ayVoz" hidden>Recorrido simulado, sin moverse de casa, por una carretera de verdad y con una finca de ejemplo (su base no se toca): en coche, a 50 km/h, la finca empieza a la izquierda y más adelante a la derecha, y luego termina por cada lado; andando, empieza y termina a la izquierda. Un toque en el botón de ubicación lo para. En el campo: con el mapa girando con usted (la flecha), mantenga pulsado el botón de ubicación para encender la voz; un toque la apaga y sigue la flecha. Avisa unos 10 segundos antes de que empiece o termine la linde, y otra vez unos 5 segundos antes («Ahora…»), para que dé tiempo a mirar. No conoce las carreteras: si hay una curva antes de la finca, el primer aviso puede llegar tarde, equivocarse de lado o ser «Linde de frente», y el lado bueno se oye al llegar.</p>
         </div></details>
@@ -1115,7 +1124,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '17/12/2026 (159)';
+const VERSION = '17/12/2026 (160)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -3714,7 +3723,8 @@ if (HAY_MAPA) {
   map.on('popupclose', () => setTimeout(() => { if (!map._popup || !map.hasLayer(map._popup)) map.getContainer().classList.remove('con-tarjeta'); }, 0));
   { const sep = ctlCapas.getContainer().querySelector('.leaflet-control-layers-separator'); if (sep) sep.insertAdjacentHTML('afterend', '<div class="capas-tit">Parcelario (uno a la vez)</div>'); }
   { const f = ctlCapas.getContainer().querySelector('.leaflet-control-layers-base'); if (f) f.insertAdjacentHTML('beforebegin', '<div class="capas-cab"><div class="capas-tit">Fondo</div><button type="button" class="capas-x" title="Cerrar" aria-label="Cerrar las capas">×</button></div>'); }
-  { const x = ctlCapas.getContainer().querySelector('.capas-x'); if (x) x.addEventListener('click', e => { L.DomEvent.stop(e); ctlCapas.collapse(); }); }
+  { const x = ctlCapas.getContainer().querySelector('.capas-x'); let t = 0; const abre = ctlCapas.expand; ctlCapas.expand = function () { if (!this.getContainer().classList.contains('leaflet-control-layers-expanded')) t = Date.now(); return abre.call(this); };
+    if (x) x.addEventListener('click', e => { L.DomEvent.stop(e); if (Date.now() - t > 350) ctlCapas.collapse(); }); }
   map.on('dragstart zoomstart', () => ctlCapas.collapse());
   ctlCapas.getContainer().addEventListener('click', e => {
     const t = e.target; if (!t.matches || !t.matches('.leaflet-control-layers-overlays input') || !t.checked) return;
@@ -3914,7 +3924,9 @@ function prepararDeslizarPanel() {
     el.addEventListener('click', e => { if (tragar) { tragar = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   };
   deslizar(side, -1); deslizar(asa, 1);
-  asa.addEventListener('pointerup', () => { if (!tragar) ponerPanelOculto(false); });
+  asa.addEventListener('pointerup', () => { if (tragar) return; ponerPanelOculto(false);
+    const t = e => { if (!asa.contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); } fuera(); }, fuera = () => window.removeEventListener('click', t, true);
+    window.addEventListener('click', t, true); setTimeout(fuera, 400); });
   asa.addEventListener('click', () => ponerPanelOculto(false));
   if (S.ajustes.sinPanel) ponerPanelOculto(true, true);
 }
@@ -6087,7 +6099,7 @@ base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { pasoDib: a => pasoDib(a), tarjetaDib: e => tarjetaDib(e), marcarDib: (e, x) => marcarDib(e, x), sumaDib: (b, f) => sumaDib(b, f), limpiarDib: a => limpiarDib(a), LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIA_PASOS() { return GUIA_PASOS; }, crearJuntos: () => crearJuntos(), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { practicar: (r, w) => practicar(r, w), pasoDib: a => pasoDib(a), tarjetaDib: e => tarjetaDib(e), marcarDib: (e, x) => marcarDib(e, x), sumaDib: (b, f) => sumaDib(b, f), limpiarDib: a => limpiarDib(a), LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIAS() { return GUIAS; }, crearJuntos: () => crearJuntos(), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS, VOZ, SIM, geoVoz, mirarLindes, pasoVoz, vozACero, vozAdelanto, simularVoz, ponerVoz };
 const numVersion = v => +(/[(]([0-9]+)[)]/.exec(v || '') || [])[1] || 0;
 function avisarVersion() {
@@ -6230,8 +6242,8 @@ const REPASOS = {
     { en: '#inRega', tab: 'parc', g: 'toque', t: 'El REGA dice el municipio', x: 'Con el candado quitado, escriba el REGA: ES y 12 cifras. Si es de Badajoz o Cáceres, debajo sale su municipio y, si la base aún no tiene parcelas, queda ya elegido para añadirlas. No es obligatorio.' },
     { en: '#lista li.fila.nueva', tab: 'parc', g: 'toque', t: 'Añadir parcelas tecleando', x: 'En la última fila, la vacía, escriba el municipio, el polígono y la parcela. Al entrar en cada casilla sale la lista de los que hay. Con Intro, la parcela pasa a la lista.' },
     { en: '#lista li.fila.mases', tab: 'parc', g: 'toque', t: 'Un recinto suelto', x: 'Si no es la parcela entera, escriba también el recinto en la última casilla. El «+» de debajo deja la fila lista para otro recinto de la misma parcela; los demás «+», para otra parcela, otro polígono u otro municipio.' },
-    { en: '#inPares', tab: 'parc', abre: '#dTexto', g: 'toque', t: 'Muchas de una vez', x: 'Elija el municipio y escriba o pegue el texto: «polígono 5 parcelas 228, 230 y 232», o 6 47, una por línea. Para un recinto suelto: 6 47 3. «Pasar a la lista» las añade todas.' },
-    { en: '#btLeerSol', tab: 'parc', abre: '#dTexto', g: 'toque', t: 'Una foto de la solicitud', x: 'Haga una foto de la solicitud o de la comunicación de régimen interior, o elija su PDF. El visor saca las parcelas y los datos de la base, y los deja escritos para que los revise.' },
+    { en: '#inPares', tab: 'parc', abre: '#dTexto', g: 'toque', t: 'Muchas de una vez', x: 'Elija el municipio y escriba el texto: «polígono 5 parcelas 228, 230 y 232», o 6 47, una por línea; para un recinto suelto, 6 47 3. «Pasar a la lista» las añade todas. También puede pegar aquí un texto copiado, y pasa solo, o una imagen.' },
+    { en: '#btLeerSol', tab: 'parc', abre: '#dTexto', g: 'toque', t: 'Una foto de la solicitud', x: 'Haga una foto de la solicitud o de la comunicación de régimen interior, elija su PDF, o pegue la imagen en la casilla de las parcelas. El visor saca las parcelas y los datos de la base, y los deja escritos para que los revise.' },
     { en: '#btLeerSol', tab: 'parc', abre: '#dTexto', g: '', t: 'Los datos personales no van a ninguna parte', x: 'La foto y el PDF se leen en este mismo aparato y no se mandan. Al SIGPAC solo se le preguntan polígonos y parcelas. Los datos de la base salen únicamente si usted quiere: al guardar en SharePoint o en un archivo, o al abrir un sitio en Google Maps.' },
     { en: '#btModo', g: 'toque', t: 'Parcelas o recintos', x: 'Un toque cambia entre parcelas enteras y recintos. Con recintos, el botón se pone morado, se ven sus lindes y sus números, y en el mapa se añade o se quita solo el recinto que toque.' },
     { en: '#btOjo', g: 'toque', t: 'Ver menos cosas', x: 'Un toque quita los números y las etiquetas; otro deja solo el fondo; y otro lo vuelve a poner todo.' },
@@ -6294,18 +6306,18 @@ function panelRepaso(q) {
   if (est() !== antes) setTimeout(() => { map.invalidateSize(); colocarResumen(); if (REP.on) pintarRepaso(); }, 260);
 }
 function verRepaso(cual) {
-  if (cual === 'crear') { crearJuntos(); return; }
+  if (cual === 'crear' || /^p-/.test(cual)) { practicar(cual === 'crear' ? 'basico' : cual.slice(2)); return; }
   if (!REPASOS[cual] || !map || GUIA.on) return; if (REP.on) cerrarRepaso();
   cerrarTodo(); sinCorrer(); if (ORD.on) salirOrden();
   const movil = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches), C = map.getContainer();
   const iz = C.classList.contains('sin-botones'), de = C.classList.contains('sin-botones-der'); if (iz) ponerBotonesOcultos(false, true); if (de) ponerBotonesDerOcultos(false, true);
   const vista = { c: map.getCenter(), z: map.getZoom(), enc: enEncuadre(), open: $('#side').classList.contains('open'), tab: $('.tabs button[aria-selected=true]'), texto: $('#dTexto').open, sube: $$('.pane').map(p => [p, p.scrollTop]) }; document.body.classList.add('repasando');
   Object.assign(REP, { on: true, r: cual, i: 0, pasos: REPASOS[cual].filter(q => !q.solo || q.solo === (movil ? 'movil' : 'pc')).map(q => ({ ...q, x: typeof q.x === 'string' ? q.x : movil ? q.x.movil : q.x.pc })) });
-  document.body.insertAdjacentHTML('beforeend', `<div id="repaso" role="dialog" aria-modal="true" aria-labelledby="rpT" aria-describedby="rpX"><div class="foco"></div><div class="dedo"><i></i>${SVG_DEDO}</div><div class="tj" tabindex="-1" style="outline:0"><em class="rp-niv"></em><h2 id="rpT"></h2><div class="rp-mu" hidden></div><p id="rpX"></p><div><small></small><button type="button" class="mas" data-k="gestos">Ver los gestos</button><button type="button" data-k="atras">Atrás</button><button type="button" class="ok" data-k="sig">Siguiente</button></div><div class="rp-pts" aria-hidden="true">${REP.pasos.map(() => '<i></i>').join('')}</div><div class="pista">Deslice a la izquierda para seguir</div><button type="button" class="salta" data-k="salta" title="Cerrar el repaso" aria-label="Cerrar el repaso">×</button></div></div>`);
+  document.body.insertAdjacentHTML('beforeend', `<div id="repaso" role="dialog" aria-modal="true" aria-labelledby="rpT" aria-describedby="rpX"><div class="foco"></div><div class="dedo"><i></i>${SVG_DEDO}</div><div class="tj" tabindex="-1" style="outline:0"><em class="rp-niv"></em><h2 id="rpT"></h2><div class="rp-mu" hidden></div><p id="rpX"></p><div><small></small><button type="button" class="mas" data-k="gestos">Ver los gestos</button><button type="button" class="pra" data-k="crear">Practicarlo</button><button type="button" data-k="atras">Atrás</button><button type="button" class="ok" data-k="sig">Siguiente</button></div><div class="rp-pts" aria-hidden="true">${REP.pasos.map(() => '<i></i>').join('')}</div><div class="pista">Deslice a la izquierda para seguir</div><button type="button" class="salta" data-k="salta" title="Cerrar el repaso" aria-label="Cerrar el repaso">×</button></div></div>`);
   const v = $('#repaso'), luego = () => { clearTimeout(REP.t); REP.t = setTimeout(pintarRepaso, 180); };
   const tecla = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarRepaso(); } else if (e.key === 'ArrowRight') pasoRepaso(1); else if (e.key === 'ArrowLeft') pasoRepaso(-1);
     else if (e.key === 'Tab') { const bs = [...v.querySelectorAll('button:not([hidden])')], k = bs.indexOf(document.activeElement); e.preventDefault(); bs[(k + (e.shiftKey ? -1 : 1) + bs.length) % bs.length].focus(); } };
-  v.onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; if (k === 'salta') cerrarRepaso(); else if (REPASOS[k]) verRepaso(k); else pasoRepaso(k === 'sig' ? 1 : -1); };
+  v.onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; if (k === 'salta') cerrarRepaso(); else if (REPASOS[k] || k === 'crear' || /^p-/.test(k)) { if (!REPASOS[k]) cerrarRepaso(); verRepaso(k); } else pasoRepaso(k === 'sig' ? 1 : -1); };
   deslizarRepaso(v);
   window.addEventListener('resize', luego); document.addEventListener('keydown', tecla, true);
   REP.quitar = () => { window.removeEventListener('resize', luego); document.removeEventListener('keydown', tecla, true); clearTimeout(REP.t); v.remove(); if (iz) ponerBotonesOcultos(true, true); if (de) ponerBotonesDerOcultos(true, true);
@@ -6361,7 +6373,7 @@ function pintarRepaso() {
   $('h2', v).textContent = q.t; $('p', v).textContent = q.x + (s ? '' : ' (Ahora no cabe en la pantalla: si es un botón del mapa, arrastre su columna hacia arriba o hacia abajo para verlo.)');
   $('small', v).textContent = `${REP.i + 1} de ${REP.pasos.length}`; $('[data-k=atras]', v).hidden = !REP.i; v.querySelectorAll('.rp-pts i').forEach((p, k) => p.classList.toggle('on', k === REP.i));
   const ok = $('.ok', v); ok.textContent = ult ? 'Entendido' : 'Siguiente';
-  const otro = { basico: matchMedia('(pointer:coarse)').matches ? 'gestos' : 'medio', gestos: 'medio', medio: 'avanzado', avanzado: 'superior' }[REP.r], mas = $('.mas', v); mas.hidden = !(ult && otro); mas.dataset.k = otro || 'gestos'; mas.textContent = otro === 'gestos' ? 'Ver los gestos' : 'Ver el nivel ' + (NIVELES[otro] || '').toLowerCase(); $('.pista', v).hidden = REP.i > 0;
+  const otro = { basico: matchMedia('(pointer:coarse)').matches ? 'gestos' : 'medio', gestos: 'medio', medio: 'avanzado', avanzado: 'superior' }[REP.r], mas = $('.mas', v); mas.hidden = !(ult && otro); mas.dataset.k = otro || 'gestos'; mas.textContent = otro === 'gestos' ? 'Ver los gestos' : 'Ver el nivel ' + (NIVELES[otro] || '').toLowerCase(); $('.pista', v).hidden = REP.i > 0; const pra = $('.pra', v); pra.hidden = !(ult && GUIAS[REP.r]); pra.dataset.k = REP.r === 'basico' ? 'crear' : 'p-' + REP.r;
   const tj = $('.tj', v), cam = CAM.b && CAM.b.t < 40 ? CAM.b.b : 0;
   if (s) { const f = $('.foco', v); f.classList.toggle('red', !!s.red); Object.assign(f.style, { left: s.l + 'px', top: s.t + 'px', width: s.w + 'px', height: s.h + 'px' });
     const d = $('.dedo', v); d.className = 'dedo g-' + q.g; d.style.left = s.l + Math.min(s.w / 2, 60) + 'px'; d.style.top = s.t + s.h / 2 + 'px'; d.classList.toggle('arr', s.t + s.h / 2 > H - 44); }
@@ -6375,41 +6387,126 @@ function colocarTarjeta(tj, s, cam) {
 }
 const GUIA = { on: false };
 const EJEMPLO_MAPA = [38.36, -6.62, 16];
+const EJ = { p: 6, m: 22, mn: 'BURGUILLOS DEL CERRO', a: 0, z: 0 }, EJ_REGA = 'ES060220000000';
 const gBase = () => GUIA.id && S.cur === GUIA.id ? S.bases[GUIA.id] : null, gOk = () => { const b = gBase(); return b && b.items.find(it => { const d = datos(it); return d && d.st === 'ok'; }); };
+const gItems = () => (gBase() || { items: [] }).items, gEst = e => gItems().filter(it => it.est === e), gFig = () => ((gBase() || {}).dib || []).filter(t => t.t === 2);
+const gClics = id => GUIA.clics[id] || 0, sinModo = () => { if (modoCampo) ponerModoCampo(modoCampo); };
 const sinCorrer = () => { for (let e = $('#menuBase'); e; e = e.parentElement) if (e.scrollTop) e.scrollTop = 0; };
 const verMapa = () => { sinCorrer(); despejar(false); };
-const GUIA_PASOS = [
-  { h: () => !S.ajustes.candado || !!gOk(), en: () => '#btCandado', g: 'toque', t: 'Quite el candado', prep: verMapa, x: () => 'Tóquelo: con el candado echado no se puede añadir nada. Al acabar lo vuelvo a echar.' },
-  { h: () => !!gBase(), en: () => $('#menuBase').open ? '#menuBase [data-m=nueva]' : '#menuBase>summary', g: 'toque', t: 'Cree la base', x: () => $('#menuBase').open ? 'Toque «Nueva base territorial».' : 'Toque «Opciones».', prep: () => { sinCorrer(); if (document.body.classList.contains('sin-cab')) ponerCabOculta(false, true); } },
-  { h: () => { const b = gBase(); return !!b && !!String(b.tit || '').trim() && document.activeElement !== $('#inTit'); }, en: () => '.fld:has(#inTit)', g: '', t: 'Escriba el titular', ok: 'Listo', x: () => 'Uno inventado, por ejemplo PRUEBA. Con el titular se forma el nombre de la base. Después toque «Listo».',
-    prep: () => { document.body.classList.remove('sin-panel', 'sin-panel-pc'); $('.tabs button[data-t=parc]').click(); if (esMovil()) abrirPanel(true); $('#inTit').scrollIntoView({ block: 'center' }); sinCorrer(); } },
-  { h: () => modoCampo === 'elegir' || !!gBase().items.length, en: () => '#btElegir', g: 'toque', t: 'Añadir parcelas', x: () => modoCampo === 'quitar' ? 'Ahora está puesto «quitar». Toque otra vez, hasta que arriba diga «Toque para añadir».' : 'Toque este botón: desde entonces, cada parcela que toque en el mapa se añade.', prep: verMapa },
-  { h: () => !!gOk(), en: () => 'mapa', g: 'toque', t: 'Toque una parcela', prep: verMapa, x: () => {
-    const b = gBase(), d = b.items.map(datos); if (d.some(q => !q || q.st === 'cargando')) return 'Un momento: pidiendo su superficie al SIGPAC…';
-    if (navigator.onLine === false) return 'Ahora no hay conexión, y los datos de la parcela vienen del SIGPAC. Espere a tener cobertura o cierre con la X.';
-    if (d.length) return 'El SIGPAC no ha dado los datos de esa parcela. Pruebe a tocar otra.';
-    return map.getZoom() < 13 ? 'Acerque el mapa con los dedos hasta que se vean las parcelas y toque una.' : 'La que quiera: se queda en rojo, con su número. El mapa se puede mover y acercar.'; } },
-  { h: () => GUIA.enc, en: () => '#btEncuadre', g: 'toque', t: 'Véala entera', prep: verMapa, x: () => { const it = gOk(); return `Ya está en la lista: polígono ${it.pol}, parcela ${it.par}, ${ha(totales().sup)} ha. Toque este botón y el mapa se ajusta a la base.`; } }
-];
-function crearJuntos() {
-  if (!map || GUIA.on) return; if (REP.on) cerrarRepaso();
+const verMapaLibre = () => { sinModo(); map.closePopup(); verMapa(); };
+const verPanel = (sel, abre, tab) => () => {
+  document.body.classList.remove('sin-panel', 'sin-panel-pc'); const t = $(`.tabs button[data-t=${tab || 'parc'}]`); if (t.getAttribute('aria-selected') !== 'true') elegirPestana(t);
+  if (esMovil()) abrirPanel(true); if (abre) $(abre).open = true; const e = $(sel); if (e) e.scrollIntoView({ block: 'center' }); sinCorrer(); };
+const btAnadirG = () => campoUno() ? ['#btElegir', '#btQuitarP'] : '#btElegir', btQuitarG = () => campoUno() ? ['#btElegir', '#btQuitarP'] : '#btQuitarP';
+const sinRedG = () => navigator.onLine === false ? 'Ahora no hay conexión, y los datos de las parcelas vienen del SIGPAC. Espere a tener cobertura o cierre con la X.' : '';
+const esperaG = its => its.some(it => { const d = datos(it); return !d || d.st === 'cargando'; }) ? 'Un momento: pidiendo su superficie al SIGPAC…' : '';
+const zoomG = x => map.getZoom() < 13 ? 'Acerque el mapa con los dedos hasta que se vean las parcelas y toque una.' : x;
+const escribirFilaG = o => { const f = { mun: '22', pol: '', par: '', rec: '', ...o }; for (const k of CAMPOS_FILA) FILA[k] = f[k]; filaTras = ''; cerrarDesp(); pintarLista(); };
+const filaLlena = () => numFila(FILA.pol) > 0 && numFila(FILA.par) > 0 && filaTras !== `${numFila(FILA.mun)}|${numFila(FILA.pol)}|${numFila(FILA.par)}`;
+const PASO_BASE = { h: () => gItems().length > 0 && gItems().every(it => (datos(it) || {}).st === 'ok'), una: true, en: () => null, g: '', t: 'Preparando la base de práctica', prep: verMapa,
+  x: () => sinRedG() || (gItems().some(it => (datos(it) || {}).st === 'error') ? 'El SIGPAC no contesta. Se puede esperar, o cerrar con la X y probar más tarde.' : 'Un momento: pidiendo tres parcelas de ejemplo al SIGPAC…') };
+const GUIAS = {
+  basico: { t: 'Creemos una base juntos', x: 'Una sencilla, de práctica. Haga cada paso en lo que se ilumine: el visor nota cuándo está hecho y sigue solo. Al final puede borrarla.', pasos: [
+    { h: () => !S.ajustes.candado || !!gOk(), en: () => '#btCandado', g: 'toque', t: 'Quite el candado', prep: verMapa, x: () => 'Tóquelo: con el candado echado no se puede añadir nada. Al acabar lo vuelvo a echar.' },
+    { h: () => !!gBase(), pan: true, en: () => $('#menuBase').open ? '#menuBase [data-m=nueva]' : '#menuBase>summary', g: 'toque', t: 'Cree la base', x: () => $('#menuBase').open ? 'Toque «Nueva base territorial».' : 'Toque «Opciones».', prep: () => { sinCorrer(); if (document.body.classList.contains('sin-cab')) ponerCabOculta(false, true); } },
+    { h: () => { const b = gBase(); return !!b && !!String(b.tit || '').trim() && document.activeElement !== $('#inTit'); }, pan: true, en: () => '.fld:has(#inTit)', foco: '#inTit', g: '', t: 'Escriba el titular', x: () => 'Uno inventado, por ejemplo PRUEBA. Con el titular se forma el nombre de la base. Después toque «Listo».', prep: verPanel('#inTit'),
+      ok: () => 'Listo', hacer: () => { const t = $('#inTit'); if (t.value.trim()) t.blur(); else { t.focus(); t.placeholder = 'PRUEBA'; } } },
+    { h: () => modoCampo === 'elegir' || !!gBase().items.length, en: btAnadirG, g: 'toque', t: 'Añadir parcelas', x: () => modoCampo === 'quitar' ? 'Ahora está puesto «quitar». Toque otra vez, hasta que arriba diga «Toque para añadir».' : 'Toque este botón: desde entonces, cada parcela que toque en el mapa se añade.', prep: verMapa, entra: () => irEjemplo() },
+    { h: () => !!gOk(), en: () => 'mapa', g: 'toque', t: 'Toque una parcela', prep: verMapa, x: () => sinRedG() || esperaG(gItems()) || (gItems().length ? 'El SIGPAC no ha dado los datos de esa parcela. Pruebe a tocar otra.' : zoomG('La que quiera: se queda en rojo, con su número. El mapa se puede mover y acercar.')) },
+    { h: () => gClics('btEncuadre') > 0, una: true, en: () => '#btEncuadre', g: 'toque', t: 'Véala entera', prep: verMapa, x: () => { const it = gOk(); return `Ya está en la lista: polígono ${it.pol}, parcela ${it.par}, ${ha(totales().sup)} ha. Toque este botón y el mapa se ajusta a la base.`; } },
+    { h: () => modoCampo === 'quitar' || !gItems().length, en: btQuitarG, g: 'toque', t: 'Ahora, quitar', prep: verMapa, x: () => campoUno() ? (modoCampo === 'elegir' ? 'Otro toque en el mismo botón y se pone en «quitar».' : 'Toque este botón hasta que arriba diga «Toque para quitar».') : 'Pulse este otro botón: cada parcela de la base que pulse en el mapa se quita.' },
+    { h: () => !gItems().length, una: true, en: () => 'mapa', g: 'toque', t: 'Quite la parcela', prep: verMapa, x: () => 'Toque en el mapa la parcela roja: sale de la base.' },
+    { h: () => gItems().length > 0, una: true, en: () => '#chipCampo .des', g: 'toque', t: 'Deshacer', prep: () => { verMapa(); if (!modoCampo) ponerModoCampo('quitar'); }, x: () => 'Si se equivoca, esta flecha vuelve atrás. Tóquela y la parcela vuelve.' },
+    { h: () => !modoCampo, una: true, en: () => modoCampo === 'elegir' ? btAnadirG() : btQuitarG(), g: 'toque', t: 'Termine', prep: verMapa, x: () => 'Otro toque en el botón y los toques en el mapa ya no cambian nada.' },
+    { lee: true, en: () => '#selBase', g: '', t: 'El nombre de la base', prep: () => { verMapa(); if (document.body.classList.contains('sin-cab')) ponerCabOculta(false, true); }, x: () => `Arriba está la base abierta, ${cq(gBase().nombre)}. ${GUIA.movil ? 'Tocando' : 'Pulsando'} ahí se cambia a otra.` },
+    { solo: 'movil', h: () => apaisadoMovil() ? !document.body.classList.contains('sin-panel') : !document.body.classList.contains('sin-barra'), una: true, en: () => apaisadoMovil() ? '#asaPanel' : '#resumenMapa', g: 'toque', t: 'Parcelas, ubicaciones e imprimir', prep: verMapa, x: () => apaisadoMovil() ? 'Toque esta pestaña del borde y sale el panel.' : 'Toque el resumen de la base y sale la barra con sus parcelas, sus ubicaciones e imprimir. Otro toque la esconde.' },
+    { h: () => $('.tabs button[data-t=imp]').getAttribute('aria-selected') === 'true' && (!esMovil() || apaisadoMovil() || $('#side').classList.contains('open')), una: true, pan: true, en: () => '.tabs button[data-t=imp]', g: 'toque', t: 'Imprimir', x: () => (esMovil() && !apaisadoMovil() ? 'Toque la impresora' : 'Toque «Imprimir»') + ': ahí están el plano y la relación de parcelas.',
+      prep: () => { sinCorrer(); const b = document.body.classList; b.remove('sin-barra', 'sin-panel', 'sin-panel-pc'); if ($('.tabs button[data-t=imp]').getAttribute('aria-selected') === 'true') elegirPestana($('.tabs button[data-t=parc]')); } },
+    { lee: true, pan: true, en: () => '#btPrint', g: '', t: 'El plano', prep: verPanel('#btPrint', '', 'imp'), x: () => 'Con este botón se prepara la hoja: el plano con las parcelas numeradas y la relación. Antes de imprimir se ve en la pantalla.' }
+  ] },
+  medio: { t: 'Nivel medio, practicando', x: 'Escribir el REGA, meter parcelas y recintos de varias maneras, y ver más o menos cosas en el mapa. En una base de práctica, que al final se borra sola.', tit: '¡Nivel medio hecho!', fin: 'Ya sabe meter parcelas y recintos escribiendo, pegando y tocando.', pasos: [
+    { h: () => regaOk(gBase().rega || ''), una: true, pan: true, en: () => '.fld:has(#inRega)', foco: '#inRega', g: '', t: 'Escriba el REGA', prep: verPanel('#inRega'), x: () => 'ES y 12 cifras. Si prefiere no teclearlo, yo pongo uno inventado.',
+      ok: () => 'Poner el ejemplo', hacer: () => { const i = $('#inRega'); i.value = EJ_REGA; i.dispatchEvent(new Event('input')); i.blur(); } },
+    { lee: true, pan: true, en: () => '.fld:has(#inRega)', g: '', t: 'El REGA dice el municipio', prep: verPanel('#inRega'), x: () => { const t = textoMunRega(munRega(gBase().rega) || {}); return (t ? `Sale debajo: ${t}. ` : '') + 'Si es de Badajoz o Cáceres y la base no tiene parcelas, su municipio queda ya elegido para añadirlas. El REGA no es obligatorio.'; } },
+    { h: () => !!gOk(), una: true, pan: true, en: () => ({ u: ['#lista li.fila.nueva', '#lista li.fila.mases'] }), g: '', t: 'Una parcela, tecleando', prep: verPanel('#lista li.fila.nueva'), x: () => sinRedG() || esperaG(gItems()) || (filaLlena() ? 'Ya está escrita: municipio, polígono y parcela. Con Intro, o con el botón, pasa a la lista.' : 'En la última fila van el municipio, el polígono y la parcela. Al entrar en cada casilla sale la lista de los que hay.'),
+      ok: () => esperaG(gItems()) ? '' : filaLlena() ? 'Pasarla a la lista' : 'Poner el ejemplo', hacer: () => { if (filaLlena()) meterFila('par'); else escribirFilaG({ pol: '12', par: '74' }); } },
+    { h: () => gItems().some(it => it.rec), una: true, pan: true, en: () => ({ u: ['#lista li.fila.nueva', '#lista li.fila.mases'] }), g: '', t: 'Un recinto suelto', prep: verPanel('#lista li.fila.nueva'), x: () => filaLlena() && numFila(FILA.rec) > 0 ? 'Con el recinto en la última casilla, solo entra ese trozo de la parcela. Páselo a la lista.' : 'Igual, y además el recinto en la última casilla. Los «+» de debajo meten la fila y dejan lista otra: otro recinto, otra parcela, otro polígono u otro municipio.',
+      ok: () => filaLlena() && numFila(FILA.rec) > 0 ? 'Pasarlo a la lista' : 'Poner el ejemplo', hacer: () => { if (filaLlena() && numFila(FILA.rec) > 0) meterFila('par'); else escribirFilaG({ pol: '12', par: '72', rec: '1' }); } },
+    { entra: () => { GUIA.n0 = gItems().length; }, h: () => gItems().length >= GUIA.n0 + 2, una: true, pan: true, en: () => '#dTexto', g: '', t: 'Muchas de una vez', prep: verPanel('#inPares', '#dTexto'), x: () => $('#inPares').value.trim() ? '«Pasar a la lista» las añade todas. Si el texto se pega en vez de escribirlo, pasa solo.' : 'En esta casilla se escribe o se pega un texto tal cual, como el de una solicitud: «polígono 13 parcelas 47 y 49».',
+      ok: () => $('#inPares').value.trim() ? 'Pasarlas a la lista' : 'Poner el ejemplo', hacer: async () => { const i = $('#inPares'); if (i.value.trim()) { i.blur(); $('#btAdd').click(); return; } await elegirMun(EJ.p, EJ.mn).catch(() => { }); i.value = 'polígono 13 parcelas 47 y 49'; } },
+    { lee: true, pan: true, en: () => '#dTexto', g: '', t: 'También una foto o un PDF', prep: verPanel('#btLeerSol', '#dTexto'), x: () => 'En la misma casilla puede pegar una imagen. O, con «Leer una solicitud», hacer una foto de la solicitud o de la comunicación de régimen interior, o elegir su PDF. El visor deja escritas las parcelas y los datos de la base para que los revise.' },
+    { lee: true, pan: true, en: () => '#btLeerSol', g: '', t: 'Los datos personales no van a ninguna parte', prep: verPanel('#btLeerSol', '#dTexto'), x: () => 'La foto y el PDF se leen en este mismo aparato y no se mandan. Al SIGPAC solo se le preguntan polígonos y parcelas. Los datos de la base salen únicamente si usted quiere: al guardar en SharePoint o en un archivo, o al abrir un sitio en Google Maps.' },
+    { h: () => S.ajustes.modo === 'recinto', una: true, en: () => '#btModo', g: 'toque', t: 'De parcelas a recintos', prep: verMapaLibre, entra: () => irEjemplo(), x: () => 'Toque este botón: se pone morado y en las parcelas de la base se ven sus recintos, con su número.' },
+    { entra: () => { GUIA.n0 = gItems().length; }, h: () => modoCampo === 'elegir' || gItems().length > GUIA.n0, en: btAnadirG, g: 'toque', t: 'Añadir, ahora recintos', prep: verMapa, x: () => modoCampo === 'quitar' ? 'Ahora está puesto «quitar». Toque otra vez, hasta que arriba diga «Toque para añadir».' : 'Es el mismo botón de las parcelas. Tóquelo.' },
+    { h: () => gItems().length > GUIA.n0 && !esperaG(gItems()), una: true, en: () => 'mapa', g: 'toque', t: 'Toque un recinto', prep: verMapa, x: () => sinRedG() || (gItems().length > GUIA.n0 ? esperaG(gItems()) : '') || zoomG('Uno que no esté en la base: entra solo ese trozo, en morado, y no la parcela entera.') },
+    { h: () => S.ajustes.modo !== 'recinto', una: true, en: () => '#btModo', g: 'toque', t: 'De recintos a parcelas', prep: verMapaLibre, x: () => 'Otro toque y vuelve a las parcelas enteras.' },
+    { h: () => gClics('btOjo') >= 3 && !SOLO.on && !SOLO.etq, una: true, en: () => '#btOjo', g: 'toque', t: 'Ver menos cosas', prep: verMapaLibre, x: () => SOLO.etq ? 'Ya no se ven los números ni las etiquetas. Otro toque.' : SOLO.on ? 'Ahora, solo el fondo. Otro toque y vuelve todo.' : 'Toque el ojo tres veces, despacio, y mire lo que cambia en el mapa.' },
+    { entra: () => { GUIA.f0 = [S.ajustes.fondo, S.ajustes.capa].join(); }, h: () => [S.ajustes.fondo, S.ajustes.capa].join() !== GUIA.f0, una: true, en: () => '.leaflet-control-layers', g: 'toque', t: 'El fondo y las capas', prep: verMapaLibre, x: () => map._ctlCapas.getContainer().classList.contains('leaflet-control-layers-expanded') ? 'Arriba, el fondo; debajo, lo que va encima: parcelas, recintos o Catastro. Marque otro, por ejemplo el mapa topográfico.' : 'Toque este botón para abrirlas.' },
+    { lee: true, en: () => 'mapa', g: '', t: 'Así se ve', prep: () => { map._ctlCapas.collapse(); verMapa(); }, x: () => 'El mapa ha cambiado. Al acabar lo dejo como lo tenía usted.' }
+  ] },
+  avanzado: { t: 'Nivel avanzado, practicando', x: 'La base fijada: qué es lo declarado, qué es nuevo y qué se ha quitado. En una base de práctica con tres parcelas, que al final se borra sola.', tit: '¡Nivel avanzado hecho!', fin: 'Ya sabe fijar lo declarado y apuntar lo que cambia en el campo.', ej: [[12, 74], [12, 75], [12, 78]], pasos: [
+    PASO_BASE,
+    { h: () => !!gBase().fij, una: true, en: () => '#btFijarM', g: 'toque', t: 'Fije lo declarado', prep: verMapaLibre, x: () => 'Las tres parcelas rojas son lo declarado. Toque la chincheta: se pone azul y quedan fijadas.' },
+    { h: () => modoCampo === 'elegir' || gEst('nueva').length > 0, en: btAnadirG, g: 'toque', t: 'Añadir una nueva', prep: verMapa, x: () => modoCampo === 'quitar' ? 'Ahora está puesto «quitar». Toque otra vez, hasta que arriba diga «Toque para añadir».' : 'Se ha encontrado una parcela que no estaba declarada. Toque el botón de añadir.' },
+    { h: () => gEst('nueva').length > 0 && !esperaG(gItems()), una: true, en: () => 'mapa', g: 'toque', t: 'Toque una parcela', mu: 'nue', prep: verMapa, x: () => sinRedG() || esperaG(gItems()) || zoomG('Una que no esté en la base. Con lo declarado fijado, entra en azul: es nueva.') },
+    { h: () => modoCampo === 'quitar' || gEst('quitada').length > 0, en: btQuitarG, g: 'toque', t: 'Quitar una declarada', prep: verMapa, x: () => campoUno() ? (modoCampo === 'elegir' ? 'Otro toque en el botón y se pone en «quitar».' : 'Toque este botón hasta que arriba diga «Toque para quitar».') : 'Pulse el botón de quitar.' },
+    { h: () => gEst('quitada').length > 0, una: true, en: () => 'mapa', g: 'toque', t: 'Toque una de las rojas', mu: 'qui', prep: verMapa, x: () => 'No se borra: se queda en amarillo, con la línea a trazos. Si quitara la azul, esa sí se borraría.' },
+    { h: () => !gEst('quitada').length, una: true, pan: true, en: () => '#lista li.qui [data-a=recu]', g: 'toque', t: 'Recupérela', prep: () => { sinModo(); verPanel('#lista li.qui')(); }, x: () => 'En la lista sale tachada. Toque la flecha ↺ de su fila y vuelve a estar declarada.' },
+    { h: () => gEst('quitada').length > 0, una: true, pan: true, en: () => '#btDeshacer', g: 'toque', t: 'Deshacer', prep: verPanel('#btDeshacer'), x: () => 'Vuelve atrás el último cambio de la lista. Tóquelo: la parcela queda otra vez como quitada. «Rehacer» hace lo contrario.' },
+    { lee: true, pan: true, en: () => '#totales', g: '', t: 'La superficie que queda', mu: 'tot', prep: verPanel('#totales'), x: () => { const t = totales(); return `Lo declarado, menos lo quitado, más lo nuevo: ${ha(t.sup)} ha. En el plano impreso sale también cada cosa por separado.`; } },
+    { h: () => !gBase().fij, una: true, en: () => '#btFijarM', g: 'toque', t: 'Desfijar', prep: verMapaLibre, x: () => 'Otro toque en la chincheta la suelta. Antes pregunta y dice qué pasa con las nuevas y las quitadas: pruebe a aceptar.' }
+  ] },
+  superior: { t: 'Nivel superior, practicando', x: 'Resaltar parcelas y dibujar sobre el mapa. En una base de práctica con tres parcelas, que al final se borra sola.', tit: '¡Nivel superior hecho!', fin: 'Ya sabe resaltar, dibujar y llevarlo a la base.', ej: [[12, 74], [12, 75], [12, 78]], pasos: [
+    PASO_BASE,
+    { h: () => modoCampo === 'resaltar' || gItems().length > 3, en: () => '#btResaltar', g: 'toque', t: 'Resaltar', prep: verMapa, x: () => 'Sirve para señalar parcelas sin cambiar la base. Toque el rotulador.' },
+    { h: () => RES.m.size >= 2 || gItems().length > 3, en: () => 'mapa', g: 'toque', t: 'Toque dos parcelas', mu: 'res', prep: verMapa, x: () => sinRedG() || (RES.m.size === 1 ? 'Ya hay una. Toque otra.' : zoomG('Dos que no estén en la base. Quedan en amarillo fosforito; otro toque en una la deja como estaba.')) },
+    { h: () => gItems().length > 3 && !esperaG(gItems()), una: true, en: () => '#chipCampo .anres', g: 'toque', t: 'De resaltadas a la base', prep: verMapa, x: () => esperaG(gItems()) || 'Este botón añade a la base todas las resaltadas a la vez. Tóquelo. Los de al lado las quitan de la base o borran el resaltado.' },
+    { h: () => DIB.on || gFig().length > 0, en: () => '#btResaltar', g: 'larga', t: 'Dibujar', prep: verMapa, x: () => 'Mantenga pulsado el rotulador hasta que se convierta en un lápiz.' },
+    { h: () => DIB.h === 'puntos' || gFig().length > 0, en: () => '#barDib [data-d=puntos]', g: 'toque', t: 'Punto a punto', x: () => 'Arriba ha salido la barra de dibujar. Toque este botón, que hace figuras de líneas rectas. El de su izquierda es a mano alzada.' },
+    { h: () => gFig().length > 0, una: true, en: () => 'mapa', g: 'toque', t: 'Dibuje una figura', x: () => { const n = DIB.pl ? DIB.pl.pts.length : 0; return n < 3 ? `Toque tres esquinas o más, separadas, por la zona de arriba del mapa.${n ? ` Lleva ${n}.` : ''}` : `Lleva ${n}. Para cerrarla, toque otra vez el primer punto.`; } },
+    { lee: true, en: () => '#barDib', g: '', t: 'Lo demás de la barra', x: () => 'Además de dibujar a mano y punto a punto: la goma, mover el mapa, el imán, que sigue las lindes, y el color y el grosor. Las flechas deshacen y rehacen.' },
+    { h: () => !DIB.on, una: true, en: () => '#btResaltar', g: 'toque', t: 'Termine el dibujo', x: () => 'Un toque en el lápiz y se acaba de dibujar.' },
+    { h: () => gFig().some(t => t.e), una: true, en: () => 'mapa', g: 'toque', t: 'Lo dibujado, a la base', mu: 'dib', prep: verMapa, x: () => document.querySelector('.leaflet-popup .pp button[data-e]') ? 'Ahora toque «Añadir a la base» o «Quitar de la base».' : 'La figura enseña sus hectáreas. Tóquelas.' },
+    { lee: true, pan: true, en: () => '#totales', g: '', t: 'Ya cuenta en el total', prep: verPanel('#totDib'), x: () => 'En línea aparte y con *, porque está calculado sobre el mapa: no es oficial. Una línea punto a punto que cruce una parcela de lado a lado da también las hectáreas de cada trozo.' }
+  ] }
+};
+const NIVEL_SIG = { basico: 'medio', medio: 'avanzado', avanzado: 'superior' };
+function irEjemplo() {
+  GUIA.llevado = true; dejarDeSeguir('mover'); if (esParc(S.ajustes.capa) === false) { S.ajustes.capa = 'parc'; aplicarCapa(); } map.setView(EJEMPLO_MAPA.slice(0, 2), EJEMPLO_MAPA[2], { animate: false }); }
+function ponerModoSel(m) { if (S.ajustes.modo === m) return; S.ajustes.modo = m; $('#selModo').value = m; estadoBtModo(); cargarIman(); pintar(); }
+function empezarGuia() {
+  GUIA.i = 0; const L0 = GUIAS[GUIA.r]; if (GUIA.r === 'basico') return;
+  const b = nuevaBase(), a = S.ajustes; b.tit = 'PRÁCTICA'; b.nombre = nombreAuto(b); b.prac = true; histDe(base()); S.bases[b.id] = b; S.cur = GUIA.id = b.id;
+  ponerCandado(false, true); ponerOjo('todo'); quitarResaltes(); ponerModoSel('parcela'); vaciarMun(); a.dibDedo = true; DIB.iman = a.dibIman = false; map.closePopup();
+  pintarBases(); pintarTitulo(); pintarDatos(); histDe(b); guardar(); pintar(); estadoCampo(); irEjemplo();
+  if (L0.ej) { anadir(L0.ej.map(([pol, par]) => ({ ...EJ, pol, par }))); histDe(b).pila.length = 0; botonesHist(); }
+}
+const crearJuntos = () => practicar('basico');
+function practicar(r, vista) {
+  if (!map || GUIA.on || !GUIAS[r]) return; if (REP.on) cerrarRepaso();
   cerrarTodo(); if (ORD.on) salirOrden(); ponerDibujo(false); if (modoCampo) ponerModoCampo(modoCampo);
-  const C = map.getContainer(), a = S.ajustes, antes = { cur: S.cur, ids: new Set(Object.keys(S.bases)), candado: !!a.candado, capa: a.capa, c: map.getCenter(), z: map.getZoom(), abierto: $('#side').classList.contains('open'), tab: ($('.tabs button[aria-selected=true]') || {}).dataset, barra: !!a.sinBarra, mun: { ...a.mun } };
-  Object.assign(GUIA, { on: true, id: null, enc: false, i: -2, clave: '', fin: '', antes, movil: !!(window.matchMedia && matchMedia('(pointer:coarse)').matches) });
+  const C = map.getContainer(), a = S.ajustes, movil = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches), antes = { cur: S.cur, ids: new Set(Object.keys(S.bases)), candado: !!a.candado, capa: a.capa, fondo: a.fondo, modo: a.modo, dedo: a.dibDedo, iman: a.dibIman, ojo: SOLO.on ? 'fondo' : SOLO.etq ? 'etq' : 'todo', texto: $('#dTexto').open, prov: a.prov, c: map.getCenter(), z: map.getZoom(), ...vista, abierto: $('#side').classList.contains('open'), tab: ($('.tabs button[aria-selected=true]') || {}).dataset, barra: !!a.sinBarra, mun: { ...a.mun } };
+  Object.assign(GUIA, { on: true, r, pasos: GUIAS[r].pasos.filter(q => !q.solo || q.solo === (movil ? 'movil' : 'pc')), id: null, piso: 0, vistos: new Set(), clics: {}, i: -2, pinta: -9, prep: -1, clave: '', fin: '', llevado: false, antes, movil });
   if (C.classList.contains('sin-botones')) ponerBotonesOcultos(false, true); if (C.classList.contains('sin-botones-der')) ponerBotonesDerOcultos(false, true);
-  document.body.insertAdjacentHTML('beforeend', `<div id="repaso" class="guia" role="dialog" aria-labelledby="rpT" aria-describedby="rpX"><div class="tapa"></div><div class="tapa"></div><div class="tapa"></div><div class="tapa"></div><div class="foco"></div><div class="dedo"><i></i>${SVG_DEDO}</div><div class="tj" tabindex="-1" style="outline:0" aria-live="polite"><h2 id="rpT"></h2><p id="rpX"></p><div><button type="button" data-g="no">Quedármela</button><button type="button" class="ok" data-g="ok"></button></div><div class="rp-pts" aria-hidden="true">${GUIA_PASOS.map(() => '<i></i>').join('')}</div><button type="button" class="salta" data-g="x" title="Salir" aria-label="Salir">×</button></div></div>`);
-  const v = $('#repaso'), pulsar = e => { if (e.target.closest && e.target.closest('#btEncuadre') && gOk()) GUIA.enc = true; };
+  document.body.insertAdjacentHTML('beforeend', `<div id="repaso" class="guia" role="dialog" aria-labelledby="rpT" aria-describedby="rpX"><div class="tapa"></div><div class="tapa"></div><div class="tapa"></div><div class="tapa"></div><div class="foco"></div><div class="dedo"><i></i>${SVG_DEDO}</div><div class="tj" tabindex="-1" style="outline:0" aria-live="polite"><h2 id="rpT"></h2><div class="rp-mu" hidden></div><p id="rpX"></p><div class="bt"><button type="button" data-g="no">Quedármela</button><button type="button" data-g="sig" hidden></button><button type="button" class="ok" data-g="ok"></button></div><div class="rp-pts" aria-hidden="true">${GUIA.pasos.map(() => '<i></i>').join('')}</div><button type="button" class="salta" data-g="x" title="Salir" aria-label="Salir">×</button></div></div>`);
+  const v = $('#repaso'), pulsar = e => { const b = e.target.closest && e.target.closest('button[id],a[id]'); if (b) GUIA.clics[b.id] = (GUIA.clics[b.id] || 0) + 1; };
   const tecla = e => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); salirGuia(); }
-    else if (e.key === 'Enter' && e.target.id === 'inTit') { e.preventDefault(); if (e.target.value.trim()) e.target.blur(); }
-    else if (e.key === 'Tab') { const q = GUIA_PASOS[GUIA.i], e0 = q && !GUIA.fin && q.en() !== 'mapa' && $(q.en()), el = e0 && (e0.querySelector('input') || e0), bs = [el, ...v.querySelectorAll('button:not([hidden])')].filter(Boolean), k = bs.indexOf(document.activeElement); e.preventDefault(); bs[(k + (e.shiftKey ? -1 : 1) + bs.length) % bs.length].focus(); }
+    else if (e.key === 'Enter' && (e.target.id === 'inTit' || e.target.id === 'inRega')) { e.preventDefault(); if (e.target.value.trim()) e.target.blur(); }
+    else if (e.key === 'Tab') { const q = GUIA.pasos[GUIA.i], en = q && !GUIA.fin && !q.lee && q.en(), e0 = en && en !== 'mapa' && $(en.u ? en.u[0] : en), els = !e0 ? [] : e0.matches('button,summary,select') ? [e0] : [...e0.querySelectorAll('input:not([type=file]),textarea,button:not([tabindex="-1"])')].filter(x => x.offsetWidth), bs = [...els, ...v.querySelectorAll('button:not([hidden])')], k = bs.indexOf(document.activeElement); e.preventDefault(); if (bs.length) bs[(k + (e.shiftKey ? -1 : 1) + bs.length) % bs.length].focus(); }
   };
-  v.onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.g;
-    if (k === 'x') salirGuia(); else if (GUIA.fin) acabarGuia(k === 'ok'); else if (GUIA.i === -1) { GUIA.i = 0; mirarGuia(); }
-    else { const t = $('#inTit'); if (t.value.trim()) t.blur(); else { t.focus(); t.placeholder = 'PRUEBA'; } } };
+  v.onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.g, q = GUIA.pasos[GUIA.i];
+    if (k === 'x') salirGuia(); else if (k === 'sig') { const sg = NIVEL_SIG[GUIA.r], w = { c: GUIA.antes.c, z: GUIA.antes.z }; acabarGuia(true); practicar(sg, w); } else if (GUIA.fin) acabarGuia(k === 'ok'); else if (GUIA.i === -1) { empezarGuia(); mirarGuia(); }
+    else if (q && q.lee) { GUIA.piso = GUIA.i + 1; mirarGuia(); } else if (q && q.hacer) { q.hacer(); mirarGuia(); } };
   document.body.classList.add('guiando'); document.addEventListener('click', pulsar, true); document.addEventListener('keydown', tecla, true); const iv = setInterval(mirarGuia, 150);
   GUIA.quitar = () => { clearInterval(iv); document.removeEventListener('click', pulsar, true); document.removeEventListener('keydown', tecla, true); $('#inTit').placeholder = ''; document.body.classList.remove('guia-mapa', 'guiando'); v.remove(); };
   GUIA.i = -1; despejar(false); mirarGuia(); $('.tj', v).focus({ preventScroll: true });
+}
+function pasoGuia() {
+  for (let i = GUIA.piso; i < GUIA.pasos.length; i++) { const p = GUIA.pasos[i];
+    if (!GUIA.vistos.has(i)) { GUIA.vistos.add(i); GUIA.clics = {}; if (p.entra) p.entra(); }
+    if (p.lee || !p.h()) return i; if (p.una) GUIA.piso = i + 1; }
+  return -1;
 }
 function mirarGuia() {
   const v = $('#repaso'); if (!GUIA.on || !v) return;
@@ -6417,42 +6514,46 @@ function mirarGuia() {
   else if (GUIA.id && S.cur !== GUIA.id) { acabarGuia(!S.bases[GUIA.id] || baseVacia(S.bases[GUIA.id]), true); return; }
   if (ORD.on) salirOrden();
   let q = null, t, x, ok = '', n = -1;
-  if (GUIA.fin) { const b = gBase(), k = b.items.length; n = GUIA_PASOS.length; ok = 'Borrarla';
-    t = GUIA.fin === 'hecha' ? '¡Base creada!' : 'Lo dejamos aquí'; x = (GUIA.fin === 'hecha' ? `${cq(b.nombre)}: ${k} ${k === 1 ? 'parcela' : 'parcelas'}, ${ha(totales().sup)} ha. Para imprimirla, ${GUIA.movil ? 'toque el resumen de abajo y, en la barra que sale, la impresora' : 'pestaña «Imprimir»'}. ` : '') + 'Era una base de práctica. ¿La borro?'; }
-  else if (GUIA.i === -1) { t = 'Creemos una base juntos'; x = 'Una sencilla, de práctica. Haga cada paso en lo que se ilumine: el visor nota cuándo está hecho y sigue solo. Al final puede borrarla.'; ok = 'Empezar'; }
-  else { n = GUIA_PASOS.findIndex(p => !p.h()); if (n < 0) { GUIA.fin = 'hecha'; if (modoCampo) ponerModoCampo(modoCampo); GUIA.vib = 1; mirarGuia(); return; }
-    q = GUIA_PASOS[n]; t = q.t; x = q.x(); ok = q.ok || '';
-    if (n !== GUIA.i || GUIA.prep !== n) { const adelante = n > GUIA.i; GUIA.i = n; GUIA.prep = n; GUIA.tPrep = Date.now(); if (q.prep) q.prep(); if (n === 2) setTimeout(() => { if (GUIA.on && GUIA.i === 2) $('#inTit').focus(); }, 500);
-      if (n === 3 && !GUIA.llevado) { GUIA.llevado = true; dejarDeSeguir('mover'); if (esParc(S.ajustes.capa) === false) { S.ajustes.capa = 'parc'; aplicarCapa(); } map.setView(EJEMPLO_MAPA.slice(0, 2), EJEMPLO_MAPA[2], { animate: false }); }
+  if (GUIA.fin && GUIA.r !== 'basico') { n = GUIA.pasos.length; ok = 'Terminar'; t = GUIAS[GUIA.r].tit; x = GUIAS[GUIA.r].fin + ' La base de práctica se borra y todo queda como estaba.'; }
+  else if (GUIA.fin) { const b = gBase(), k = b.items.length; n = GUIA.pasos.length; ok = 'Borrarla';
+    t = GUIA.fin === 'hecha' ? '¡Base creada!' : 'Lo dejamos aquí'; x = (GUIA.fin === 'hecha' ? `${cq(b.nombre)}: ${k} ${k === 1 ? 'parcela' : 'parcelas'}, ${ha(totales().sup)} ha. Para imprimirla, ${GUIA.movil && !apaisadoMovil() ? 'toque el resumen de abajo y, en la barra que sale, la impresora' : 'pestaña «Imprimir»'}. ` : '') + 'Era una base de práctica. ¿La borro?' + (GUIA.fin === 'hecha' ? ' Si sigue con el nivel medio, se borra también.' : ''); }
+  else if (GUIA.i === -1) { t = GUIAS[GUIA.r].t; x = GUIAS[GUIA.r].x; ok = 'Empezar'; }
+  else { n = pasoGuia(); if (n < 0) { GUIA.fin = 'hecha'; if (modoCampo) ponerModoCampo(modoCampo); GUIA.vib = 1; mirarGuia(); return; }
+    q = GUIA.pasos[n]; t = q.t; x = q.x(); ok = q.lee ? 'Seguir' : q.ok ? q.ok() : '';
+    if (n !== GUIA.i || GUIA.prep !== n) { const adelante = n > GUIA.i; GUIA.i = n; GUIA.prep = n; GUIA.tPrep = Date.now(); if (q.prep) q.prep(); if (q.foco) setTimeout(() => { if (GUIA.on && GUIA.i === n) { $(q.foco).scrollIntoView({ block: 'center' }); sinCorrer(); $(q.foco).focus({ preventScroll: true }); } }, 500);
       if (adelante && n && navigator.vibrate) try { navigator.vibrate(25); } catch (e) { } } }
-  let r = q ? sitioGuia(q.en()) : null;
-  if (q && !r) { if (Date.now() - GUIA.tPrep > 900) { GUIA.tPrep = Date.now(); if (q.prep) q.prep(); } if (n !== 1 && n !== 2) { r = sitioGuia('mapa'); x += ' Ahora queda fuera de la pantalla: deslice su columna hacia arriba o hacia abajo.'; } }
-  const enMapa = q && q.en() === 'mapa'; document.body.classList.toggle('guia-mapa', !!enMapa);
+  const en = q ? q.en() : null; let r = en ? sitioGuia(en) : null;
+  if (en && !r) { if (Date.now() - GUIA.tPrep > 900) { GUIA.tPrep = Date.now(); if (q.prep) q.prep(); } if (!q.pan) { r = sitioGuia('mapa'); x += ' Ahora queda fuera de la pantalla: deslice su columna hacia arriba o hacia abajo.'; } }
+  const enMapa = en === 'mapa'; document.body.classList.toggle('guia-mapa', enMapa); v.classList.toggle('lee', !!(q && q.lee));
   const vv = window.visualViewport, tecl = vv && vv.height < window.innerHeight - 80 ? [Math.round(vv.offsetTop), Math.round(vv.height)] : null;
-  const clave = JSON.stringify([n, t, x, ok, GUIA.fin, r, tecl, innerWidth, innerHeight]); if (clave === GUIA.clave) return; const otro = n !== GUIA.pinta; GUIA.pinta = n; GUIA.clave = clave;
+  const sig = GUIA.fin === 'hecha' ? NIVEL_SIG[GUIA.r] : '', clave = JSON.stringify([n, t, x, ok, GUIA.fin, r, tecl, innerWidth, innerHeight]); if (clave === GUIA.clave) return; const otro = n !== GUIA.pinta; GUIA.pinta = n; GUIA.clave = clave;
   const W = window.innerWidth, H = window.innerHeight, R = r || { l: 0, t: 0, w: 0, h: 0 }, T = v.querySelectorAll('.tapa'), pon = (e, l, tt, w, h) => Object.assign(e.style, { left: l + 'px', top: tt + 'px', width: Math.max(0, w) + 'px', height: Math.max(0, h) + 'px' });
   pon(T[0], 0, 0, W, R.t); pon(T[1], 0, R.t + R.h, W, H - R.t - R.h); pon(T[2], 0, R.t, R.l, R.h); pon(T[3], R.l + R.w, R.t, W - R.l - R.w, R.h);
   v.classList.toggle('sin-foco', !r); pon($('.foco', v), R.l, R.t, R.w, R.h);
   const d = $('.dedo', v); d.className = 'dedo g-' + (q && !/^Un momento/.test(x) ? q.g : ''); d.style.left = R.l + Math.min(R.w / 2, enMapa ? 1e4 : 60) + 'px'; d.style.top = R.t + R.h * (enMapa ? 0.4 : 0.5) + 'px'; d.classList.toggle('arr', !enMapa && R.t + R.h / 2 > H - 44);
-  $('h2', v).textContent = t; $('p', v).textContent = x; const bo = $('.ok', v), tj = $('.tj', v); bo.textContent = ok; bo.hidden = !ok; $('[data-g=no]', v).hidden = !GUIA.fin; $('.salta', v).hidden = !!GUIA.fin;
+  $('h2', v).textContent = t; $('p', v).textContent = x; const bo = $('.ok', v), tj = $('.tj', v); bo.textContent = ok; bo.hidden = !ok; $('[data-g=no]', v).hidden = !GUIA.fin || GUIA.r !== 'basico'; const bs = $('[data-g=sig]', v); bs.hidden = !sig; bs.textContent = sig ? `Seguir con el nivel ${sig}` : ''; const mu = $('.rp-mu', v); if (mu.dataset.m !== ((q && q.mu) || '')) { mu.dataset.m = (q && q.mu) || ''; mu.innerHTML = q && q.mu ? MUESTRAS[q.mu]() : ''; mu.hidden = !(q && q.mu); } $('.salta', v).hidden = !!GUIA.fin;
   v.querySelectorAll('.rp-pts i').forEach((p, k) => { p.classList.toggle('on', k === n); p.classList.toggle('he', k < n); });
   const cam = CAM.b && CAM.b.t < 40 ? CAM.b.b : 0;
-  if (r && R.h > H / 3) { const lado = H < 540; colocarTarjeta(tj, null, cam); if (lado) Object.assign(tj.style, { left: 'auto', right: '12px', transform: 'none', width: Math.min(340, W * 0.4) + 'px' }); }
+  if (enMapa && r) { const lado = H < 540; colocarTarjeta(tj, null, cam); if (lado) Object.assign(tj.style, { left: 'auto', right: '12px', transform: 'none', width: Math.min(340, W * 0.4) + 'px' }); }
   else colocarTarjeta(tj, r, cam);
   if (tecl && r) { const h = tj.offsetHeight, arriba = R.t - tecl[0] >= h + 12; Object.assign(tj.style, { bottom: 'auto', top: (arriba ? R.t - h - 10 : R.t + R.h + 10) + 'px' }); }
   if (otro && n >= 0 && !matchMedia('(prefers-reduced-motion:reduce)').matches) tj.animate([{ translate: '60px 0', opacity: 0.2 }, { translate: '0 0', opacity: 1 }], { duration: 200, easing: 'ease-out' });
   if (GUIA.fin && otro) bo.focus({ preventScroll: true });
 }
-function sitioGuia(en) { if (en === 'mapa') { const r = map.getContainer().getBoundingClientRect(); return { l: Math.max(0, r.left) + 3, t: Math.max(0, r.top) + 3, w: r.width - 6, h: Math.min(r.bottom, window.innerHeight) - Math.max(0, r.top) - 6 }; }
+function sitioGuia(en) {
+  if (en.u) { const l = en.u.map(sitioGuia).filter(Boolean); if (!l.length) return null; const x = Math.min(...l.map(r => r.l)), y = Math.min(...l.map(r => r.t)); return { l: x, t: y, w: Math.max(...l.map(r => r.l + r.w)) - x, h: Math.max(...l.map(r => r.t + r.h)) - y }; }
+  if (en === 'mapa') { const r = map.getContainer().getBoundingClientRect(); return { l: Math.max(0, r.left) + 3, t: Math.max(0, r.top) + 3, w: r.width - 6, h: Math.min(r.bottom, window.innerHeight) - Math.max(0, r.top) - 6 }; }
   const r = sitioRepaso({ en }); if (!r) return null; for (const k in r) r[k] = Math.round(r[k]); return r; }
-function salirGuia() { if (GUIA.fin) return; const b = gBase(); if (!b || baseVacia(b)) { acabarGuia(true); return; } GUIA.fin = 'dejada'; if (modoCampo) ponerModoCampo(modoCampo); mirarGuia(); }
+function salirGuia() { if (GUIA.fin) return; const b = gBase(); if (!b || baseVacia(b) || GUIA.r !== 'basico') { acabarGuia(true); return; } GUIA.fin = 'dejada'; if (modoCampo) ponerModoCampo(modoCampo); mirarGuia(); }
 function acabarGuia(borrar, quieta) {
-  if (!GUIA.on) return; GUIA.on = false; GUIA.quitar(); const q = GUIA.antes, b = GUIA.id && S.bases[GUIA.id], a = S.ajustes; cerrarTodo(); sinCorrer(); if (modoCampo) ponerModoCampo(modoCampo);
-  if (b) delete b.prac; a.mun = q.mun;
+  if (!GUIA.on) return; GUIA.on = false; GUIA.quitar(); const q = GUIA.antes, b = GUIA.id && S.bases[GUIA.id], a = S.ajustes; cerrarTodo(); sinCorrer(); ponerDibujo(false); if (modoCampo) ponerModoCampo(modoCampo);
+  if (b) delete b.prac; a.mun = q.mun; a.prov = q.prov;
+  if (GUIA.r !== 'basico') { quitarResaltes(); a.dibDedo = q.dedo; a.dibIman = q.iman; DIB.iman = !!q.iman; ponerModoSel(q.modo); ponerOjo(q.ojo); $('#dTexto').open = q.texto; $('#inPares').value = ''; $('#parseMsg').innerHTML = '';
+    if (a.fondo !== q.fondo) { $('#selFondo').value = q.fondo; $('#selFondo').onchange({ target: $('#selFondo') }); } }
   if (a.capa !== q.capa && GUIA.llevado) { a.capa = q.capa; aplicarCapa(); } GUIA.llevado = false;
-  if (b && borrar) { const nom = b.nombre; delete S.bases[b.id]; if (!quieta) { S.cur = S.bases[q.cur] ? q.cur : Object.keys(S.bases)[0]; guardar(); cambiarBase(); setTimeout(() => { if (!GUIA.on) map.setView(q.c, q.z, { animate: false }); }, 380); if (!/^Base sin datos/.test(nom)) toast('Base de práctica borrada.', 'ok'); } }
+  if (b && borrar) { const nom = b.nombre; delete S.bases[b.id]; if (!quieta) { S.cur = S.bases[q.cur] ? q.cur : Object.keys(S.bases)[0]; guardar(); cambiarBase(); setTimeout(() => { if (!GUIA.on || GUIA.i === -1) map.setView(q.c, q.z, { animate: false }); }, 380); if (!/^Base sin datos/.test(nom)) toast('Base de práctica borrada.', 'ok'); } }
   else if (b) toast(`La base ${cq(b.nombre)} se queda en la lista.`, 'ok');
-  ponerCandado(q.candado, true); guardar(); pintarBases(); pintarDatos(); pintar();
+  if (selProv.value !== String(a.prov || 6)) selProv.value = String(a.prov || 6); cargarSelMun(); ponerCandado(q.candado, true); guardar(); pintarBases(); pintarDatos(); pintar();
   ponerCabOculta(!!a.sinCab, true); document.body.classList.toggle('sin-panel', !!a.sinPanel); ponerPanelOcultoPC(!!a.sinPanelPC, true); ponerBotonesOcultos(!!a.sinBotones, true); ponerBotonesDerOcultos(!!a.sinBotonesDer, true);
   if (q.tab && q.tab.t) $(`.tabs button[data-t=${q.tab.t}]`).click(); $('#side').classList.toggle('open', q.abierto); $('#tgSide').setAttribute('aria-expanded', q.abierto); ponerBarraOculta(q.barra);
 }
@@ -6471,7 +6572,7 @@ function ofrecerPrimera() {
   if (ant || window.__btsAbrirLibre || document.hidden || location.hash.length > 1 || Object.values(S.bases).some(b => !baseVacia(b))) return;
   const sp = toast('¿Es la primera vez que usa el visor? Puede ver lo básico en un momento.', '', 30000), bt = document.createElement('button'); bt.type = 'button'; bt.className = 'acc'; bt.textContent = 'Verlo'; bt.onclick = () => { sp.parentNode.remove(); verRepaso('basico'); }; sp.after(bt);
 }
-{ const g = $('#segRepaso [data-v=gestos]'); if (g) g.hidden = !(window.matchMedia && matchMedia('(pointer:coarse)').matches); }
+{ const g = $('#segNiveles [data-v=gestos]'); if (g) g.hidden = !(window.matchMedia && matchMedia('(pointer:coarse)').matches); }
 practicaAMedias(); ofrecerPrimera(); ofrecerRepaso(); document.addEventListener('visibilitychange', ofrecerRepaso);
 vozACero(); rotuloInstalada(); $('#verVisor').textContent = VERSION;
 leerHash();

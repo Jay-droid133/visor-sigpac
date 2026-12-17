@@ -488,8 +488,13 @@ body.candado #lista .fila input{background:transparent;border-color:transparent;
 .ctl button.gira{color:#fff;background:#0d3f86}
 #btLoc .ico-gira,#btLoc.gira .ico-loc{display:none}
 #btLoc.gira .ico-gira{display:block}
-#btLoc{position:relative}
-#btLoc.voz::after{content:'🔊';position:absolute;right:1px;top:1px;font-size:11px;line-height:16px;width:16px;height:16px;border-radius:50%;background:#fff;text-align:center;pointer-events:none}
+#btLoc,#btResaltar{position:relative}
+.ctl button svg.mk{position:absolute;right:1px;bottom:1px;width:15px;height:15px;pointer-events:none;color:var(--acc);background:#fff;border-radius:4px}
+.ctl button#btResaltar.on svg.mk{background:#e8ff3a;color:#2a2f00}
+#btResaltar.dib svg.mk,#btLoc svg.mk,#btLoc svg.mk .on{display:none}
+#btLoc.gira svg.mk{display:block;color:#fff;background:#0d3f86}
+#btLoc.gira.voz svg.mk{width:17px;height:17px;color:#0d3f86;background:#fff}
+#btLoc.voz svg.mk .on{display:inline}
 .placa-giro{position:absolute;left:0;top:0;width:100%;height:100%}
 @supports (-moz-appearance:none){.placa-giro.girada .leaflet-pane>svg{filter:opacity(.999)}}
 #btBrujula svg{width:34px;height:34px}
@@ -1142,7 +1147,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '17/12/2026 (177)';
+const VERSION = '17/12/2026 (178)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -4203,7 +4208,7 @@ if (HAY_MAPA) {
   map.on('click', clicMapa);
   const Loc = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
     const d = L.DomUtil.create('div', 'ctl leaflet-bar');
-    d.innerHTML = `<button id="btLoc" title="Mi ubicación en vivo" aria-label="Mi ubicación en vivo"><svg class="ico-loc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg><svg class="ico-gira" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5 L19.5 21 L12 16.8 L4.5 21 Z"/></svg></button>`;
+    d.innerHTML = `<button id="btLoc" title="Mi ubicación en vivo" aria-label="Mi ubicación en vivo"><svg class="ico-loc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg><svg class="ico-gira" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5 L19.5 21 L12 16.8 L4.5 21 Z"/></svg><svg class="mk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z"/><path class="on" d="M16 9q2 3 0 6M19.500 6q4 6 0 12"/></svg></button>`;
     L.DomEvent.disableClickPropagation(d); return d; } });
   map.addControl(new Loc());
   $('#btLoc').onclick = botonUbicacion;
@@ -4233,7 +4238,7 @@ if (HAY_MAPA) {
   $('#btQuitarP').onclick = () => { if (!campoUno()) ponerModoCampo('quitar'); };
   const Rsl = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
     const d = L.DomUtil.create('div', 'ctl leaflet-bar');
-    d.innerHTML = '<button id="btResaltar" title="' + TIT_RES + '" aria-label="Resaltar (pulsación larga: dibujar sobre el mapa)" aria-pressed="false"><svg class="rot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg><svg class="lap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 0 1 4 4L8 20l-5 1 1-5z"/><path d="M14 6l4 4"/></svg></button>';
+    d.innerHTML = '<button id="btResaltar" title="' + TIT_RES + '" aria-label="Resaltar (pulsación larga: dibujar sobre el mapa)" aria-pressed="false"><svg class="rot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg><svg class="lap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 0 1 4 4L8 20l-5 1 1-5z"/><path d="M14 6l4 4"/></svg><svg class="mk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg></button>';
     L.DomEvent.disableClickPropagation(d); return d; } });
   map.addControl(new Rsl());
   $('#btResaltar').onclick = () => { if (DIB.on) ponerDibujo(false); else ponerModoCampo('resaltar'); };
@@ -6882,7 +6887,7 @@ const REPASOS = {
   gestos: [
     { en: 'mapa', g: 'larga', t: 'Guardar una ubicación', x: 'Mantenga el dedo en el mapa: se clava una chincheta para guardar el sitio, abrirlo en Google Maps o ir hasta él. Si ya está en el sitio, encienda la ubicación, toque su posición en el mapa y después «Guardar ubicación».' },
     { en: '#btLoc', g: 'larga', t: 'Ubicación y avisos de voz', x: 'Un toque, dónde está; otro, el mapa gira con usted; otro, se apaga. Con el mapa girando, manténgalo pulsado para oír por qué lado empieza y termina la linde.' },
-    { en: '#btResaltar', g: 'larga', t: 'Resaltar y dibujar', x: 'Un toque, resaltar parcelas. Manténgalo pulsado para dibujar sobre el mapa; con otro toque se termina.' },
+    { en: '#btResaltar', g: 'larga', t: 'Resaltar y dibujar', x: 'Un toque, resaltar parcelas. Manténgalo pulsado para dibujar, como dice el lápiz de su esquina, sobre el mapa; con otro toque se termina.' },
     { en: '#btBrujula', g: 'vert', t: 'Girar el mapa', x: 'Deslice sobre la brújula hacia arriba o hacia abajo y el mapa gira. Un toque vuelve a poner el norte arriba.' },
     { en: '#btZoomDedo', g: 'vert', t: 'Zoom con un dedo', x: 'Deslice sobre el botón del + y el −: hacia arriba acerca y hacia abajo aleja.' },
     { en: '#btModo', g: 'vert', col: true, t: 'Subir y bajar los botones', x: 'Deslice sobre un botón hacia arriba o hacia abajo y se mueve toda su columna, para dejar el que quiera a mano. En la brújula y en la lupa no: ahí giran y acercan el mapa.' },

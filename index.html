@@ -835,6 +835,8 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
         </div></details>
         <details class="gr" data-g="manejo"><summary>Manejo</summary><div class="gd">
           <div class="marg"><span>Al añadir parcelas <button type="button" class="q" data-ayuda="ayEncA" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segEncA"><button data-m="encA" data-v="auto">Solo si no se ve</button><button data-m="encA" data-v="todo">Encuadrar todo</button></span></div>
+          <div class="marg"><span>Al pasar de una zona a otra <button type="button" class="q" data-ayuda="ayVuelo" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segVuelo"><button data-m="vuelo" data-v="no">Saltar</button><button data-m="vuelo" data-v="si">Alejar y acercar</button></span></div>
+          <p class="hint ay" id="ayVuelo" hidden>Con una base en zonas separadas, cada toque en el botón de encuadrar pasa a la zona siguiente. «Saltar»: el mapa va directo a ella. «Alejar y acercar»: el mapa se aleja hasta que se ve toda la base y luego se acerca a la zona nueva, y así se ve hacia dónde queda.</p>
           <p class="hint ay" id="ayEncA" hidden>«Solo si no se ve»: si la parcela añadida ya se ve en la pantalla (por ejemplo, al tocarla en el mapa), el mapa no se mueve; si queda fuera, el mapa va a ella. «Encuadrar todo»: como antes, el mapa encuadra todas las parcelas de la base cada vez que se añade una.</p>
           <div class="marg"><span>Girar con dos dedos <button type="button" class="q" data-ayuda="ayResGiro" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segResGiro"><button data-m="resGiro" data-v="no">Al momento</button><button data-m="resGiro" data-v="poca">Poca resistencia</button><button data-m="resGiro" data-v="normal">Más resistencia</button></span></div>
           <p class="hint ay" id="ayResGiro" hidden>Cuánto hay que girar los dedos antes de que el mapa empiece a girar. «Al momento»: gira en cuanto giran los dedos, también al ampliar o alejar con dos dedos. «Poca resistencia»: a partir de 10°. «Más resistencia»: a partir de 20° (como antes de la versión 79). Si se suelta casi recto, el norte vuelve arriba.</p>
@@ -1169,7 +1171,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '18/12/2026 (186)';
+const VERSION = '18/12/2026 (187)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -5343,8 +5345,8 @@ function capaSepZonas(Z) {
   return capa;
 }
 function tocarEncuadre() {
-  const b = base(), Z = zonasBase(b), n = Z.z.length, seguia = enEncuadre() || Date.now() - ENC.t < 700, va = n > 1 && seguia ? ((ENC.zona || 0) + 1) % (n + 1) : 0;
-  dejarDeSeguir('encuadrar'); encuadrar(va); if (ZON.aviso) ZON.aviso.remove(); ZON.aviso = null; quitarSepZonas(); if (n < 2) return;
+  const b = base(), Z = zonasBase(b), n = Z.z.length, seguia = enEncuadre() || Date.now() - ENC.t < 700 || Date.now() < (ENC.vuela || 0), va = n > 1 && seguia ? ((ENC.zona || 0) + 1) % (n + 1) : 0;
+  dejarDeSeguir('encuadrar'); encuadrar(va, n > 1 && seguia && S.ajustes.vueloZona === 'si'); if (ZON.aviso) ZON.aviso.remove(); ZON.aviso = null; quitarSepZonas(); if (n < 2) return;
   let x;
   if (!va) { verSepZonas(Z); let m = Infinity; Z.z.forEach((_, i) => { m = Math.min(m, Z.cerca(i)[0].m); }); x = `Toda la base: ${n} zonas separadas. Distancia mínima entre ${n === 2 ? 'las dos' : 'las más cercanas'}: ${txtDist(m)}. Otro toque: zona 1.`; }
   else { const s = subBase(b, Z, va - 1), t = totales(s), q = Z.cerca(va - 1)[0]; x = `Zona ${va} de ${n}: ${ha(t.sup)} ha${t.dib ? '*' : ''} · ${nomCuenta(t.ok, s.items)}. La zona ${q.j + 1} está a ${txtDist(q.m)}, ${rumboZona(Z.z[va - 1], Z.z[q.j])}. Otro toque: ${va < n ? 'zona ' + (va + 1) : 'toda la base'}.`; }
@@ -5373,11 +5375,20 @@ function padEncuadre(m) {
   if (!mejor) return def;
   return { paddingTopLeft: L.point(Math.round(mejor.x1), Math.round(mejor.y1)), paddingBottomRight: L.point(Math.round(W - mejor.x2), Math.round(H - mejor.y2)) };
 }
-function encuadrar(zona = 0) {
+const VUELO_S = 0.9;
+function encuadrar(zona = 0, vuela) {
   if (!map) return; let bb = null; if (zona) { const Z = zonasBase(base()); if (Z.z.length > 1 && Z.z[zona - 1]) bb = limitesZona(Z, zona - 1, base()); else zona = 0; }
-  bb = bb || limites(true); if (!bb.isValid()) return; ENC.zona = zona; ENC.t = Date.now();
+  bb = bb || limites(true); if (!bb.isValid()) return; ENC.zona = zona; ENC.t = Date.now(); ENC.vid = (ENC.vid || 0) + 1;
   const m = margenBB(bb), op = Object.assign({ maxZoom: 18 }, padEncuadre(m));
   try { const t = map._getBoundsCenterZoom(m, op); ENC.c = t.center; ENC.z = t.zoom; } catch (e) { ENC.c = null; }
+  if (vuela && ENC.c) {
+    const id = ENC.vid, fin = { c: ENC.c, z: ENC.z }, bt = limites(true), mt = margenBB(bt);
+    let todo = null; if (zona) try { if (!map.getBounds().contains(bt)) todo = map._getBoundsCenterZoom(mt, Object.assign({ maxZoom: 18 }, padEncuadre(mt))); } catch (e) { todo = null; }
+    ENC.vuela = Date.now() + (todo ? 2 : 1) * VUELO_S * 1000 + 500;
+    if (!todo) { map.flyTo(fin.c, fin.z, { duration: VUELO_S }); return; }
+    map.once('moveend', () => { if (ENC.vid !== id) return; const ahi = Math.abs(map.getZoom() - todo.zoom) < 0.05 && map.project(map.getCenter()).distanceTo(map.project(todo.center)) < 4; if (ahi) map.flyTo(fin.c, fin.z, { duration: VUELO_S }); });
+    map.flyTo(todo.center, todo.zoom, { duration: VUELO_S }); return;
+  }
   map.fitBounds(m, op);
 }
 function enEncuadre() {
@@ -6210,6 +6221,7 @@ $('#menuBase').addEventListener('click', e => {
     toast(S.ajustes.paInstalada ? 'Power Apps se abrirá en la app instalada. Si no guarda, desmarque esta opción y volverá a abrirse en el navegador.' : 'Power Apps se abrirá en el navegador.', '', 10000);
   }
   if (m === 'spConectar') conectarApp();
+  if (m === 'vuelo') { S.ajustes.vueloZona = bt.dataset.v; guardar(); rotuloVuelo(); toast(bt.dataset.v === 'si' ? 'Al pasar de una zona a otra, el mapa se aleja hasta ver toda la base y se acerca a la nueva.' : 'Al pasar de una zona a otra, el mapa va directo.', ''); }
   if (m === 'encA') { S.ajustes.encAnadir = bt.dataset.v; guardar(); rotuloEncA(); toast(bt.dataset.v === 'todo' ? 'Al añadir parcelas, el mapa encuadra todas.' : 'Al añadir parcelas, el mapa solo se mueve si la nueva no se ve.', ''); }
   if (m === 'halo') { S.ajustes.halo = bt.dataset.v; guardar(); rotuloHalo(); for (const c of [sigpacP, sigpacPN]) if (c && c._map) c.redraw(); toast(bt.dataset.v === 'no' ? 'Lindes del SIGPAC sin borde.' : 'Lindes del SIGPAC con borde.', ''); }
   if (m === 'zLin' || m === 'zNum') ponerZoomParc(m, bt.dataset.v);
@@ -6341,6 +6353,8 @@ if (map) { map.on('zoom zoomend', verZoomParc); map.on('movestart zoomstart', ()
 $('#menuBase').addEventListener('toggle', rotuloZParc);
 function rotuloEncA() { const v = S.ajustes.encAnadir === 'todo' ? 'todo' : 'auto'; for (const b of $$('#segEncA button')) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); } }
 rotuloEncA();
+function rotuloVuelo() { const v = S.ajustes.vueloZona === 'si' ? 'si' : 'no'; for (const b of $$('#segVuelo button')) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); } }
+rotuloVuelo();
 function rotuloEtqPP() { $('#btEtqPP').textContent = (S.ajustes.etqPP !== false ? '☑' : '☐') + ' Polígono:parcela bajo el número'; }
 rotuloEtqPP();
 function rotuloInstalada() {

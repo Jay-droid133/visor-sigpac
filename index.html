@@ -44,7 +44,6 @@ body.sin-cab #rotuloMapa.hay{display:block}
 #map.sin-botones #rotuloMapa{left:14px}
 body.sin-cab #map:has(#chipCampo.on) #rotuloMapa, body.sin-cab #map:has(#barOrden) #rotuloMapa{display:none}
 .top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}
-.top h1 span{color:#7cc4dc}
 .basesel{display:flex;align-items:center;gap:6px;margin-left:auto;flex:1;justify-content:flex-end;max-width:560px}
 .basesel label{font-size:13px;color:#c9d1d8;white-space:nowrap}
 .sin-grabar{flex:none;border:0;border-radius:14px;background:var(--ama);color:#3d3000;font-weight:700;font-size:13px;padding:5px 10px;cursor:pointer;white-space:nowrap}
@@ -145,22 +144,6 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .msg.ok{background:#e6f4ea;color:#1e5b2e}
 
 .lista{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--line)}
-.it{display:grid;grid-template-columns:34px 1fr auto;gap:2px 10px;padding:9px 2px;border-bottom:1px solid var(--line);align-items:start}
-.it .num{grid-row:span 2;width:30px;height:30px;border-radius:50%;border:2px solid var(--red);color:var(--red);font-weight:700;
-  display:flex;align-items:center;justify-content:center;font-size:14px;background:#fff}
-.it .tit{font-weight:600}
-.it .tit small{font-weight:400;color:var(--mut)}
-.it .sup{text-align:right;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
-.it .det{font-size:13px;color:var(--mut);grid-column:2/4}
-.it .acc{grid-column:2/4;display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
-.it .acc button{border:1px solid var(--line);background:#fff;border-radius:5px;min-width:38px;height:34px;padding:0 8px;font-size:13px}
-.it .acc button:hover{background:var(--bg)}
-.it.bad{background:var(--red-bg)}
-.it.bad .tit,.it.bad .sup{color:#b00400}
-.it.bad .num{background:var(--red);color:#fff}
-.it.load .sup{color:var(--mut);font-weight:400}
-.it.dup{outline:2px solid var(--warn)}
-.it.rec:not(.bad) .num{border-color:var(--mor);color:var(--mor)}
 .lista .fila,.lista .cab{display:grid;grid-template-columns:24px repeat(4,minmax(0,1fr)) 50px 106px;gap:3px;align-items:center;padding:3px 0;border-bottom:1px solid var(--line)}
 .lista .cab{font-size:11px;color:var(--mut);text-align:center;padding:4px 0 2px}
 .lista .cab span:nth-child(6){text-align:right}
@@ -199,7 +182,6 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .lista.quitando .fila:not(.nueva):not(.mases):not(.cab) .num{cursor:pointer;box-shadow:0 0 0 3px rgba(30,136,229,.3)}
 .campo-bar{display:flex;gap:6px;margin:8px 0 2px}
 .campo-bar .btn{flex:1;min-height:36px;padding:6px 8px}
-#btFijar.on{background:#e7f1fc;border-color:var(--azu);color:#0d3f86}
 .campo-bar #btDeshacer,.campo-bar #btRehacer{flex:0 0 auto}
 #chipCampo{position:absolute;top:max(10px,var(--cam-top,0px));left:50%;transform:translateX(-50%);z-index:1000;display:none;align-items:center;gap:8px;padding:5px 6px 5px 12px;border-radius:18px;
   font-weight:700;font-size:13px;box-shadow:0 1px 6px rgba(0,0,0,.4);white-space:nowrap}
@@ -717,7 +699,6 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
 @media (max-width:760px){
   .top{padding:max(6px,var(--cam-cab,0px)) 8px 6px;gap:6px}
   .top h1{font-size:14px}
-  .top h1 .lg{display:none}
   .sin-grabar{font-size:12px;padding:4px 8px}
   .basesel label{display:none}
   main{flex-direction:column}
@@ -1010,7 +991,8 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const num = (v, d) => (v == null || !isFinite(v)) ? '—' : Number(v).toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
+const FMT_NUM = {};
+const num = (v, d) => (v == null || !isFinite(v)) ? '—' : (FMT_NUM[d] || (FMT_NUM[d] = new Intl.NumberFormat('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d }))).format(Number(v));
 const r2 = v => Math.sign(v) * Math.round(Math.abs(v) * 100 + 1e-7) / 100;
 const ha = v => (v == null || !isFinite(v)) ? '—' : num(r2(v), 2);
 const csvNum = (v, d) => (v == null || !isFinite(v)) ? '' : Number(v).toFixed(d).replace('.', ',');
@@ -1151,7 +1133,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '17/12/2026 (167)';
+const VERSION = '17/12/2026 (168)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1168,10 +1150,19 @@ const MORADO = '#8e1fa8';
 
 const LS = { estado: 'bts.estado.v1', cache: 'bts.cache.v1', mun: 'bts.mun.v1.' };
 function lsGet(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
-let avisoLS = false;
+let avisoLS = 0, LS_MAL = false;
+function hacerSitio(t) {
+  try { localStorage.removeItem(LS.cache); localStorage.setItem(LS.estado, t); } catch (e) { return false; }
+  try { recortarCache(); } catch (e) {  }
+  return true;
+}
 function lsSet(k, v) {
-  try { localStorage.setItem(k, JSON.stringify(v)); return true; }
-  catch (e) { if (!avisoLS) { avisoLS = true; toast('No se puede guardar en este navegador (' + e.name + '). La lista se perderá al cerrar; use «Opciones → Guardar y abrir → Guardar en archivo».', 'warn', 15000); } return false; }
+  const t = JSON.stringify(v);
+  try { localStorage.setItem(k, t); if (k === LS.estado) { LS_MAL = false; PEST.txt = t; } return true; }
+  catch (e) {
+    if (k === LS.estado && hacerSitio(t)) { LS_MAL = false; PEST.txt = t; return true; }
+    if (k === LS.estado) LS_MAL = true;
+    if (k === LS.estado ? Date.now() - avisoLS > 60000 : !avisoLS) { avisoLS = Date.now(); toast('No se puede guardar en este navegador (' + e.name + '). La lista se perderá al cerrar; use «Opciones → Guardar y abrir → Guardar en archivo».', 'warn', 15000); } return false; }
 }
 function nuevaBase() { const b = { id: uid(), nombre: '', titulo: '', sol: '', tit: '', rega: '', fin: '', etq: '', items: [], puntos: [], creada: Date.now() }; b.nombre = nombreAuto(b); return b; }
 const NOMBRE_VIEJO = /^(Base territorial \d+|Base sin datos.*|Base importada|Base de SharePoint)( \((\d+|copia)\))*$/;
@@ -1205,9 +1196,18 @@ function munRega(r) {
 const textoMunRega = x => !x ? '' : x.n ? `${x.n} (${x.prov})` : x.prov ? `provincia de ${x.prov}, municipio ${x.mi} del INE` : '';
 const datosTxt = b => CAMPOS.filter(([k]) => String(b[k] || '').trim()).map(([k, et]) => { const v = String(b[k]).trim(), m = k === 'rega' && munRega(v); return et + ' ' + (k === 'fin' ? finQ(v) : v) + (m && m.n ? ` (${m.n})` : ''); }).join(' · ');
 let S = lsGet(LS.estado);
+let ESTADO_ROTO = false;
+try { const t = localStorage.getItem(LS.estado); if (t && (!S || typeof S !== 'object')) { ESTADO_ROTO = true; localStorage.setItem('bts.estado.roto', t); } } catch (e) {  }
+function sanearBase(b) {
+  b.items = (Array.isArray(b.items) ? b.items : []).filter(x => x && typeof x === 'object' && +x.pol && +x.par);
+  b.puntos = (Array.isArray(b.puntos) ? b.puntos : []).filter(p => p && typeof p === 'object' && p.lat != null && p.lon != null && isFinite(p.lat) && isFinite(p.lon));
+  if (b.dib) { b.dib = (Array.isArray(b.dib) ? b.dib : []).filter(t => t && Array.isArray(t.p) && t.p.length); if (!b.dib.length) delete b.dib; }
+  return b;
+}
 const YA_USADO = !!S;
 if (!S || typeof S !== 'object' || !S.bases) S = { bases: {}, cur: null, ajustes: {} };
-S.ajustes = Object.assign({ huso: 'auto', fondo: 'pnoa', ptsImp: true, prov: 6, mun: {}, modo: 'parcela' }, S.ajustes || {});
+for (const k of Object.keys(S.bases)) { const b = S.bases[k]; if (!b || typeof b !== 'object') delete S.bases[k]; else { if (!b.id) b.id = k; sanearBase(b); } }
+S.ajustes = Object.assign({ huso: 'auto', fondo: 'pnoa', ptsImp: true, prov: 6, mun: {}, modo: 'parcela' }, S.ajustes || {}); if (!S.ajustes.mun || typeof S.ajustes.mun !== 'object') S.ajustes.mun = {};
 if (S.ajustes.gestAntes) ajustesGestos(S.ajustes);
 function ajustesGestos(a) { const q = a.gestAntes; delete a.gestAntes; if (!q) return; for (const k of ['ordenBot', 'rejBot', 'despBot', 'mano', 'sinBotones', 'sinBotonesDer', 'sinCab']) if (q[k] === undefined || q[k] === null) delete a[k]; else a[k] = q[k]; }
 if (!['no', 'sigpac', 'parc', 'parcn', 'cat'].includes(S.ajustes.capa)) S.ajustes.capa = S.ajustes.catastro ? 'cat' : 'no';
@@ -1222,7 +1222,6 @@ for (const b of Object.values(S.bases)) if (b.etq === undefined) {
 }
 for (const b of Object.values(S.bases)) { limpiarEtq(b); b.nombre = nombreAuto(b); }
 if (!S.bases[S.cur]) S.cur = Object.keys(S.bases)[0];
-for (const b of Object.values(S.bases)) { b.items = Array.isArray(b.items) ? b.items : []; b.puntos = Array.isArray(b.puntos) ? b.puntos : []; if (b.dib && !Array.isArray(b.dib)) delete b.dib; }
 for (const b of Object.values(S.bases)) if (!b.fij && b.items.some(x => x.est)) b.fij = b.modificada || Date.now();
 const base = () => S.bases[S.cur];
 let tGuardar = null;
@@ -1230,10 +1229,30 @@ const huella = b => JSON.stringify([b.nombre, b.titulo, b.sol || '', b.tit || ''
 const HUELLAS = {};
 for (const b of Object.values(S.bases)) { if (!b.modificada) b.modificada = b.creada || Date.now(); HUELLAS[b.id] = huella(b); }
 if (!S.ajustes.dibSbYa) { S.ajustes.dibSbYa = true; if (S.ajustes.dibHalo === false) { for (const b of Object.values(S.bases)) if (b.dib && b.dib.length) b.dibSb = 1; setTimeout(() => guardar(), 0); } }
+const PEST = { txt: null, mod: {} }; try { PEST.txt = localStorage.getItem(LS.estado); } catch (e) {  }
+const notarPest = () => { PEST.mod = {}; for (const b of Object.values(S.bases)) PEST.mod[b.id] = b.modificada; }; notarPest();
+function juntarPestanas() {
+  let t = null; try { t = localStorage.getItem(LS.estado); } catch (e) { return; }
+  if (!t || t === PEST.txt) return; let o = null; try { o = JSON.parse(t); } catch (e) { return; }
+  PEST.txt = t; if (!o || !o.bases) return; const cur = S.cur; let otra = false;
+  const pon = (id, b) => { S.bases[id] = sanearBase(b); HUELLAS[id] = huella(b); delete HIST[id]; delete DIB.H[id]; if (id === cur) otra = true; };
+  for (const [id, b] of Object.entries(o.bases)) { if (!b || typeof b !== 'object') continue; const m = S.bases[id], u = PEST.mod[id];
+    if (!m) { if (u === undefined || b.modificada !== u) pon(id, b); }
+    else if (b.modificada === m.modificada && huella(b) === huella(m)) { if (b.sp === b.modificada && m.sp !== m.modificada) { m.sp = b.sp; m.anc = b.anc; } }
+    else if ((m.modificada === u && b.modificada !== u) || huella(b) === huella(m)) pon(id, b);
+    else if (b.modificada !== u || m.modificada === u) { m.modificada = Date.now(); const c = JSON.parse(JSON.stringify(b)); c.id = uid(); c.etq = ((c.etq || '') + ' (de otra pestaña)').trim(); delete c.sp; delete c.anc; c.nombre = nombreAuto(c); pon(c.id, c);
+      toast(`${cq(m.nombre)} se ha cambiado también en otra pestaña: se quedan las dos, y la otra acaba en «(de otra pestaña)».`, 'warn', 15000); } }
+  for (const id of Object.keys(S.bases)) if (!o.bases[id] && PEST.mod[id] !== undefined && S.bases[id].modificada === PEST.mod[id]) { delete S.bases[id]; if (id === cur) otra = true; }
+  if (!Object.keys(S.bases).length) { const nb = nuevaBase(); nb.modificada = nb.creada; S.bases[nb.id] = nb; HUELLAS[nb.id] = huella(nb); }
+  if (!S.bases[S.cur]) S.cur = Object.keys(S.bases)[0]; notarPest();
+  setTimeout(() => { if (otra) cambiarBase(); else pintarBases(); }, 0);
+}
+function escribirEstado() { juntarPestanas(); const ok = lsSet(LS.estado, S); notarPest(); return ok; }
+window.addEventListener('storage', e => { if (e.key === LS.estado && e.newValue && !tGuardar) juntarPestanas(); });
 function guardar() {
   for (const b of Object.values(S.bases)) { b.nombre = nombreAuto(b); const h = huella(b); if (HUELLAS[b.id] !== h) { HUELLAS[b.id] = h; b.modificada = Date.now(); } }
   notarHist(); marcarSinGrabar();
-  clearTimeout(tGuardar); tGuardar = setTimeout(() => { tGuardar = null; lsSet(LS.estado, S); }, 150);
+  clearTimeout(tGuardar); tGuardar = setTimeout(() => { tGuardar = null; escribirEstado(); }, 150);
 }
 const HIST = {};
 const claveHist = b => JSON.stringify([b.fij || 0, b.items.map(x => [x.ord, x.p, x.m, x.a, x.z, x.pol, x.par, x.rec || 0, x.est || ''])]);
@@ -1263,7 +1282,7 @@ function botonesHist() {
   const b = base(); if (!b) return; const H = histDe(b);
   for (const [s, v] of [['#btDeshacer', H.pila.length], ['#btRehacer', H.rehacer.length], ['#chipCampo .des', H.pila.length], ['#chipCampo .reh', H.rehacer.length]]) { const e = document.querySelector(s); if (e) e.disabled = !v; }
 }
-function guardarYa() { guardar(); clearTimeout(tGuardar); tGuardar = null; lsSet(LS.estado, S); }
+function guardarYa() { guardar(); clearTimeout(tGuardar); tGuardar = null; return escribirEstado(); }
 const baseVacia = b => !b.items.length && !b.puntos.length && !(b.dib && b.dib.length) && !b.sol && !b.tit && !b.rega && !b.fin;
 const conDib = b => b.dib && b.dib.length ? ' y un dibujo' : '';
 const sinGrabar = b => !!S.ajustes.paUrl && !b.prac && !baseVacia(b) && b.sp !== b.modificada;
@@ -1349,21 +1368,28 @@ let SALIDA_QUERIDA = 0;
 const salidaQuerida = () => { SALIDA_QUERIDA = Date.now(); };
 window.addEventListener('beforeunload', e => {
   if (Date.now() - SALIDA_QUERIDA < 5000) return;
-  const n = Object.values(S.bases).filter(sinGrabar).length; if (!n) return;
+  const n = Object.values(S.bases).filter(sinGrabar).length; if (!n && !LS_MAL) return;
   e.preventDefault(); e.returnValue = '';
 });
 window.addEventListener('pagehide', () => { if (tGuardar) guardarYa(); });
 
 let CACHE = lsGet(LS.cache) || {};
 function cacheSet(k, rec) {
-  CACHE[k] = { t: Date.now(), rec };
+  CACHE[k] = { t: Date.now(), rec }; if (!tCache) tCache = setTimeout(() => cacheYa(k), 400);
+}
+let tCache = null;
+function cacheYa(k) { if (!tCache) return; clearTimeout(tCache); tCache = null; guardarCache(k); }
+window.addEventListener('pagehide', () => cacheYa());
+function recortarCache(k) {
+  const enUso = new Set(Object.values(S.bases).flatMap(b => b.items.map(clave)));
+  const viejas = Object.keys(CACHE).sort((a, b) => (enUso.has(a) - enUso.has(b)) || (CACHE[a].t - CACHE[b].t));
+  viejas.slice(0, Math.max(1, Math.ceil(viejas.length / 3))).forEach(x => { if (x !== k) delete CACHE[x]; }); if (k === undefined) guardarCache();
+}
+function guardarCache(k) {
+  if (tCache) { clearTimeout(tCache); tCache = null; }
   for (let i = 0; i < 6; i++) {
     try { localStorage.setItem(LS.cache, JSON.stringify(CACHE)); return; }
-    catch (e) {
-      const enUso = new Set(Object.values(S.bases).flatMap(b => b.items.map(clave)));
-      const viejas = Object.keys(CACHE).sort((a, b) => (enUso.has(a) - enUso.has(b)) || (CACHE[a].t - CACHE[b].t));
-      viejas.slice(0, Math.max(1, Math.ceil(viejas.length / 3))).forEach(x => { if (x !== k) delete CACHE[x]; });
-    }
+    catch (e) { if (!Object.keys(CACHE).length) return; recortarCache(k || ''); }
   }
 }
 
@@ -1396,8 +1422,10 @@ function limitador(n) {
 const limParc = limitador(3), limRec = limitador(6);
 const urlRecintos = it => `${SIGPAC}/ogcapi/collections/recintos/items?f=json&provincia=${it.p}&municipio=${it.m}&agregado=${it.a}&zona=${it.z}&poligono=${it.pol}&parcela=${it.par}&sortby=dn_pk&limit=1000`;
 async function getTodas(url, ms) {
-  const j = await getJSON(url, ms), fs = (j.features || []).slice(), n = +j.numberMatched || 0, pag = fs.length;
+  const incompleta = () => { const e = new Error('El SIGPAC ha mandado los datos incompletos.'); e.humano = true; return e; };
+  const j = await getJSON(url, ms); if (!j || !Array.isArray(j.features)) throw incompleta(); const fs = j.features.slice(), n = +j.numberMatched || 0, pag = fs.length;
   if (pag && n > pag) { const ps = []; for (let o = pag; o < n; o += pag) ps.push(limRec(() => getJSON(url + '&offset=' + o, ms))); for (const r of await Promise.all(ps)) fs.push(...(r.features || [])); }
+  if (fs.length < n) throw incompleta();
   return fs;
 }
 const LISTAS = new Map();
@@ -1446,7 +1474,7 @@ function nomCuenta(n, items) {
 }
 
 async function descargarParcela(it) {
-  const feats = (await getTodas(urlRecintos(it), 60000)).filter(f => f && f.geometry && f.properties);
+  const feats = await getTodas(urlRecintos(it), 60000); if (feats.some(f => !f || !f.geometry || !f.properties)) { const e = new Error('El SIGPAC ha mandado algún recinto sin su contorno.'); e.humano = true; throw e; }
   return Promise.all(feats.map(f => limRec(async () => {
     const pr = f.properties;
     const r = { r: +pr.recinto, g: f.geometry, pend: pr.pendiente_media, alt: pr.altitud };
@@ -1465,18 +1493,24 @@ async function cargarParcela(it, forzar) {
   if (d && !forzar && (d.st === 'cargando' || d.fresco || d.st === 'noexiste')) return;
   const c = CACHE[k];
   DATA.set(k, c ? { st: 'ok', rec: c.rec, cacheT: c.t, refrescando: true } : { st: 'cargando' });
-  pintar();
+  pintarLuego(true);
   try {
     const rec = await limParc(() => descargarParcela(it));
-    if (!rec.length) { DATA.set(k, { st: 'noexiste' }); delete CACHE[k]; }
+    if (!rec.length) DATA.set(k, c ? { st: 'ok', rec: c.rec, cacheT: c.t, aviso: 'ahora el SIGPAC no encuentra esta parcela' } : { st: 'noexiste' });
     else { DATA.set(k, { st: 'ok', rec, fresco: true }); cacheSet(k, rec); }
   } catch (e) {
     DATA.set(k, c ? { st: 'ok', rec: c.rec, cacheT: c.t, aviso: e.message } : { st: 'error', err: e.message });
   }
   const dn = DATA.get(k);
   if (PEND_COMP.has(k) && dn && dn.st === 'ok') { PEND_COMP.delete(k); revisarCompletas(k); }
-  if (c && dn && dn.st === 'ok' && JSON.stringify(dn.rec) === JSON.stringify(c.rec)) { pintarLista(); pintarTotales(); estadoCampo(); return; }
-  pintar();
+  if (c && dn && dn.st === 'ok' && JSON.stringify(dn.rec) === JSON.stringify(c.rec)) { pintarLuego(false); return; }
+  pintarLuego(true);
+}
+const PIN = { t: null, todo: false, ult: 0, dur: 0 };
+function pintarLuego(todo) {
+  PIN.todo = PIN.todo || todo; if (PIN.t) return;
+  PIN.t = setTimeout(() => { PIN.t = null; const t0 = performance.now(), t = PIN.todo; PIN.todo = false; if (t) pintar(); else { pintarLista(); pintarTotales(); estadoCampo(); } PIN.ult = performance.now(); PIN.dur = PIN.ult - t0; },
+    Math.max(0, Math.min(400, PIN.ult + 4 * PIN.dur - performance.now())));
 }
 function resumen(rec) {
   const usos = {}; let sup = 0, calc = false;
@@ -1518,14 +1552,19 @@ function analizarFrase(norm) {
   const ok = [], malos = [];
   const POL = /^(pol|pols|polig|poligonos?)$/, PAR = /^(par|parc|parcelas?)$/;
   const SALTA = /^(rec|mun|term|prov|agr|zon|hoj|sup|ref|cat|coor|utm|huso|cod)/;
-  const UNIDAD = /^(ha|has|hect\w*|m|m2|metros?|ca|as)$/;
+  const UNIDAD = /^(ha|has|hect\w*|m|m2|metros?|ca|as|km|kms|kilometros?|fanegas?|celemin\w*|areas?|centiareas?|euros?)$/;
+  const MES = /^(enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep?tiembre|octubre|noviembre|diciembre)$/;
+  const CUENTA = t => /s$/.test(t) && t.length > 3 && !/(ad|id|it|ch|uest|iert)[ao]s$/.test(t) && !/(ntes|ales)$/.test(t) && !/^(ambas|ambos|todas|todos|propias|propios|rusticas|rusticos|juntas|unidas|cuyas|cuyos|estas|estos|entre|mas|tres|seis|dos|limitrofes|proximas|proximos|vecinas|contiguas|otras|otros|pols|parcs?|parcelas|poligonos|respectivas)$/.test(t) && !UNIDAD.test(t);
+  norm = norm.replace(/\(([^()]*)\)/g, (t, x) => /[a-zñ]/.test(x) && !/\b(pol|par)/.test(x) ? ' '.repeat(t.length) : t);
   const ENLACE = /^(y|e|o|la|las|el|los|n|no|num|numeros?|nums|de|del|en)$/, RANGO = /^(a|al|hasta)$/, MAS = /^(asi|como|ademas|tambien)$/;
   const toks = [...norm.matchAll(/(\d+)\s*\/\s*(\d+)|\d+(?:[.,]\d+)?|[a-zñ]+/g)];
   let pol = null, modo = null, grupo = [], prev = null, prev2 = null, desde = null, detras = false, aparte = false, varios = null, deLista = false, suelto = false, fin = 0;
+  let cortada = false, nomPar = false;
+  const dudoso = (n, que) => { malos.push(`parcela ${n} (¿${que}?)`); desde = null; };
   const vistos = new Set(), cual = l => l.slice(0, -1).join(', ') + ' o ' + l[l.length - 1];
   const duda = l => { for (const n of grupo) malos.push(`parcela ${n} (¿del polígono ${cual(l)}?)`); for (const x of l) vistos.delete(x); grupo = []; };
   const cerrar = p => { if (p == null && varios) return duda(varios); for (const n of grupo) p == null ? malos.push(`parcela ${n} (falta el polígono)`) : ok.push({ pol: p, par: n }); grupo = []; };
-  const ponPol = n => { pol = n; vistos.add(n); varios = null; modo = 'par'; aparte = suelto = false; };
+  const ponPol = n => { pol = n; vistos.add(n); varios = null; modo = 'par'; aparte = suelto = cortada = nomPar = false; };
   const reparte = () => { if (!varios || grupo.length !== varios.length) return; grupo.forEach((n, i) => ok.push({ pol: varios[i], par: n })); grupo = []; };
   const finLista = () => {
     if (varios.length === 1) { const n = varios[0]; if (deLista) { cerrar(n); detras = true; } ponPol(n); } else { pol = null; modo = deLista ? null : 'par'; } };
@@ -1542,7 +1581,10 @@ function analizarFrase(norm) {
   for (let i = 0; i < toks.length; i++) {
     const t = toks[i][0], sig = toks[i + 1] && toks[i + 1][0], ini = toks[i].index;
     const sep = norm.slice(fin, ini), luego = norm.slice(ini + t.length, sig ? toks[i + 1].index : norm.length);
+    if (cortada && /^[\s\S]*(;|\.\s)/.test(sep) && !/^\s*\.?\s*$/.test(sep)) cortada = false;
+    if (modo === 'par' && grupo.length && pol != null && !detras && !aparte && /^\s*\.\s/.test(sep)) { if (!PAR.test(t) && !POL.test(t) && !ENLACE.test(t) || /^(el|los)$/.test(t)) { cerrar(pol); modo = null; cortada = /^\d/.test(t); } }
     if (/^[a-zñ]/.test(t)) {
+      if (modo === 'par' && UNIDAD.test(t) && toks[i - 1] && /^\d/.test(toks[i - 1][0])) { prev2 = prev; prev = t; desde = null; continue; }
       const rango = modo === 'par' && RANGO.test(t) && grupo.length;
       if (modo === 'pols' && varios.length && !ENLACE.test(t)) finLista();
       if (t === 'respectivamente') reparte();
@@ -1557,17 +1599,33 @@ function analizarFrase(norm) {
         }
         if (/s$/.test(t) && modo !== 'polDuda') { deLista = modo === 'polDe'; modo = 'pols'; varios = []; }
       }
-      else if (PAR.test(t)) { if (grupo.length) { cerrar(pol); aparte = true; } modo = 'par'; suelto = false; }
-      else if (SALTA.test(t)) modo = 'salta';
+      else if (PAR.test(t)) { if (grupo.length) { cerrar(pol); aparte = true; } modo = 'par'; suelto = cortada = false; nomPar = true; }
+      else if (SALTA.test(t)) { if (modo === 'par' || modo === 'salta') cortada = modo === 'par' ? false : cortada; modo = 'salta'; }
       else if (MAS.test(t) && modo === 'par' && pol != null) { if (grupo.length && !detras) { cerrar(pol); } aparte = suelto = true; }
-      else if (!ENLACE.test(t) && !rango && modo !== 'salta') { if (grupo.length && pol != null && !detras && !aparte) cerrar(pol); modo = null; }
+      else if (!ENLACE.test(t) && !rango && modo !== 'salta') { if (grupo.length && pol != null && !detras && !aparte) cerrar(pol); if (modo === 'par' && pol != null) cortada = true; modo = null; }
       desde = rango ? grupo[grupo.length - 1] : null;
       prev2 = prev; prev = t; continue;
     }
     const pv = prev; prev = prev2 = null; fin = ini + t.length;
+    if (ini && norm[ini - 1] === 'm') { desde = null; continue; }
+    if (/^(a|as)$/.test(sig) && pv && UNIDAD.test(pv)) { i++; desde = null; continue; }
     if (sig && UNIDAD.test(sig)) { desde = null; continue; }
+    const enLista = modo === 'par' && grupo.length && (pol != null || varios), suelta = /^\d+$/.test(t);
+    if (modo === null && cortada && suelta && pol != null) {
+      if ((pv === 'y' || pv === 'e' || pv === 'la' || /^\s*\.\s+$/.test(sep)) && !(+t >= 1900 && +t < 2100) && (!sig || /^\d/.test(sig) || ENLACE.test(sig) || POL.test(sig) || PAR.test(sig)) && !(/^del?$/.test(sig) && toks[i + 2] && MES.test(toks[i + 2][0]))) dudoso(t, 'es del polígono ' + pol);
+      continue;
+    }
+    if (enLista && suelta && desde == null) {
+      const sig2 = toks[i + 2] && toks[i + 2][0];
+      if (sig && CUENTA(sig) && !(SALTA.test(sig) && sig2 && /^\d/.test(sig2))) { dudoso(t, `o son ${t} ${sig}`); continue; }
+      if (pv === 'de') { dudoso(t, 'o es otra cosa'); continue; }
+      if (detras && pv === 'del') { cerrar(+t); detras = true; ponPol(+t); continue; }
+      if (pv === 'del' && pol != null && !aparte) { duda([pol, +t]); continue; }
+    }
+    if (modo === 'par' && suelta && /^\s*-\s*$/.test(luego) && sig && /^\d+$/.test(sig) && +sig > +t) { dudoso(t + '-' + sig, `de la ${t} a la ${sig}, o solo esas dos`); i++; fin = toks[i].index + sig.length; continue; }
+    if (modo === 'par' && pol != null && !nomPar && !grupo.length && suelta && /^(y|e|o)$/.test(pv) && sig && PAR.test(sig)) { varios = [pol, +t]; vistos.add(+t); pol = null; continue; }
     if (toks[i][1] != null) {
-      if (modo === 'par' && pol != null) grupo.push(+toks[i][1], +toks[i][2]);
+      if (modo === 'par' && (pol != null || grupo.length)) dudoso(t.replace(/\s/g, ''), 'son dos parcelas, o polígono y parcela');
       else if (modo === 'par' || modo === 'pol' || modo === 'polDe') ok.push({ pol: +toks[i][1], par: +toks[i][2] });
       desde = null; continue;
     }
@@ -1799,6 +1857,7 @@ $('#dTexto').open = S.ajustes.texto !== false;
 $('#dTexto').addEventListener('toggle', e => { S.ajustes.texto = e.target.open; guardar(); });
 
 $('#btAdd').onclick = async () => {
+  const cur0 = S.cur;
   const p = +selProv.value;
   let m = +selMun.value || +$('#munCod').value;
   const pm = $('#parseMsg'); pm.innerHTML = '';
@@ -1814,6 +1873,7 @@ $('#btAdd').onclick = async () => {
   if (sinMun.length) { pm.innerHTML = `<div class="msg err">No se ha podido saber el código de estos municipios: <b>${esc(sinMun.join(', '))}</b>. Compruebe el nombre y la conexión.</div>`; return; }
   const vistos = new Set(), lista = [];
   for (const x of ok) { const k = (x.mun ? x.mun + ' ' : '') + etq(x); if (vistos.has(k)) { toast(`${x.rec ? 'El recinto' : 'La parcela'} ${k} está repetid${x.rec ? 'o' : 'a'} en lo que ha escrito; solo se añade una vez.`, 'warn'); continue; } vistos.add(k); lista.push(Object.assign({ p, m, mn, a, z, pol: x.pol, par: x.par }, x.mun ? Object.assign({ a: x.a || 0, z: x.z || 0 }, muns.get(x.mun + x.prov)) : {}, x.rec ? { rec: x.rec } : {})); }
+  if (S.cur !== cur0) { toast('No se han añadido las parcelas: se ha cambiado de base mientras se buscaban.', 'warn', 8000); return; }
   const n = anadir(lista);
   if (!malos.length) $('#inPares').value = ''; else if (ok.some(x => x.mun)) $('#inPares').value = malos.join('\n');
   if (resT) pm.insertAdjacentHTML('afterbegin', `<div class="msg ${/Falta|La tabla tiene/.test(resT) ? 'warn' : 'ok'}">${resT}</div>`);
@@ -2405,7 +2465,7 @@ $('#lista').addEventListener('click', e => {
 });
 $('#btRenum').onclick = () => { if (conCandado()) return; base().items.forEach((it, i) => it.ord = i + 1); guardar(); pintar(); toast('Parcelas renumeradas de 1 a ' + base().items.length + '.'); };
 $('#btVaciar').onclick = () => { if (conCandado()) return; const b = base(); if (!b.items.length) return; if (!confirm(`¿Quitar las ${b.items.length} parcelas de ${cq(b.nombre)}? Los puntos guardados se conservan.`)) return; b.items = []; delete b.fij; guardar(); pintar(); };
-$('#btRetry').onclick = () => { let n = 0; for (const it of base().items) { const d = datos(it); if (d && (d.st === 'error' || d.aviso || (d.st === 'ok' && resumen(d.rec).calc))) { cargarParcela(it, true); n++; } } toast(n ? `Reintentando ${n} parcela(s)…` : 'No hay parcelas fallidas.'); };
+$('#btRetry').onclick = () => { let n = 0; for (const it of base().items) { const d = datos(it); if (d && (d.st === 'error' || d.st === 'noexiste' || d.aviso || (d.st === 'ok' && resumen(d.rec).calc))) { cargarParcela(it, true); n++; } } toast(n ? `Reintentando ${n} parcela(s)…` : 'No hay parcelas fallidas.'); };
 
 function pintarResumenMapa(t) {
   const el = $('#resumenMapa'); if (!el) return;
@@ -3156,13 +3216,12 @@ function globosEnMarcha() {
   });
 }
 function programarGlobos(ms = 200) { clearTimeout(GLB.t); GLB.t = setTimeout(() => { try { recolocarGlobos(); } catch (e) { console.warn('recolocarGlobos', e); } }, ms); }
-function anillosParcela(rec) {
+function anillosDe(rec) {
   const R = []; for (const r of rec) { const polys = r.g.type === 'Polygon' ? [r.g.coordinates] : r.g.type === 'MultiPolygon' ? r.g.coordinates : [];
     for (const p of polys) for (const ring of p) R.push(ring.map(c => L.latLng(c[1], c[0]))); }
   return R;
 }
 function deslizando(el) { const c = el && el.firstElementChild; if (!c) return [0, 0]; const t = getComputedStyle(c).translate; if (!t || t === 'none') return [0, 0]; const v = t.split(' ').map(parseFloat); return [v[0] || 0, v[1] || 0]; }
-function moverGlobo(mk, ll) { moverGlobos([[mk, ll]]); }
 function moverGlobos(lista) {
   const va = []; for (const [mk, ll] of lista) { const ant = mk.getLatLng(); if (ant.equals(ll)) continue; const el = mk.getElement(); if (!el) { mk.setLatLng(ll); continue; } va.push({ mk, ll, el, t: deslizando(el), a: ptPantalla(map, ant) }); }
   if (!va.length) return;
@@ -3768,13 +3827,18 @@ function partirPor(R, D, TOL = 3) {
   const ln = lineaIman(R, true), EPS = 0.8, den = (x, y) => dentroDe(R, x, y) && !cercaEn(ln, x, y, EPS);
   const M = []; for (let i = 0; i < D.length; i++) { if (i) { const a = D[i - 1], b = D[i], n = Math.min(400, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2)); for (let k = 1; k < n; k++) M.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, 0]); } M.push([D[i][0], D[i][1], 1]); }
   const en = M.map(q => den(q[0], q[1]));
+  const corta = (k, paso) => { const o = M[k]; for (let i = k; M[i + paso]; i += paso) { const a = M[i], b = M[i + paso]; let m = null, md = Infinity;
+      for (let j = 1; j < ln.P.length; j++) { const x = cruce(a, b, ln.P[j - 1], ln.P[j]); if (x) { const d = Math.hypot(x[0] - a[0], x[1] - a[1]); if (d < md) { md = d; m = x; } } }
+      if (m) { const c = cercaEn(ln, m[0], m[1], 0.05); if (c) { c.d = 0; c.i = i; } return c; }
+      if (en[i + paso] || Math.hypot(b[0] - o[0], b[1] - o[1]) > 80) return null;
+      if (!M[i + 2 * paso]) { const c = cercaEn(ln, b[0], b[1], EPS); if (c) { c.d = 0; c.i = i + paso; } return c; } } return null; };
   const orilla = (f, d) => {
     if (!f) { return cercaEn(ln, d[0], d[1], TOL); }
     let a = f, b = d; for (let i = 0; i < 14; i++) { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (den(m[0], m[1])) b = m; else a = m; } return cercaEn(ln, b[0], b[1], TOL); };
   for (let i = 0; i < M.length; i++) { if (!en[i]) continue; let j = i; while (j + 1 < M.length && en[j + 1]) j++;
-    const A = orilla(M[i - 1], M[i]), B = orilla(M[j + 1], M[j]), falta = Math.max(M[i - 1] || !A ? 0 : A.d, M[j + 1] || !B ? 0 : B.d);
+    const A = corta(i, -1) || orilla(M[i - 1], M[i]), B = corta(j, 1) || orilla(M[j + 1], M[j]), falta = Math.max(M[i - 1] || !A ? 0 : A.d, M[j + 1] || !B ? 0 : B.d);
     if (A && B && A.s !== B.s && (falta <= 3 || falta < 0.3 * Math.hypot(M[j][0] - M[i][0], M[j][1] - M[i][1]))) {
-      const corte = M.slice(i, j + 1).filter(q => q[2]).map(q => [q[0], q[1]]), s1 = B.s > A.s ? B.s : B.s + ln.T;
+      const corte = M.slice(A.i === undefined ? i : Math.min(i, A.i), (B.i === undefined ? j : Math.max(j, B.i)) + 1).filter(q => q[2]).map(q => [q[0], q[1]]), s1 = B.s > A.s ? B.s : B.s + ln.T;
       const uno = caminoLinde(ln, A.s, s1).concat(corte.slice().reverse()), dos = caminoLinde(ln, s1, A.s + ln.T).concat(corte);
       if (areaPl(uno) > 20 && areaPl(dos) > 20) return [uno, dos];
     }
@@ -3806,7 +3870,7 @@ function medidasDib(b) {
 }
 
 const marcada = t => t.e === 'n' || t.e === 'q', firmaMarcas = a => JSON.stringify(a.filter(marcada));
-const claveBaseDib = b => b.items.map(it => { const d = datos(it); return it.id + (it.est || '') + (d && d.st === 'ok' ? d.rec.length : '-'); }).join();
+const claveBaseDib = b => b.items.map(it => { const d = datos(it); return it.id + clave(it) + '/' + (it.rec || 0) + (it.est || '') + (d && d.st === 'ok' ? d.rec.length : '-'); }).join();
 function sumaDib(b, figs) {
   const F = figs.map(t => ({ e: t.e, p: anilloLimpio(t.p) })).filter(f => f.p); if (!F.length) return { n: 0, q: 0 };
   const h = GEO.husoDe(F[0].p[0][1]), m = (la, lo) => { const u = GEO.aUTM(la, lo, h); return [u.x, u.y]; };
@@ -4114,7 +4178,7 @@ if (HAY_MAPA) {
   ponerSoloFondo(false);
   $('#btQuitarCandado').onclick = () => ponerCandado(false);
   if (window.__btsAbrirLibre) ponerCandado(S.ajustes.candado, true);
-  else { ponerCandado(true, true); const b0 = base(); if (b0 && b0.items.length && !b0.fij) { b0.fij = Date.now(); guardar(); } }
+  else { ponerCandado(true, true); const b0 = base(); if (b0 && b0.items.length && !b0.fij) { b0.fij = Date.now(); delete HIST[b0.id]; histDe(b0); guardar(); botonesHist(); } }
   const Enc = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
     const d = L.DomUtil.create('div', 'ctl leaflet-bar');
     d.innerHTML = '<button id="btEncuadre" title="Encuadrar las parcelas y los puntos de la base" aria-label="Encuadrar las parcelas y los puntos de la base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg></button>';
@@ -4760,7 +4824,7 @@ function menuChincheta(paso) {
   menuCtx = L.popup({ maxWidth: 280, closeOnClick: false, offset: L.point(0, -40), autoPanPaddingTopLeft: [10, 10], autoPanPaddingBottomRight: [10, GPS.watch !== null ? 70 : 20] }).setLatLng(ll).setContent(box).openOn(map);
 }
 
-function contorno(rec) {
+function contornoDe(rec) {
   const cnt = new Map(), segs = [];
   const kp = c => c[0].toFixed(8) + ',' + c[1].toFixed(8);
   for (const r of rec) {
@@ -4772,7 +4836,11 @@ function contorno(rec) {
   }
   return segs.filter(s => cnt.get(s[0]) === 1).map(s => [[s[1][1], s[1][0]], [s[2][1], s[2][0]]]);
 }
-function puntoEtiqueta(rec) {
+const MEMO_PE = new WeakMap(), MEMO_CT = new WeakMap(), MEMO_AN = new WeakMap();
+const unaVez = (M, f) => rec => { let v = M.get(rec); if (v === undefined) { v = f(rec); M.set(rec, v); } return v; };
+const contorno = unaVez(MEMO_CT, contornoDe), anillosParcela = unaVez(MEMO_AN, anillosDe), puntoEtiq = unaVez(MEMO_PE, puntoEtiquetaDe);
+function puntoEtiqueta(rec) { const v = puntoEtiq(rec); return Array.isArray(v) ? v.slice() : v; }
+function puntoEtiquetaDe(rec) {
   try {
     const R = []; let lat0 = null;
     for (const r of rec) { const polys = r.g.type === 'Polygon' ? [r.g.coordinates] : r.g.type === 'MultiPolygon' ? r.g.coordinates : []; for (const p of polys) for (const ring of p) { if (lat0 == null) lat0 = ring[0][1]; R.push(ring); } }
@@ -5080,7 +5148,8 @@ function zonasBase(b) {
     if (R.length) E.push({ it, R, c: unirCajas(R.map(x => x.c)), o: it.ord }); }
   for (const t of figs) { if (h == null) h = GEO.husoDe(t.p[0][1]); const a = anilloUTM(t.p.concat([t.p[0]]), h); E.push({ t, R: [a], c: a.c, o: 1e9 }); }
   const g = E.map((_, i) => i), raiz = i => { while (g[i] !== i) i = g[i] = g[g[i]]; return i; };
-  for (let i = 0; i < E.length; i++) for (let j = 0; j < i; j++) { const a = raiz(i), c = raiz(j); if (a === c || dCajas(E[i].c, E[j].c) >= ZONA_SEP) continue; if (distAnillos(E[i].R, E[j].R, ZONA_SEP, true)) g[a] = c; }
+  const dentroR = (a, b) => { const q = a.R[0].P[0]; return b.R.some(x => q[0] >= x.c[0] && q[0] <= x.c[2] && q[1] >= x.c[1] && q[1] <= x.c[3] && dentroDe(x.P, q[0], q[1])); };
+  for (let i = 0; i < E.length; i++) for (let j = 0; j < i; j++) { const a = raiz(i), c = raiz(j); if (a === c || dCajas(E[i].c, E[j].c) >= ZONA_SEP) continue; if (dentroR(E[i], E[j]) || dentroR(E[j], E[i]) || distAnillos(E[i].R, E[j].R, ZONA_SEP, true)) g[a] = c; }
   const G = new Map(); E.forEach((e, i) => { const k = raiz(i); if (!G.has(k)) G.set(k, []); G.get(k).push(e); });
   const z = [...G.values()].sort((a, c) => Math.min(...a.map(e => e.o)) - Math.min(...c.map(e => e.o))).map(es => {
     const vivas = es.filter(e => !e.it || e.it.est !== 'quitada'), R = (vivas.length ? vivas : es).flatMap(e => e.R);
@@ -5184,12 +5253,12 @@ function clicMapa(e) {
   abrirPopup(e.latlng, {});
 }
 async function anadirEnPunto(lat, lon) {
-  const s = toast('Buscando la parcela en el SIGPAC…');
+  const s = toast('Buscando la parcela en el SIGPAC…'), cur = S.cur, enRec = S.ajustes.modo === 'recinto';
   try {
     const q = await consultaPunto(lat, lon);
     if (!q) { toast('En ese punto no hay ningún recinto SIGPAC.', 'warn'); return; }
     const mn = await nombreMun(q.provincia, q.municipio);
-    const enRec = S.ajustes.modo === 'recinto';
+    if (S.cur !== cur) { toast('La parcela tocada no se ha añadido: mientras contestaba el SIGPAC se ha cambiado de base.', 'warn', 8000); return; }
     const habia = base().items.length;
     anadir([Object.assign({ p: +q.provincia, m: +q.municipio, mn, a: +q.agregado || 0, z: +q.zona || 0, pol: +q.poligono, par: +q.parcela }, enRec ? { rec: +q.recinto } : {})]);
     const n = base().items.length > habia;
@@ -5197,12 +5266,13 @@ async function anadirEnPunto(lat, lon) {
   } catch (e) { toast(e.message, 'err'); }
   s.parentNode && s.parentNode.remove();
 }
+const limpiaPunto = q => { for (const k of ['provincia', 'municipio', 'agregado', 'zona', 'poligono', 'parcela', 'recinto']) if (q && q[k] != null) q[k] = +q[k] || 0; return q; };
 async function consultaPunto(lat, lon) {
   if (navigator.onLine === false) { const q = await puntoGuardado(lat, lon); if (q !== undefined) return q; throw new Error('Sin conexión: no se puede consultar el SIGPAC, y aquí no hay parcelas SIGPAC guardadas en el aparato («Mapa sin cobertura»).'); }
   try {
     const j = await getJSON(urlPunto(lat, lon), 30000);
     const f = j && j.features && j.features[0];
-    return f ? f.properties : null;
+    return f ? limpiaPunto(f.properties) : null;
   } catch (e) { const q = await puntoGuardado(lat, lon).catch(() => undefined); if (q !== undefined) return q; throw e; }
 }
 async function puntoGuardado(lat, lon) {
@@ -5275,6 +5345,7 @@ async function resaltar(q, lat, lon, rec, si) {
   if (ya) return true;
   const recs = await recintosToque(q, lat, lon, rec);
   if (!recs.length) { toast('No se ha podido encontrar el contorno en las parcelas SIGPAC.', 'warn'); return false; }
+  if (RES.m.has(k)) return true;
   const col = colorEnBase(q, rec), g = L.featureGroup();
   g.addLayer(L.geoJSON({ type: 'FeatureCollection', features: recs.map(r => ({ type: 'Feature', geometry: r.g, properties: {} })) },
     { style: { stroke: false, fillColor: col ? aclarar(col, 0.55) : '#ffffff', fillOpacity: col ? 0.6 : 0.45 }, interactive: false, renderer: RES.rend, pane: 'resalte' }));
@@ -5287,10 +5358,10 @@ async function resaltar(q, lat, lon, rec, si) {
 }
 async function anadirResaltadas() {
   if (conCandado()) return; const gs = [...RES.m.values()]; if (!gs.length) { toast('No hay nada resaltado.', 'warn'); return; }
-  const its = [];
+  const its = [], cur = S.cur;
   for (const g of gs) { const q = g.q; const mn = await nombreMun(q.provincia, q.municipio).catch(() => '');
     its.push(Object.assign({ p: +q.provincia, m: +q.municipio, mn, a: +q.agregado || 0, z: +q.zona || 0, pol: +q.poligono, par: +q.parcela }, g.rec ? { rec: g.rec } : {})); }
-  const antes = base().items.length; anadir(its); const n = base().items.length - antes;
+  if (S.cur !== cur) return; const antes = base().items.length; anadir(its); const n = base().items.length - antes;
   quitarResaltes();
   toast(n ? `Añadid${n === 1 ? (gs[0].rec ? 'o 1 recinto' : 'a 1 parcela') : 'as ' + n} de lo resaltado${base().fij ? ' (nuevas, en azul)' : ''}.` : 'Lo resaltado ya estaba en la base.', n ? 'ok' : 'warn');
 }
@@ -5423,10 +5494,16 @@ function trozoEn(lat, lon) {
   const b = base(), tr = trazosDe(b); let m = null; for (const e of medidasDib(b)) { const c = e.c || (tr[e.i] && anilloLimpio(tr[e.i].p) || []).map(q => [q[1], q[0]]); if (c.length > 2 && dentroDe(c, lon, lat) && (!m || e.ha < m.ha)) m = e; } return m; }
 const txtVa = (p, corto) => { const v = p.va; if (!v) return ''; const t = v[0] === 't' && trozoEn(p.lat, p.lon), par = v[5] ? `Pol. ${v[5]} Parc. ${v[6]}${v[0] === 'r' && v[7] ? ' Rec. ' + v[7] : ''}` : '';
   return t ? `trozo de ${ha(t.ha)} ha*${par ? ' de ' + par : ''}` : par; };
+function recintoAqui(lat, lon) {
+  for (const it of base().items) { const d = DATA.get(clave(it)); if (!d || d.st !== 'ok') continue;
+    for (const r of d.rec) for (const pol of (r.g.type === 'Polygon' ? [r.g.coordinates] : r.g.coordinates)) if (dentroDe(pol[0], lon, lat) && !pol.slice(1).some(h => dentroDe(h, lon, lat))) return { provincia: it.p, municipio: it.m, agregado: it.a, zona: it.z, poligono: it.pol, parcela: it.par, recinto: r.r }; }
+  return null;
+}
 async function unirNota(p, va) {
-  let q = null; try { q = await consultaPunto(p.lat, p.lon); } catch (e) {  }
+  let q = recintoAqui(p.lat, p.lon); if (!q) { p.va = [va, 0, 0, 0, 0, 0, 0, 0]; try { q = await consultaPunto(p.lat, p.lon); } catch (e) { return false; } }
   if (!q && va !== 't') { delete p.va; return; } p.va = [va, +(q && q.provincia) || 0, +(q && q.municipio) || 0, +(q && q.agregado) || 0, +(q && q.zona) || 0, +(q && q.poligono) || 0, +(q && q.parcela) || 0, +(q && q.recinto) || 0]; }
 let notaBorr = '';
+function resolverNotas() { for (const b of Object.values(S.bases)) for (const p of b.puntos) if (p.tipo === 'nota' && p.va && p.va[0] !== 't' && !p.va[5]) unirNota(p, p.va[0]).then(x => { if (x !== false) { guardar(); pintar(); } }); }
 function escribirNota(lat, lon, nota) {
   const box = L.DomUtil.create('div', 'pp'), tz = trozoEn(lat, lon), pre = nota && nota.va ? nota.va[0] : tz ? 't' : S.ajustes.modo === 'recinto' ? 'r' : 'p';
   box.innerHTML = `<b>${nota ? 'Cambiar el texto' : 'Texto en el mapa'}</b><textarea class="nTxt" maxlength="200" rows="2" placeholder="Escriba el texto" aria-label="Texto"></textarea>
@@ -5439,7 +5516,7 @@ function escribirNota(lat, lon, nota) {
   $('.nNo', box).onclick = ev => { ev.stopPropagation(); ta.value = ''; map.closePopup(pop); };
   $('.nOk', box).onclick = async ev => { ev.stopPropagation(); const t = ta.value.trim().replace(/\n{3,}/g, '\n\n'), va = $('input:checked', box).value; if (!t) { ta.focus(); toast('Escriba el texto antes de guardar.', 'warn'); return; }
     const b = base(), p = nota || { id: uid(), tipo: 'nota', desc: '', lat: +(+lat).toFixed(7), lon: +(+lon).toFixed(7), prec: null, origen: 'mapa', fecha: Date.now() }; p.desc = t; p.fecha = Date.now(); if (!nota) { b.puntos.push(p); ta.value = ''; } map.closePopup(pop);
-    await unirNota(p, va); guardar(); pintar(); toast(`Texto guardado${txtVa(p) ? '. Unido a: ' + txtVa(p) : ''}. Tóquelo para cambiarlo, moverlo o borrarlo.`, 'ok', 6000); };
+    const u = unirNota(p, va); guardar(); pintar(); const sin = await u === false; guardar(); pintar(); toast(`Texto guardado${txtVa(p) ? '. Unido a: ' + txtVa(p) : sin ? ', pero el SIGPAC no contesta: se unirá a la parcela cuando haya conexión' : ''}. Tóquelo para cambiarlo, moverlo o borrarlo.`, 'ok', 6000); };
   popup = pop; pop.setLatLng([lat, lon]).setContent(box).openOn(map); if (!matchMedia('(pointer:coarse)').matches) ta.focus();
 }
 
@@ -5878,11 +5955,11 @@ function capaDemo(polis, via) {
 
 function pintarBases() {
   const sel = $('#selBase');
-  sel.innerHTML = Object.values(S.bases).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map(b => `<option value="${b.id}">${esc(b.nombre)}</option>`).join('');
+  sel.innerHTML = Object.values(S.bases).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map(b => `<option value="${esc(b.id)}">${esc(b.nombre)}</option>`).join('');
   sel.value = S.cur; marcarSinGrabar();
 }
 $('#btSinGrabar').onclick = () => guardarEnSP(base());
-$('#selBase').onchange = e => { S.cur = e.target.value; guardar(); cambiarBase(); };
+$('#selBase').onchange = e => { ponerDibujo(false);  S.cur = e.target.value; guardar(); cambiarBase(); };
 function abrirListaBases() {
   if ($('#listaBases')) { cerrarListaBases(); return; }
   const bt = $('#btBases'), sel = $('#selBase'), d = document.createElement('div'); d.id = 'listaBases'; d.setAttribute('role', 'listbox'); d.setAttribute('aria-label', 'Bases territoriales');
@@ -5911,17 +5988,17 @@ function cambiarBase(nueva) {
 }
 $('#menuBase').addEventListener('click', e => {
   const bt = e.target.closest('button[data-m]'); if (!bt) return; $('#menuBase').open = false;
-  const m = bt.dataset.m, b = base();
+  const m = bt.dataset.m, b = base(); if (/^(nueva|duplicar|borrar)$/.test(m)) ponerDibujo(false);
   if (m === 'nueva') { const nb = nuevaBase(); S.bases[nb.id] = nb; S.cur = nb.id; vaciarMun(); guardar(); irADatos(); toast('Base nueva. Escriba SOL, REGA y titular: con ellos se forma su nombre.', '', 8000); }
   if (m === 'renombrar') { const n = prompt('Etiqueta opcional que se añade al nombre (SOL · REGA · titular), por ejemplo el nombre de la finca. Vacía, se quita:', b.etq || ''); if (n === null) return; b.etq = n.trim(); guardar(); cambiarBase(); }
-  if (m === 'duplicar') { const nb = JSON.parse(JSON.stringify(b)); nb.id = uid(); nb.etq = ((b.etq || '') + ' (copia)').trim(); nb.creada = Date.now(); S.bases[nb.id] = nb; S.cur = nb.id; guardar(); cambiarBase(); }
+  if (m === 'duplicar') { const nb = JSON.parse(JSON.stringify(b)); nb.id = uid(); nb.etq = ((b.etq || '') + ' (copia)').trim(); nb.creada = Date.now(); delete nb.sp; delete nb.anc; S.bases[nb.id] = nb; S.cur = nb.id; guardar(); cambiarBase(); }
   if (m === 'borrar') {
     if (!confirm(`¿Borrar la base territorial ${cq(b.nombre)} con sus ${b.items.length} parcelas y ${b.puntos.length} puntos${conDib(b)}? No se puede deshacer.`)) return;
     delete S.bases[b.id]; if (!Object.keys(S.bases).length) { const nb = nuevaBase(); S.bases[nb.id] = nb; }
     S.cur = Object.keys(S.bases)[0]; guardar(); cambiarBase();
   }
   if (m === 'exportar') {
-    const out = { formato: 'base-territorial-sigpac', version: 1, guardado: new Date().toISOString(), base: { nombre: b.nombre, etq: b.etq || '', titulo: b.titulo, sol: b.sol || '', tit: b.tit || '', rega: b.rega || '', fin: b.fin || '', items: b.items, puntos: b.puntos, dib: b.dib, dibSb: b.dibSb } };
+    const out = { formato: 'base-territorial-sigpac', version: 1, guardado: new Date().toISOString(), base: { nombre: b.nombre, etq: b.etq || '', titulo: b.titulo, sol: b.sol || '', tit: b.tit || '', rega: b.rega || '', fin: b.fin || '', fij: b.fij, creada: b.creada, items: b.items, puntos: b.puntos, dib: b.dib, dibSb: b.dibSb } };
     descargar(`${nombreArchivo(b.nombre)}_${sello()}.json`, JSON.stringify(out, null, 1), 'application/json');
   }
   if (m === 'importar') $('#fileImp').click();
@@ -5974,13 +6051,13 @@ $('#fileImp').onchange = async e => {
     nb.etq = src.etq !== undefined ? String(src.etq || '').trim() : etqDeNombre(src.nombre, nb); limpiarEtq(nb);
     nb.titulo = src.titulo && src.titulo !== src.nombre && !NOMBRE_VIEJO.test(src.titulo) ? String(src.titulo) : ''; nb.nombre = nombreAuto(nb);
     const ent = v => Math.max(0, parseInt(v, 10) || 0);
-    nb.items = (Array.isArray(src.items) ? src.items : []).filter(x => x && x.p && x.m && x.pol && x.par)
+    nb.items = (Array.isArray(src.items) ? src.items : []).filter(x => x && ent(x.p) && ent(x.m) && ent(x.pol) && ent(x.par))
       .map(x => Object.assign({ id: uid(), ord: ent(x.ord), p: ent(x.p), m: ent(x.m), mn: String(x.mn || ''), a: ent(x.a), z: ent(x.z), pol: ent(x.pol), par: ent(x.par) }, ent(x.rec) ? { rec: ent(x.rec) } : {}, EST.includes(x.est) ? { est: x.est } : {}));
     nb.puntos = (Array.isArray(src.puntos) ? src.puntos : []).filter(p => p && isFinite(p.lat) && isFinite(p.lon))
       .map(p => Object.assign({ id: uid(), tipo: TIPOS[p.tipo] ? p.tipo : 'otro', desc: String(p.desc || ''), lat: +p.lat, lon: +p.lon, prec: p.prec == null ? null : +p.prec, origen: ['gps', 'mapa', 'utm'].includes(p.origen) ? p.origen : 'mapa', fecha: +p.fecha || Date.now() }, p.tipo === 'nota' ? leerVa(p.va) : null));
     { const d = limpiarDib(src.dib); if (d.length) { nb.dib = d; if (src.dibSb) nb.dibSb = 1; } }
     if (+src.fij) nb.fij = +src.fij; else if (nb.items.some(x => x.est)) nb.fij = Date.now();
-    S.bases[nb.id] = nb; S.cur = nb.id; guardar(); cambiarBase(true);
+    ponerDibujo(false); S.bases[nb.id] = nb; S.cur = nb.id; guardar(); cambiarBase(true);
     toast(`Abierta ${cq(nb.nombre)}: ${nb.items.length} parcelas y ${nb.puntos.length} puntos${conDib(nb)}.`);
   } catch (err) { toast('No se ha podido abrir el archivo: ' + err.message + '.', 'err'); }
 };
@@ -5989,9 +6066,11 @@ const MAX_URL = 4000;
 const MAX_PEGAR = 60000;
 const b64url = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const deB64url = t => { const s = atob(t.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((t.length + 3) % 4)); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+const V_PAQ = 2;
 async function flujo(u8, Cls, modo) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new Cls(modo))).arrayBuffer()); }
 async function empaquetar(b, nivel = 0) {
-  const o = { f: 'bts', v: 1, id: b.id, n: b.nombre, e: b.etq || undefined, t: b.titulo && b.titulo !== b.nombre ? b.titulo : undefined, mod: b.modificada || Date.now(), c: b.creada,
+  const anc = [...new Set([b.sp].concat(b.anc || []))].filter(x => x > 0 && x !== b.modificada).map(x => (+x).toString(36)).join('.');
+  const o = { f: 'bts', v: V_PAQ, an: anc || undefined, id: b.id, n: b.nombre, e: b.etq || undefined, t: b.titulo && b.titulo !== b.nombre ? b.titulo : undefined, mod: b.modificada || Date.now(), c: b.creada,
     s: b.sol || undefined, ti: b.tit || undefined, r: b.rega || undefined, fi: b.fin || undefined, fj: b.fij || undefined,
     it: b.items.map(x => [x.ord, x.p, x.m, x.a, x.z, x.pol, x.par, x.mn || ''].concat(x.rec || x.est ? [x.rec || 0] : [], x.est ? [x.est === 'nueva' ? 'n' : 'q'] : [])),
     pt: b.puntos.map(p => [p.tipo, p.desc || '', +(+p.lat).toFixed(7), +(+p.lon).toFixed(7), p.prec == null ? null : Math.round(p.prec * 10) / 10, p.origen, p.fecha].concat(p.tipo === 'nota' && p.va ? [p.va] : [])), di: b.dib && b.dib.length && !nivel ? dibAPaquete(b.dib) : undefined, dj: b.dib && b.dib.length && nivel ? dibApretado(b.dib, nivel) : undefined, ds: b.dib && b.dib.length && b.dibSb ? 1 : undefined };
@@ -6000,12 +6079,15 @@ async function empaquetar(b, nivel = 0) {
 async function desempaquetar(t) {
   const o = JSON.parse(new TextDecoder().decode(await flujo(deB64url(t), DecompressionStream, 'deflate-raw')));
   if (!o || o.f !== 'bts' || !o.id || !Array.isArray(o.it) || !Array.isArray(o.pt)) throw new Error('el enlace no trae una base territorial de este visor');
+  if (+o.v > V_PAQ) { const e = new Error('se guardó con una versión más nueva del visor. Actualice este («Opciones» → «Buscar una versión nueva») y ábrala otra vez'); e.humano = true; throw e; }
   const ent = v => Math.max(0, parseInt(v, 10) || 0);
+  if (!/^[a-z0-9][\w-]{0,63}$/i.test(o.id) || o.id in {}) throw new Error('el enlace no trae una base territorial de este visor');
   const r = { id: String(o.id), nombre: String(o.n || ''), titulo: String(o.t || ''), creada: +o.c || Date.now(), modificada: +o.mod || 0,
     sol: String(o.s || ''), tit: String(o.ti || ''), rega: String(o.r || ''), fin: String(o.fi || ''),
     items: o.it.filter(x => Array.isArray(x) && x[1] && x[2] && x[5] && x[6]).map(x => Object.assign({ id: uid(), ord: ent(x[0]), p: ent(x[1]), m: ent(x[2]), mn: String(x[7] || ''), a: ent(x[3]), z: ent(x[4]), pol: ent(x[5]), par: ent(x[6]) }, ent(x[8]) ? { rec: ent(x[8]) } : {}, x[9] === 'n' ? { est: 'nueva' } : x[9] === 'q' ? { est: 'quitada' } : {})),
     puntos: o.pt.filter(p => Array.isArray(p) && isFinite(p[2]) && isFinite(p[3])).map(p => Object.assign({ id: uid(), tipo: TIPOS[p[0]] ? p[0] : 'otro', desc: String(p[1] || ''), lat: +p[2], lon: +p[3], prec: p[4] == null ? null : +p[4], origen: ['gps', 'mapa', 'utm'].includes(p[5]) ? p[5] : 'mapa', fecha: +p[6] || Date.now() }, p[0] === 'nota' ? leerVa(p[7]) : null)) };
   r.etq = o.e !== undefined ? String(o.e || '') : etqDeNombre(o.n, r); limpiarEtq(r);
+  if (+o.v > 1) r.anc = String(o.an || '').split('.').map(x => parseInt(x, 36)).filter(x => x > 0);
   if (+o.fj) r.fij = +o.fj; else if (r.items.some(x => x.est)) r.fij = r.modificada || Date.now();
   { const d = o.dj ? dibDeApretado(String(o.dj)) : dibDePaquete(o.di); if (d.length) { r.dib = d; if (o.ds) r.dibSb = 1; } }
   if (NOMBRE_VIEJO.test(r.titulo)) r.titulo = '';
@@ -6074,8 +6156,10 @@ async function textoPegarSP(b, nivel) {
   const sin = s => String(s || '').replace(/[|\r\n]+/g, ' ').trim();
   return ['BTS1', b.id, String(b.modificada || Date.now()), sin(b.nombre), sin(resumenSP(b)), await empaquetar(b, nivel)].join('|');
 }
+function alDiaSP(b) { b.anc = [...new Set([b.modificada, b.sp].concat(b.anc || []))].filter(x => x > 0).slice(0, 10); b.sp = b.modificada; }
 async function guardarEnSP(b) {
   if (!enlaceApp()) return;
+  if (navigator.onLine === false) { toast('Sin conexión: no se ha mandado a SharePoint. La base sigue guardada en este aparato; mándela cuando tenga cobertura.', 'warn', 10000); return; }
   guardar();
   try {
     let niv = 0, url = await urlGuardarSP(b); if (url.length > MAX_URL && trazosDe(b).length) { for (niv = 1; niv < 3 && (url = await urlGuardarSP(b, niv)).length > MAX_URL; niv++); if (niv === 3 && (url = await urlGuardarSP(b, 3)).length > MAX_URL) niv = 1; }
@@ -6086,27 +6170,29 @@ async function guardarEnSP(b) {
     if (url.length > MAX_URL) {
       if (!copiada) { toast(`La base ${cq(b.nombre)} es demasiado grande para mandarla por enlace y no se ha podido copiar. Use «Guardar en archivo».`, 'err', 15000); return; }
       toast(`${cq(b.nombre)} es grande para el enlace: está copiada. En la app, pulse «Pegar del visor», pegue y «Guardar». La app se abre en unos segundos…`, 'warn', 20000);
-      b.sp = b.modificada; guardarYa();
+      alDiaSP(b); guardarYa();
       setTimeout(() => abrirApp(urlApp()), 4000);
       return;
     }
-    b.sp = b.modificada; guardarYa();
+    alDiaSP(b); guardarYa();
     abrirApp(url);
     toast(`Abriendo Power Apps para guardar ${cq(b.nombre)}…` + (copiada ? ' Si la app no dice «Guardada», pulse en ella «Pegar del visor», pegue y «Guardar».' : ''), '', 15000);
   } catch (e) { toast('No se ha podido preparar el envío: ' + e.message, 'err'); }
 }
 async function recibirBase(nb) {
   const ya = S.bases[nb.id];
-  if (ya && (ya.modificada || 0) === nb.modificada) { ya.sp = ya.modificada; S.cur = ya.id; guardar(); cambiarBase(); toast(`${cq(ya.nombre)} ya estaba al día.`); return 'igual'; }
-  if (ya && ((ya.modificada || 0) > nb.modificada || ya.sp !== ya.modificada) && await preguntarSP(ya, nb) !== 'cargar') {
+  if (ya && (ya.modificada || 0) === nb.modificada) { if (nb.anc) ya.anc = nb.anc; alDiaSP(ya); S.cur = ya.id; guardar(); cambiarBase(); toast(`${cq(ya.nombre)} ya estaba al día.`); return 'igual'; }
+  ponerDibujo(false);
+  const falta = !!(ya && nb.anc && ya.sp === ya.modificada && !nb.anc.includes(ya.modificada));
+  if (ya && ((ya.modificada || 0) > nb.modificada || ya.sp !== ya.modificada || falta) && await preguntarSP(ya, nb, falta) !== 'cargar') {
     S.cur = ya.id; guardar(); cambiarBase(); toast(`Se mantiene la base de este aparato; SharePoint no cambia. Para subirla, use «Guardar en SharePoint».`, 'warn', 9000); return 'conservada';
   }
-  nb.sp = nb.modificada; S.bases[nb.id] = nb; HUELLAS[nb.id] = huella(nb);
+  nb.anc = nb.anc || []; alDiaSP(nb); delete HIST[nb.id]; delete DIB.H[nb.id];  S.bases[nb.id] = nb; HUELLAS[nb.id] = huella(nb);
   S.cur = nb.id; guardarYa(); cambiarBase(!ya);
   toast(`${ya ? 'Cargada' : 'Abierta'} ${cq(nb.nombre)} desde SharePoint: ${nb.items.length} parcelas y ${nb.puntos.length} puntos.`);
   return ya ? 'actualizada' : 'nueva';
 }
-function preguntarSP(ya, nb) {
+function preguntarSP(ya, nb, falta) {
   return new Promise(res => {
     const fh = t => t ? new Date(t).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : 'sin fecha';
     const aquiNueva = (ya.modificada || 0) > nb.modificada, sg = ya.sp !== ya.modificada;
@@ -6115,7 +6201,7 @@ function preguntarSP(ya, nb) {
       <h3 id="dlgSPt">Esta base no coincide con la de SharePoint</h3>
       <p class="dlg-nom">«${esc(ya.nombre)}»${ya.nombre !== nb.nombre ? ` · en SharePoint: «${esc(nb.nombre)}»` : ''}</p>
       <button type="button" class="dlg-op${aquiNueva ? ' rec' : ''}" data-r="mantener">${aquiNueva ? '<span class="dlg-rec">Más reciente</span>' : ''}<b>Mantener la de este aparato</b>
-        <span>Modificada el ${fh(ya.modificada)} · ${ya.items.length} parcelas y ${ya.puntos.length} puntos${conDib(ya)}${sg ? ' · con cambios sin grabar en SharePoint' : ''}.</span><span>SharePoint no cambia.</span></button>
+        <span>Modificada el ${fh(ya.modificada)} · ${ya.items.length} parcelas y ${ya.puntos.length} puntos${conDib(ya)}${sg ? ' · con cambios sin grabar en SharePoint' : falta ? ' · con cambios que no están en la de SharePoint' : ''}.</span><span>SharePoint no cambia.</span></button>
       <button type="button" class="dlg-op${aquiNueva ? '' : ' rec'}" data-r="cargar">${aquiNueva ? '' : '<span class="dlg-rec">Más reciente</span>'}<b>Cargar la de SharePoint</b>
         <span>Modificada el ${fh(nb.modificada)} · ${nb.items.length} parcelas y ${nb.puntos.length} puntos${conDib(nb)}.</span><span class="dlg-av">Se pierden los cambios hechos en este aparato que no estén en SharePoint.</span></button>
       <p class="dlg-pie">Esc o «atrás»: se mantiene la de este aparato.</p></div>`;
@@ -6141,16 +6227,20 @@ async function leerHash() {
   history.replaceState(null, '', location.pathname + location.search);
   if (q.get('pa')) {
     const u = q.get('pa').trim();
-    if (/^https:\/\/apps\.powerapps\.com\/play\//i.test(u)) { const ya = S.ajustes.paUrl === u; S.ajustes.paUrl = u; guardar(); if (!ya) toast('Visor conectado con la app «Bases territoriales».'); r = 'conectado'; }
+    if (/^https:\/\/apps\.powerapps\.com\/play\//i.test(u)) { const ya = S.ajustes.paUrl === u; if (!ya && S.ajustes.paUrl && !confirm('Este enlace quiere conectar el visor con otra app de Power Apps, distinta de la que tiene puesta: a partir de ahora las bases se mandarían a esa.\n\n' + u + '\n\n¿Cambiarla?')) return r; S.ajustes.paUrl = u; guardar(); if (!ya) toast('Visor conectado con la app «Bases territoriales».'); r = 'conectado'; }
     else toast('El enlace para conectar con Power Apps no es válido.', 'err');
   }
   if (q.get('d')) {
     try { r = await recibirBase(await desempaquetar(q.get('d'))); }
-    catch (e) { toast('No se ha podido abrir la base que llega de SharePoint: ' + e.message + '.', 'err', 12000); r = 'error'; }
+    catch (e) { toast('No se ha podido abrir la base que llega de SharePoint: ' + (e.humano || /^el enlace/.test(e.message) ? e.message : 'el enlace ha llegado cortado o dañado. Ábrala otra vez desde la app') + '.', 'err', 12000); r = 'error'; }
   }
   return r;
 }
 window.addEventListener('hashchange', () => leerHash());
+window.addEventListener('online', () => setTimeout(() => { if (navigator.onLine === false) return; for (const it of base().items) { const d = DATA.get(clave(it)); if (d && (d.st === 'error' || d.aviso)) cargarParcela(it, true); } resolverNotas(); }, 1500));
+setTimeout(() => { if (navigator.onLine !== false) resolverNotas(); }, 4000);
+if (ESTADO_ROTO) toast('Lo que había guardado en este navegador está dañado y no se puede leer. Se ha apartado una copia sin borrar nada. Si tenía las bases en SharePoint, ábralas desde la app.', 'err', 30000);
+try { if (/^https/.test(location.protocol) && !/Firefox/.test(navigator.userAgent) && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {  }
 rotuloIgn();
 try { if (sessionStorage.getItem('bts.ignOtraVez')) { sessionStorage.removeItem('bts.ignOtraVez'); toast('Los fondos del IGN se piden otra vez a www.ign.es. Si Chrome pide permiso de «acceso a la red local», «Permitir» hace que se vea el mapa topográfico real; si no llega, se volverá a las copias.', '', 15000); } } catch (e) { }
 
@@ -6285,13 +6375,6 @@ $('#chkDibImp').checked = S.ajustes.dibImp !== false; $('#chkDibImp').onchange =
 
 let pmap = null, pvEstado = { listo: false }; const PMS = [];
 function quitarPlanos() { for (const m of PMS.splice(0)) m.remove(); pmap = null; }
-function escalaAprox(m) {
-  const c = m.getCenter(), z = m.getZoom();
-  const mpp = 40075016.686 * Math.cos(c.lat * Math.PI / 180) / (256 * Math.pow(2, z));
-  const den = mpp / (0.0254 / 96);
-  const p = Math.pow(10, Math.floor(Math.log10(den)) - 1);
-  return Math.round(den / p) * p;
-}
 function orientPlano(b, puntos) {
   const o = S.ajustes.orient; if (o === 'h' || o === 'v') return o;
   const bb = L.latLngBounds([]);
@@ -6482,7 +6565,7 @@ $('#pvClose').onclick = () => { $('#pv').classList.remove('on'); quitarPlanos();
 window.addEventListener('resize', () => { if ($('#pv').classList.contains('on')) ajustarVista(); });
 
 $('#btCsv').onclick = () => {
-  const b = base(), t = totales(), q = v => { const s = String(v == null ? '' : v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const b = base(), t = totales(), q = v => { let s = String(v == null ? '' : v); if (/^[=+@\t]|^-(?![\d,]+$)/.test(s)) s = "'" + s;  return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const L1 = [['Nº orden', 'Provincia', 'Cód. municipio', 'Municipio', 'Agregado', 'Zona', 'Polígono', 'Parcela', 'Recinto', 'Uso SIGPAC', 'Superficie (ha)', 'Origen superficie', 'Pendiente media (%)', 'Coef. regadío', 'Altitud (m)', 'Estado', 'Situación']];
   const SIT = it => it.est === 'nueva' ? 'nueva' : it.est === 'quitada' ? 'quitada' : 'declarada';
   for (const it of b.items) {
@@ -6530,7 +6613,7 @@ base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { escribirNota: (a, o, n) => escribirNota(a, o, n), trozoEn: (a, o) => trozoEn(a, o), txtVa: p => txtVa(p), dibApretado, dibDeApretado, conBorde: () => conBorde(), urlGuardarSP: (b, n) => urlGuardarSP(b, n), guardarEnSP: b => guardarEnSP(b), tablaPegada: t => tablaPegada(t), leerSolicitud: f => leerSolicitud(f), zonasBase: b => zonasBase(b), subBase: (b, Z, i) => subBase(b, Z, i), txtDist: m => txtDist(m), tocarEncuadre: () => tocarEncuadre(), ENC, ZON, PMS, practicar: (r, w) => practicar(r, w), pasoDib: a => pasoDib(a), tarjetaDib: e => tarjetaDib(e), marcarDib: (e, x) => marcarDib(e, x), sumaDib: (b, f) => sumaDib(b, f), limpiarDib: a => limpiarDib(a), LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIAS() { return GUIAS; }, crearJuntos: () => crearJuntos(), esconderMsj: s => esconderMsj(s), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { recintoAqui: (a, o) => recintoAqui(a, o), juntarPestanas: () => juntarPestanas(), clave: x => clave(x), PEST, escribirNota: (a, o, n) => escribirNota(a, o, n), trozoEn: (a, o) => trozoEn(a, o), txtVa: p => txtVa(p), dibApretado, dibDeApretado, conBorde: () => conBorde(), urlGuardarSP: (b, n) => urlGuardarSP(b, n), guardarEnSP: b => guardarEnSP(b), tablaPegada: t => tablaPegada(t), leerSolicitud: f => leerSolicitud(f), zonasBase: b => zonasBase(b), subBase: (b, Z, i) => subBase(b, Z, i), txtDist: m => txtDist(m), tocarEncuadre: () => tocarEncuadre(), ENC, ZON, PMS, practicar: (r, w) => practicar(r, w), pasoDib: a => pasoDib(a), tarjetaDib: e => tarjetaDib(e), marcarDib: (e, x) => marcarDib(e, x), sumaDib: (b, f) => sumaDib(b, f), limpiarDib: a => limpiarDib(a), LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIAS() { return GUIAS; }, crearJuntos: () => crearJuntos(), esconderMsj: s => esconderMsj(s), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS, VOZ, SIM, geoVoz, mirarLindes, pasoVoz, vozACero, vozAdelanto, simularVoz, ponerVoz };
 const numVersion = v => +(/[(]([0-9]+)[)]/.exec(v || '') || [])[1] || 0;
 function avisarVersion() {
@@ -6946,7 +7029,7 @@ function ponerModoSel(m) { if (S.ajustes.modo === m) return; S.ajustes.modo = m;
 function empezarGuia() {
   GUIA.i = 0; const L0 = GUIAS[GUIA.r]; if (GUIA.r === 'basico') return;
   if (GUIA.r === 'gestos') { const a = S.ajustes, q = {}; for (const k of ['ordenBot', 'rejBot', 'despBot', 'mano', 'sinBotones', 'sinBotonesDer', 'sinCab']) if (a[k] !== undefined) q[k] = JSON.parse(JSON.stringify(a[k])); a.gestAntes = q; botonesComoAntes(); quitarChincheta(); ponerGiro(0); }
-  const b = nuevaBase(), a = S.ajustes; b.tit = 'PRÁCTICA'; b.nombre = nombreAuto(b); b.prac = true; histDe(base()); S.bases[b.id] = b; S.cur = GUIA.id = b.id;
+  const b = nuevaBase(), a = S.ajustes; b.tit = 'PRÁCTICA'; b.nombre = nombreAuto(b); b.prac = true; ponerDibujo(false); histDe(base()); S.bases[b.id] = b; S.cur = GUIA.id = b.id;
   ponerCandado(false, true); ponerOjo('todo'); quitarResaltes(); ponerModoSel('parcela'); vaciarMun(); a.dibDedo = true; DIB.iman = a.dibIman = false; map.closePopup();
   pintarBases(); pintarTitulo(); pintarDatos(); histDe(b); guardar(); pintar(); estadoCampo(); irEjemplo();
   if (L0.ej) { anadir(L0.ej.map(([pol, par]) => ({ ...EJ, pol, par }))); histDe(b).pila.length = 0; botonesHist(); }

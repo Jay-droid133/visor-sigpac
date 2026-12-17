@@ -1136,7 +1136,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '17/12/2026 (170)';
+const VERSION = '17/12/2026 (171)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -3692,7 +3692,8 @@ function nuevoTrazo(pts, t, pres) {
   if (t === 2 && p.length < 3) t = 1;
   if (p.length === 1) { if (t) return; p.push(p[0].slice()); f += f; }
   if (t === 2 && !anilloLimpio(p)) toast('La figura se cruza consigo misma: no se puede calcular su superficie. Con ↶ la quita y puede dibujarla otra vez.', 'err', 7000);
-  if (p.length) cambiarDib(d => d.concat([Object.assign({ c: DIB.c, g: DIB.g, t, z: Math.round(map.getZoom() * 10) / 10, p }, pres && !t ? { f } : null)]));
+  if (p.length) { const nv = Object.assign({ c: DIB.c, g: DIB.g, t, z: Math.round(map.getZoom() * 10) / 10, p }, pres && !t ? { f } : null); let n = 0;
+    cambiarDib(d => { if (t !== 1) return d.concat([nv]); const x = partirFiguras(d, nv); n = x.n; return x.d.concat([nv]); }); return n; }
 }
 function acabarTrazo(tz) {
   cerrarGrupo(tz, true); const k = escDib(), a = tz.pts[0], b = tz.pts[tz.pts.length - 1]; if (!a) return; let largo = 0, t = tz.iman ? 1 : 0;
@@ -3711,8 +3712,8 @@ function ponerVertice(x, y, tipo) {
   const s = imanPunto(x, y, tipo); if (!DIB.pl) DIB.pl = { pts: [] };
   DIB.pl.pts.push(s ? [s.x, s.y] : [x, y]); pintarVivo(); estadoDib();
 }
-function acabarLinea() { const P = DIB.pl && DIB.pl.pts; DIB.pl = null; DIB.cur = null; if (P && P.length > 1) { const c = casiCerrada(P), b = base(), tz = k => medidasDib(b, k).filter(m => m.c).length, n = c ? 0 : tz(); nuevoTrazo(c || P, c ? 2 : 1);
-    if (!c && tz() === n && tz(4) > n) toast('La línea se ha quedado corta y no ha partido la superficie: tiene que llegar a la linde o a otra línea por los dos lados. Manténgala pulsada cerca de la punta y alárguela.', 'warn', 9000); } pintarVivo(); estadoDib(); }
+function acabarLinea() { const P = DIB.pl && DIB.pl.pts; DIB.pl = null; DIB.cur = null; if (P && P.length > 1) { const c = casiCerrada(P), b = base(), tz = k => medidasDib(b, k).filter(m => m.c).length, n = c ? 0 : tz(), d0 = trazosDe(b), fig = nuevoTrazo(c || P, c ? 2 : 1), nv = trazosDe(b)[trazosDe(b).length - 1];
+    if (!c && !fig && tz() === n && (tz(4) > n || partirFiguras(d0, nv, 4).n)) toast('La línea se ha quedado corta y no ha partido la superficie: tiene que llegar a la linde o a otra línea por los dos lados. Manténgala pulsada cerca de la punta y alárguela.', 'warn', 9000); } pintarVivo(); estadoDib(); }
 function casiCerrada(P) {
   const n = P.length, k = escDib(), d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) * k; if (n < 4) return null;
   const x = cruce(P[0], P[1], P[n - 2], P[n - 1]); if (x && d(x, P[0]) < 45 && d(x, P[n - 1]) < 45) return [x].concat(P.slice(1, n - 1));
@@ -3848,6 +3849,17 @@ function partirPor(R, D, TOL = 3) {
     }
     i = j; }
   return null;
+}
+function partirFiguras(d, nv, amp) {
+  const sal = []; let n = 0, cand = false;
+  for (const t of d) { const an = t.t === 2 && anilloLimpio(t.p); if (!an) { sal.push(t); continue; }
+    try { const h = GEO.husoDe(an[0][1]), m = ([la, lo]) => { const u = GEO.aUTM(la, lo, h); return [u.x, u.y]; }, l = nv.p.map(m), tol = holguraLinea(nv) * (amp || 1), corta = P => partirPor(P, l, tol); let tz = corta(an.map(m));
+      if (!tz) { sal.push(t); continue; } if (marcada(t) && S.ajustes.candado) { cand = true; sal.push(t); continue; }
+      for (let v = 0, antes = 0; v < 3 && tz.length !== antes && tz.length < 40; v++) { antes = tz.length; tz = tz.flatMap(P => corta(P) || [P]); }
+      n++; for (const P of tz) sal.push(Object.assign({}, t, { p: P.map(([x, y]) => { const g = GEO.deUTM(x, y, h); return [Math.round(g.lat * 1e7) / 1e7, Math.round(g.lon * 1e7) / 1e7]; }) }));
+    } catch (e) { console.warn('partirFiguras', e); sal.push(t); } }
+  if (cand && !amp) toast('Ese trozo está añadido a la base o quitado de ella: con el candado echado no se puede partir.', 'warn', 7000);
+  return { d: sal, n };
 }
 function medidasDib(b, amp) {
   const tr = trazosDe(b); if (!tr.some(t => t.t)) return [];
@@ -4047,10 +4059,17 @@ function prepararDibujo() {
     if (g.toque) { DIB.ges = null; if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < 10 && Date.now() - g.t < 700) { const q = pos(e); ponerVertice(q[0], q[1], g.tipo); } return; }
     e.stopPropagation(); if (!g.goma && !g.ed && DIB.h === 'puntos') { const q = pos(e); ponerVertice(q[0], q[1], g.tipo); DIB.cur = null; } soltar(true);
   }, op);
-  let lejos = null; const noLejos = () => { if (lejos) { clearTimeout(lejos); lejos = null; } };
-  V.addEventListener('pointerout', e => { if (e.pointerType !== 'pen' || e.relatedTarget || !DIB.on || !DIB.vuela || !DIB.pl) return; noLejos();
-    lejos = setTimeout(() => { lejos = null; if (!DIB.on || !DIB.pl || DIB.ges) return; DIB.cur = DIB.im = null; if (DIB.pl.pts.length > 1) { acabarLinea(); DIB.finLejos = Date.now(); } else { DIB.pl = null; pintarVivo(); estadoDib(); } }, 350); }, op);
-  for (const n of ['pointerdown', 'pointermove', 'pointerover']) V.addEventListener(n, e => { if (e.pointerType !== 'pen') return; noLejos(); if (n === 'pointermove' && !e.buttons && !e.pressure) DIB.vuela = true; }, op);
+  let lejos = null, vl = null, ux = 0, uy = 0; const noLejos = () => { if (lejos) { clearTimeout(lejos); lejos = null; } }, tactil = matchMedia('(pointer:coarse)'),
+    esLapiz = e => e.pointerType === 'pen' || e.pointerType === 'mouse' && tactil.matches && !!S.ajustes.dibLapiz;
+  const seFue = () => { lejos = null; if (!DIB.on || !DIB.pl || DIB.ges || DIB.ed) return; const P = DIB.pl.pts; DIB.cur = DIB.im = null; vl = { b: base(), P, t: Date.now(), x: ux, y: uy };
+      if (P.length > 1) { acabarLinea(); DIB.finLejos = Date.now(); } else { DIB.pl = null; pintarVivo(); estadoDib(); } vl.n = histDib(vl.b).pila.length; vl.d = trazosDe(vl.b).length; },
+    esperaLejos = ms => { noLejos(); if (DIB.on && DIB.pl && DIB.vuela) lejos = setTimeout(seFue, ms); },
+    vuelveLapiz = e => { const v = vl; vl = null; if (DIB.pl || DIB.h !== 'puntos' || v.b !== base() || Date.now() - v.t > 1500 || Math.hypot(e.clientX - v.x, e.clientY - v.y) > 14 || histDib(v.b).pila.length !== v.n || trazosDe(v.b).length !== v.d) return;
+      if (v.P.length > 1) { pasoDib(true); histDib(v.b).reh.pop(); DIB.finLejos = 0; } DIB.pl = { pts: v.P }; pintarVivo(); estadoDib(); };
+  V.addEventListener('pointerout', e => { if (esLapiz(e) && !e.relatedTarget) esperaLejos(350); }, op);
+  V.addEventListener('pointerdown', e => { vl = null; if (esLapiz(e)) noLejos(); }, op);
+  V.addEventListener('pointerup', e => { if (esLapiz(e)) setTimeout(() => esperaLejos(700), 0); }, op);
+  V.addEventListener('pointermove', e => { if (!esLapiz(e) || !DIB.on) return; if (e.pressure || e.buttons & 1) { noLejos(); return; } DIB.vuela = true; if (vl) vuelveLapiz(e); ux = e.clientX; uy = e.clientY; esperaLejos(700); }, op);
   V.addEventListener('pointercancel', e => { DIB.dedos.delete(e.pointerId); noMant(); if (DIB.ges && e.pointerId === DIB.ges.id) soltar(true); }, op);
   for (const n of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mousemove', 'mouseup']) V.addEventListener(n, e => { if (!DIB.on || !DIB.tr || !c.contains(e.target) || (e.target.closest && e.target.closest(FUERA_DIB))) return; e.stopPropagation(); if (e.cancelable && (n === 'touchstart' || n === 'mousedown')) e.preventDefault(); }, op);
   for (const n of ['click', 'dblclick', 'contextmenu']) V.addEventListener(n, e => { if (!DIB.on || !enMapa(e) || algoAbierto()) return; e.stopPropagation(); if (n === 'contextmenu') e.preventDefault(); }, op);
@@ -6786,7 +6805,7 @@ const REPASOS = {
     { en: '#btResaltar', g: '', t: 'De resaltadas a la base', x: 'Mientras resalta, arriba salen «Añadir a la base» y «Quitar de la base», que lo hacen con todas las resaltadas a la vez. «Quitar todas» solo borra el resaltado.' },
     { en: '#btResaltar', g: 'larga', t: 'Dibujar', x: 'Manténgalo pulsado y el botón se convierte en un lápiz. Con un lápiz digital, él dibuja y los dedos mueven el mapa; sin él, un dedo dibuja y dos lo mueven. Otro toque en el botón termina.' },
     { en: '#btResaltar', g: '', t: 'A mano, punto a punto e imán', x: 'Al dibujar, arriba sale una barra: a mano, para escribir o trazar libre; punto a punto, para líneas rectas y figuras; y el imán, que sigue las lindes. También están la goma, los colores y el grosor. Para cambiar una línea ya hecha, manténgala pulsada: sale una esquina que puede arrastrar.' },
-    { en: '#btResaltar', g: '', t: 'Hectáreas de lo dibujado', x: 'Una figura cerrada enseña sus hectáreas. Y una línea punto a punto que cruce una parcela de la base de lado a lado da las de cada trozo; y otra que corte uno de esos trozos lo vuelve a partir. Llevan * porque están calculadas: no son las oficiales.' },
+    { en: '#btResaltar', g: '', t: 'Hectáreas de lo dibujado', x: 'Una figura cerrada enseña sus hectáreas. Y una línea punto a punto que cruce una parcela de la base de lado a lado da las de cada trozo; y otra que corte uno de esos trozos lo vuelve a partir, aunque ya esté añadido o quitado. Llevan * porque están calculadas: no son las oficiales.' },
     { en: '#btResaltar', g: '', t: 'Lo dibujado, a la base', mu: 'dib', x: 'Cuando termine de dibujar, toque esas hectáreas: «Añadir a la base» o «Quitar de la base». Lo añadido queda en azul, lo quitado en amarillo, y cuentan en el total en línea aparte. «Solo dibujo» lo deja como estaba. Hace falta quitar el candado.' },
     { en: 'mapa', g: 'toque', t: 'Un texto en el mapa', x: 'Toque el mapa y elija «Poner un texto aquí». Escríbalo y diga a qué va unido: la parcela, el recinto o el trozo dibujado. Sale en el plano y se guarda con la base. Tocándolo, se cambia, se mueve o se borra.' }
   ],

@@ -892,7 +892,7 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
       <div class="btns">
         <button class="btn" id="btOrdenar" title="Por municipio, polígono, parcela y recinto, y renumera 1, 2, 3…">Ordenar</button>
         <button class="btn" id="btRenum" title="Asigna 1, 2, 3… sin huecos, en el orden actual">Renumerar</button>
-        <button class="btn" id="btRetry">Reintentar fallidas</button>
+        <button class="btn" id="btRetry" hidden>Reintentar fallidas</button>
         <button class="btn del" id="btVaciar">Vaciar lista</button>
       </div>
       <div id="totales"></div>
@@ -1138,7 +1138,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '17/12/2026 (174)';
+const VERSION = '17/12/2026 (175)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1650,8 +1650,12 @@ function analizarFrase(norm) {
 }
 function siguienteOrden() { return base().items.reduce((m, it) => Math.max(m, it.ord), 0) + 1; }
 function conCandado() { if (!S.ajustes.candado) return false; toast('Con el candado echado no se pueden cambiar las parcelas. Quítelo con el candado del mapa.', 'warn'); return true; }
+const CAND = { solo: false, libres: new Set() };
+function candadoDeBase() { const b = base(); if (!b || b.prac) return;
+  if (baseVacia(b)) { CAND.libres.add(b.id); if (S.ajustes.candado) { ponerCandado(false, true); CAND.solo = true; estadoCampo(); } }
+  else if (CAND.solo && !CAND.libres.has(b.id)) { ponerCandado(true, true); CAND.solo = false; estadoCampo(); } }
 function ponerCandado(si, inicio) {
-  si = !!si; S.ajustes.candado = si;
+  si = !!si; S.ajustes.candado = si; if (!inicio) CAND.solo = false;
   if (si) { modoCampo = null; cerrarDesp(); if (document.activeElement && document.activeElement.closest && document.activeElement.closest('#p-parc')) document.activeElement.blur(); }
   document.body.classList.toggle('candado', si);
   const bt = $('#btCandado');
@@ -2470,7 +2474,8 @@ $('#lista').addEventListener('click', e => {
 });
 $('#btRenum').onclick = () => { if (conCandado()) return; base().items.forEach((it, i) => it.ord = i + 1); guardar(); pintar(); toast('Parcelas renumeradas de 1 a ' + base().items.length + '.'); };
 $('#btVaciar').onclick = () => { if (conCandado()) return; const b = base(); if (!b.items.length) return; if (!confirm(`¿Quitar las ${b.items.length} parcelas de ${cq(b.nombre)}? Los puntos guardados se conservan.`)) return; b.items = []; delete b.fij; guardar(); pintar(); };
-$('#btRetry').onclick = () => { let n = 0; for (const it of base().items) { const d = datos(it); if (d && (d.st === 'error' || d.st === 'noexiste' || d.aviso || (d.st === 'ok' && resumen(d.rec).calc))) { cargarParcela(it, true); n++; } } toast(n ? `Reintentando ${n} parcela(s)…` : 'No hay parcelas fallidas.'); };
+const fallida = it => { const d = datos(it); return !!d && (d.st === 'error' || d.st === 'noexiste' || !!d.aviso || (d.st === 'ok' && !!resumen(d.rec).calc)); };
+$('#btRetry').onclick = () => { let n = 0; for (const it of base().items) { if (fallida(it)) { cargarParcela(it, true); n++; } } toast(n ? `Reintentando ${n} parcela(s)…` : 'No hay parcelas fallidas.'); };
 
 function pintarResumenMapa(t) {
   const el = $('#resumenMapa'); if (!el) return;
@@ -2502,7 +2507,7 @@ function txtZonas(b) {
   return `<div class="campo-tot" id="totZonas">${Z.z.map((_, i) => { const t = totales(subBase(b, Z, i)); return `<span>Zona ${i + 1} <b>${ha(t.sup)} ha${t.dib ? '*' : ''}</b></span>`; }).join('')}<span>Distancia mínima${n === 2 ? ' entre las dos' : ''} ${pares.map(([k, m]) => `${n > 2 ? `(${k}) ` : ''}<b>${txtDist(m)}</b>`).join(' · ')}</span></div>`;
 }
 function pintarTotales() {
-  const t = totales(), el = $('#totales'), b = base();
+  const t = totales(), el = $('#totales'), b = base(); $('#btRetry').hidden = !b.items.some(fallida);
   if (!b.items.length && !t.dib) { el.innerHTML = ''; pintarResumenMapa(t); return; }
   const filas = Object.entries(t.usos).sort((a, c) => c[1] - a[1]).map(([u, s]) =>
     `<tr><td><b>${esc(u)}</b><div class="bar"><i style="width:${t.par ? (s / t.par * 100).toFixed(1) : 0}%"></i></div></td><td class="n">${ha(s)} ha</td><td class="n">${t.par ? num(s / t.par * 100, 1) : '0'} %</td></tr>`).join('');
@@ -4253,7 +4258,7 @@ if (HAY_MAPA) {
   $('#btOjo').onclick = () => ponerOjo(SOLO.on ? 'todo' : SOLO.etq ? 'fondo' : 'etq');
   const ZoomDedo = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
     const d = L.DomUtil.create('div', 'ctl leaflet-bar');
-    d.innerHTML = '<button id="btZoomDedo" title="Zoom con un dedo: deslice hacia arriba para acercar y hacia abajo para alejar" aria-label="Zoom con un dedo: deslice hacia arriba para acercar y hacia abajo para alejar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3L21 21"/></svg></button>';
+    d.innerHTML = '<button id="btZoomDedo" title="Zoom con un dedo: deslice hacia arriba para acercar y hacia abajo para alejar" aria-label="Zoom con un dedo: deslice hacia arriba para acercar y hacia abajo para alejar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="10.2" r="5"/><path d="M4.800 14.200L1.600 18.600M19.500 3v18M16.500 6L19.500 3 22.500 6M16.500 18L19.500 21 22.500 18"/></svg></button>';
     L.DomEvent.disableClickPropagation(d); return d; } });
   map.addControl(new ZoomDedo()); prepararZoomDedo();
   const Mano = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
@@ -4266,7 +4271,7 @@ if (HAY_MAPA) {
   ponerSoloFondo(false);
   $('#btQuitarCandado').onclick = () => ponerCandado(false);
   if (window.__btsAbrirLibre) ponerCandado(S.ajustes.candado, true);
-  else { ponerCandado(true, true); const b0 = base(); if (b0 && b0.items.length && !b0.fij) { b0.fij = Date.now(); delete HIST[b0.id]; histDe(b0); guardar(); botonesHist(); } }
+  else { ponerCandado(true, true); const b0 = base(); if (b0 && b0.items.length && !b0.fij) { b0.fij = Date.now(); delete HIST[b0.id]; histDe(b0); guardar(); botonesHist(); } candadoDeBase(); }
   const Enc = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
     const d = L.DomUtil.create('div', 'ctl leaflet-bar');
     d.innerHTML = '<button id="btEncuadre" title="Encuadrar las parcelas y los puntos de la base" aria-label="Encuadrar las parcelas y los puntos de la base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg></button>';
@@ -6070,7 +6075,7 @@ document.addEventListener('pointerdown', e => { const d = $('#listaBases'); if (
 function cambiarBase(nueva) {
   if (map) map.closePopup();
   ponerDibujo(false);
-  histDe(base());
+  histDe(base()); candadoDeBase();
   pintarBases(); pintarTitulo(); pintarDatos(); pintar();
   base().items.forEach(it => cargarParcela(it));
   if (nueva) encuadrarAlLlegar(S.cur); else setTimeout(encuadrar, 300);
@@ -6080,7 +6085,7 @@ $('#menuBase').addEventListener('click', e => {
   const m = bt.dataset.m, b = base(); if (/^(nueva|duplicar|borrar)$/.test(m)) ponerDibujo(false);
   if (m === 'nueva') { const nb = nuevaBase(); S.bases[nb.id] = nb; S.cur = nb.id; vaciarMun(); guardar(); irADatos(); toast('Base nueva. Escriba SOL, REGA y titular: con ellos se forma su nombre.', '', 8000); }
   if (m === 'renombrar') { const n = prompt('Etiqueta opcional que se añade al nombre (SOL · REGA · titular), por ejemplo el nombre de la finca. Vacía, se quita:', b.etq || ''); if (n === null) return; b.etq = n.trim(); guardar(); cambiarBase(); }
-  if (m === 'duplicar') { const nb = JSON.parse(JSON.stringify(b)); nb.id = uid(); nb.etq = ((b.etq || '') + ' (copia)').trim(); nb.creada = Date.now(); delete nb.sp; delete nb.anc; S.bases[nb.id] = nb; S.cur = nb.id; guardar(); cambiarBase(); }
+  if (m === 'duplicar') { const nb = JSON.parse(JSON.stringify(b)); nb.id = uid(); if (CAND.libres.has(b.id)) CAND.libres.add(nb.id); nb.etq = ((b.etq || '') + ' (copia)').trim(); nb.creada = Date.now(); delete nb.sp; delete nb.anc; S.bases[nb.id] = nb; S.cur = nb.id; guardar(); cambiarBase(); }
   if (m === 'borrar') {
     if (!confirm(`¿Borrar la base territorial ${cq(b.nombre)} con sus ${b.items.length} parcelas y ${b.puntos.length} puntos${conDib(b)}? No se puede deshacer.`)) return;
     delete S.bases[b.id]; if (!Object.keys(S.bases).length) { const nb = nuevaBase(); S.bases[nb.id] = nb; }
@@ -6835,7 +6840,7 @@ const REPASOS = {
   basico: [
     { en: ['#menuBase>summary', '#asaCab'], g: 'toque', t: 'Repaso rápido', x: 'Lo básico del visor, en un momento. Puede verlo cuando quiera en «Opciones» → «Aprender». Con «–», el mensaje se esconde un momento, para mirar o mover el mapa.' },
     { en: ['#selBase', '#asaCab'], g: 'toque', t: 'Elegir la base', x: { movil: 'Arriba está el nombre de la base: tóquelo para cambiar a otra. A su lado, «Opciones»: base nueva, guardar y abrir. Si la barra está escondida, sale tocando la esquina de arriba a la derecha.', pc: 'Arriba está el nombre de la base: púlselo para cambiar a otra. A su lado, «Opciones»: base nueva, guardar y abrir.' } },
-    { en: '#btCandado', g: 'toque', t: 'Quitar el candado', x: 'El visor se abre con el candado echado, para no cambiar nada sin querer. Antes de añadir o quitar parcelas, quítelo con un toque.' },
+    { en: '#btCandado', g: 'toque', t: 'Quitar el candado', x: 'Una base que ya tiene algo se abre con el candado echado, para no cambiar nada sin querer. Antes de añadir o quitar parcelas, quítelo con un toque.' },
     { en: '#btElegir', g: 'toque', t: 'Añadir y quitar parcelas', x: { movil: 'Un toque y cada parcela que toque en el mapa se añade; otro toque y se quitan; otro más y termina.', pc: 'Con este botón, cada parcela que pulse en el mapa se añade; con el de debajo, se quita. Se termina pulsándolo otra vez.' } },
     { en: '#btEncuadre', g: 'toque', t: 'Ver la base entera', x: 'Un toque y el mapa se ajusta a todas las parcelas de la base. Si tiene zonas separadas, cada toque pasa a la siguiente.' },
     { en: ['#resumenMapa', '.leaflet-control-scale'], solo: 'movil', g: 'toque', t: 'Parcelas, ubicaciones e imprimir', x: 'Toque el resumen de la base, abajo (o la escala del mapa), y sale la barra con sus parcelas, sus ubicaciones e imprimir. Toque un icono, o tire de él hacia arriba, y se abre. Otro toque en el resumen la esconde.', lado: { en: '#asaPanel', x: 'Toque esta pestaña, en el borde, y sale el panel con sus parcelas, sus ubicaciones e imprimir. Deslizándolo a la izquierda se esconde.' } },

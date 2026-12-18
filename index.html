@@ -482,11 +482,11 @@ body.sin-cab #map.dibujando #rotuloMapa{display:none}
 #map.sin-nz .etq-dib:not(.sepz):not(.med){visibility:hidden}
 #map.sin-etq .lbl,#map.sin-etq .lblr,#map.sin-etq .etq-num,#map.sin-etq .etq-cortada{visibility:hidden}
 .ctl button#btCandado .ce{display:none}
-.ctl button#btCandado.on{background:#3b4650;color:#fff}
+.ctl button#btCandado,.ctl button#btFijarM{background:var(--ok);color:#fff}
+.ctl button#btCandado.on,.ctl button#btFijarM.fij{background:#fff;color:var(--ink)}
 .ctl button#btCandado.on .ce{display:inline}
 .ctl button#btCandado.on .ab{display:none}
-body.candado .ctl button#btElegir,body.candado .ctl button#btQuitarP,body.candado .ctl button#btFijarM{opacity:.35}
-.ctl button#btFijarM.fij{background:var(--azu);color:#fff}
+body.candado .ctl button#btElegir,body.candado .ctl button#btQuitarP,body.candado .ctl button#btFijarM:not(.fij){opacity:.35}
 #avisoCandado{display:none;margin:0 0 10px;padding:10px 12px;border-radius:8px;background:#eef1f3;border:1px solid #c9d1d6;font-size:13px;line-height:1.45}
 #avisoCandado .btn{margin-top:6px}
 body.candado #avisoCandado{display:block}
@@ -1177,7 +1177,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '18/12/2026 (190)';
+const VERSION = '18/12/2026 (191)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -7074,7 +7074,7 @@ const REPASOS = {
   basico: [
     { en: ['#menuBase>summary', '#asaCab'], g: 'toque', t: 'Repaso rápido', x: 'Lo básico del visor, en un momento. Puede verlo cuando quiera en «Opciones» → «Aprender». Con «–», el mensaje se esconde un momento, para mirar o mover el mapa.' },
     { en: ['#selBase', '#asaCab'], g: 'toque', t: 'Elegir la base', x: { movil: 'Arriba está el nombre de la base: tóquelo para cambiar a otra. A su lado, «Opciones»: base nueva, guardar y abrir. Si la barra está escondida, sale tocando la esquina de arriba a la derecha.', pc: 'Arriba está el nombre de la base: púlselo para cambiar a otra. A su lado, «Opciones»: base nueva, guardar y abrir.' } },
-    { en: '#btCandado', g: 'toque', t: 'Quitar el candado', x: 'Una base que ya tiene algo se abre con el candado echado, para no cambiar nada sin querer. Antes de añadir o quitar parcelas, quítelo con un toque.' },
+    { en: '#btCandado', g: 'toque', t: 'Quitar el candado', x: 'Una base que ya tiene algo se abre con el candado echado, en blanco, para no cambiar nada sin querer; abierto, se pone verde. Antes de añadir o quitar parcelas, quítelo con un toque.' },
     { en: '#btElegir', g: 'toque', t: 'Añadir y quitar parcelas', x: { movil: 'Un toque y cada parcela que toque en el mapa se añade; otro toque y se quitan; otro más y termina.', pc: 'Con este botón, cada parcela que pulse en el mapa se añade; con el de debajo, se quita. Se termina pulsándolo otra vez.' } },
     { en: '#btEncuadre', g: 'toque', t: 'Ver la base entera', x: 'Un toque y el mapa se ajusta a todas las parcelas de la base. Si tiene zonas separadas, cada toque pasa a la siguiente.' },
     { en: ['#resumenMapa', '.leaflet-control-scale'], solo: 'movil', g: 'toque', t: 'Parcelas, ubicaciones e imprimir', x: 'Toque el resumen de la base, abajo (o la escala del mapa), y sale la barra con sus parcelas, sus ubicaciones e imprimir. Toque un icono, o tire de él hacia arriba, y se abre. Otro toque en el resumen la esconde.', lado: { en: '#asaPanel', x: 'Toque esta pestaña, en el borde, y sale el panel con sus parcelas, sus ubicaciones e imprimir. Deslizándolo a la izquierda se esconde.' } },
@@ -7092,7 +7092,7 @@ const REPASOS = {
     { en: '.leaflet-control-layers', g: 'toque', t: 'El fondo y las capas', x: 'Aquí se elige el fondo (ortofoto, mapa topográfico o cartografía) y lo que va encima: las parcelas o los recintos del SIGPAC, o el Catastro.' }
   ],
   avanzado: [
-    { en: '#btFijarM', g: 'toque', t: 'Fijar lo declarado', x: 'Un toque en la chincheta y lo que hay en la base queda como lo declarado; se pone azul. Desde entonces, lo que añada sale como nuevo y lo que quite no se borra: queda como quitado. Al abrir el visor, una base con parcelas se fija sola.' },
+    { en: '#btFijarM', g: 'toque', t: 'Fijar lo declarado', x: 'Un toque en la chincheta y lo que hay en la base queda como lo declarado; pasa de verde a blanca. Desde entonces, lo que añada sale como nuevo y lo que quite no se borra: queda como quitado. Al abrir el visor, una base con parcelas se fija sola.' },
     { en: '#btElegir', g: 'toque', t: 'Parcelas nuevas', mu: 'nue', x: 'Con la base fijada y el candado quitado, las parcelas que añada salen en azul: no estaban en lo declarado.' },
     { en: ['#btQuitarP', '#btElegir'], g: 'toque', t: 'Parcelas quitadas', mu: 'qui', x: 'Las declaradas que quite se quedan en amarillo, con la línea a trazos, y tachadas en la lista. Si quita una nueva, se borra sin más.' },
     { en: '#hLista', tab: 'parc', g: '', t: 'Recuperar una quitada', x: 'En la lista, la flecha ↺ de su fila la vuelve a poner como declarada. También vale añadirla otra vez tocándola en el mapa.' },
@@ -7308,7 +7308,7 @@ const GUIAS = {
   ] },
   avanzado: { t: 'Nivel avanzado, practicando', x: 'La base fijada: qué es lo declarado, qué es nuevo y qué se ha quitado. En una base de práctica con tres parcelas, que al final se borra sola.', tit: '¡Nivel avanzado hecho!', fin: 'Ya sabe fijar lo declarado y apuntar lo que cambia en el campo.', ej: [[12, 74], [12, 75], [12, 78]], pasos: [
     PASO_BASE,
-    { h: () => !!gBase().fij, una: true, en: () => '#btFijarM', g: 'toque', t: 'Fije lo declarado', prep: verMapaLibre, x: () => 'Las tres parcelas rojas son lo declarado. Toque la chincheta: se pone azul y quedan fijadas.' },
+    { h: () => !!gBase().fij, una: true, en: () => '#btFijarM', g: 'toque', t: 'Fije lo declarado', prep: verMapaLibre, x: () => 'Las tres parcelas rojas son lo declarado. Toque la chincheta: pasa de verde a blanca y quedan fijadas.' },
     { h: () => modoCampo === 'elegir' || gEst('nueva').length > 0, en: btAnadirG, g: 'toque', t: 'Añadir una nueva', prep: verMapa, x: () => modoCampo === 'quitar' ? 'Ahora está puesto «quitar». Toque otra vez, hasta que arriba diga «Toque para añadir».' : 'Se ha encontrado una parcela que no estaba declarada. Toque el botón de añadir.' },
     { h: () => gEst('nueva').length > 0 && !esperaG(gItems()), una: true, en: () => 'mapa', g: 'toque', t: 'Toque una parcela', mu: 'nue', prep: verMapa, x: () => sinRedG() || esperaG(gItems()) || zoomG('Una que no esté en la base. Con lo declarado fijado, entra en azul: es nueva.') },
     { h: () => modoCampo === 'quitar' || gEst('quitada').length > 0, en: btQuitarG, g: 'toque', t: 'Quitar una declarada', prep: verMapa, x: () => campoUno() ? (modoCampo === 'elegir' ? 'Otro toque en el botón y se pone en «quitar».' : 'Toque este botón hasta que arriba diga «Toque para quitar».') : 'Pulse el botón de quitar.' },

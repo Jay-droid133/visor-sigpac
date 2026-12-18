@@ -177,14 +177,8 @@ button.num:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .fila .acc button:disabled{opacity:.35}
 .fila .acc button[data-a=del]{color:#b00400;border-color:#efb3ae}
 .fila .acc button svg{width:14px;height:14px}
+.fila .acc button[data-a=res] svg{width:17px;height:17px}
 .fila .acc button.on{background:#e8ff3a;border-color:#9aa800}
-#menuFila{position:fixed;z-index:3000;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;min-width:190px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25);padding:4px 0}
-#menuFila .tt{padding:4px 12px 5px;font-size:12px;color:var(--mut);border-bottom:1px solid #e7ebee}
-#menuFila button{display:flex;align-items:center;gap:9px;width:100%;min-height:38px;padding:6px 12px;border:0;background:none;color:inherit;font:inherit;font-size:15px;text-align:left;cursor:pointer}
-#menuFila button svg{width:20px;height:20px;flex:none}
-#menuFila button:disabled{opacity:.45;cursor:default}
-@media (hover:hover){#menuFila button:not(:disabled):hover{background:#e3f1f6}}
-@media (pointer:coarse){#menuFila button{min-height:48px;font-size:16px}}
 .fila .det{grid-column:2/-1;font-size:12px;color:#b00400;line-height:1.3}
 .fila.nue{background:#e7f1fc}
 .fila.nue:not(.bad) .num{border-color:var(--azu);color:var(--azu);background:#e3f0fc}
@@ -497,7 +491,7 @@ body.candado .ctl button#btElegir,body.candado .ctl button#btQuitarP,body.candad
 #avisoCandado .btn{margin-top:6px}
 body.candado #avisoCandado{display:block}
 body.candado #bloqueAnadir,body.candado .campo-bar,body.candado #hintCampo,body.candado #lista li.fila.nueva,body.candado #lista li.fila.mases,
-body.candado #btOrdenar,body.candado #btRenum,body.candado #btVaciar,body.candado #lista .acc button:not([data-a="menu"]):not([data-a="rep"]){display:none!important}
+body.candado #btOrdenar,body.candado #btRenum,body.candado #btVaciar,body.candado #lista .acc button:not([data-a="res"]):not([data-a="rep"]){display:none!important}
 body.candado #lista .fila input{background:transparent;border-color:transparent;cursor:default}
 .ctl button#btLoc.on{color:#0d3f86;background:#fff;box-shadow:inset 0 0 0 3px #0d3f86}
 .ctl button.follow{color:#fff;background:#0d3f86}
@@ -926,7 +920,7 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
       </div>
 
       <h2 id="hLista"><span id="hListaTxt">Parcelas</span><button type="button" class="q" data-ayuda="ayLista" aria-label="Ayuda" aria-expanded="false">?</button></h2>
-      <p class="hint ay" id="ayLista" hidden style="margin:2px 0 0">Última fila: municipio (código), polígono, parcela y, si es un recinto suelto, recinto. Intro o <b>+</b> la mete en la lista. El <b>+</b> bajo cada casilla empieza otra fila con lo de su izquierda igual: otro recinto, otra parcela, otro polígono u otro municipio. Las casillas de las filas puestas también se pueden cambiar. El número de cada fila lleva a esa parcela en el mapa, y el botón de los tres puntos abre lo que se puede hacer con ella, como resaltarla.</p>
+      <p class="hint ay" id="ayLista" hidden style="margin:2px 0 0">Última fila: municipio (código), polígono, parcela y, si es un recinto suelto, recinto. Intro o <b>+</b> la mete en la lista. El <b>+</b> bajo cada casilla empieza otra fila con lo de su izquierda igual: otro recinto, otra parcela, otro polígono u otro municipio. Las casillas de las filas puestas también se pueden cambiar. El número de cada fila lleva a esa parcela en el mapa, y el rotulador la resalta (otra vez, deja de resaltarla).</p>
       <div class="campo-bar"><button class="btn" id="btDeshacer" type="button" title="Deshacer el último cambio de la lista" disabled>↶ Deshacer</button><button class="btn" id="btRehacer" type="button" title="Rehacer lo deshecho" disabled>↷ Rehacer</button></div>
       <p class="hint" id="hintCampo" hidden></p>
       <ul class="lista" id="lista"></ul>
@@ -1183,7 +1177,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '18/12/2026 (188)';
+const VERSION = '18/12/2026 (189)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -2285,7 +2279,7 @@ let repintando = false;
 const CAMPOS_FILA = ['mun', 'pol', 'par', 'rec'];
 const numFila = v => { const t = String(v == null ? '' : v).trim(); return /^\d+$/.test(t) ? +t : (t ? NaN : 0); };
 const ICO = {
-  menu: '<svg viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="3" r="1.7"/><circle cx="8" cy="8" r="1.7"/><circle cx="8" cy="13" r="1.7"/></svg>',
+  res: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>',
   del: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 4l8 8M12 4l-8 8"/></svg>'
 };
 function nombreDeMun(p, m) { const o = +selProv.value === p ? selMun.querySelector(`option[value="${m}"]`) : null; return o ? o.textContent.replace(/\s*\(\d+\)$/, '') : ''; }
@@ -2313,54 +2307,22 @@ function pintarLista() {
     h += `<li class="fila ${cls}${it.rec ? ' rec' : ''}${it.est === 'nueva' ? ' nue' : it.est === 'quitada' ? ' qui' : ''}" data-id="${it.id}">
       <button type="button" class="num" data-a="ver" title="${it.est === 'nueva' ? 'Parcela nueva' : it.est === 'quitada' ? 'Parcela quitada (no suma)' : 'Declarada'}: ver en el mapa" aria-label="Ver en el mapa la nº ${it.ord}">${it.ord}</button>${inp(it.id, 'mun', it.m, '', nm)}${inp(it.id, 'pol', it.pol)}${inp(it.id, 'par', it.par)}${inp(it.id, 'rec', it.rec || '', '—')}
       <span class="sup" title="${esc(tit)}">${sup}</span>
-      <span class="acc">${rep ? '<button data-a="rep" title="Reintentar la consulta al SIGPAC" aria-label="Reintentar">⟳</button>' : ''}<button type="button" data-a="menu" class="${RES.m.has(claveRes(qDeItem(it), it.rec)) ? 'on' : ''}" title="Más acciones" aria-label="Más acciones de la nº ${it.ord}" aria-haspopup="menu" aria-expanded="false">${ICO.menu}</button><button data-a="sub" title="Subir (intercambia el número con la anterior)" ${i ? '' : 'disabled'} aria-label="Subir">↑</button><button data-a="baj" title="Bajar (intercambia el número con la siguiente)" ${i < b.items.length - 1 ? '' : 'disabled'} aria-label="Bajar">↓</button>${b.fij && it.est === 'quitada' ? '<button data-a="recu" title="Recuperar: vuelve a estar declarada" aria-label="Recuperar">↺</button>' : `<button data-a="del" title="${b.fij && !it.est ? 'Quitar: queda en amarillo, como quitada' : 'Quitar de la lista'}" aria-label="Quitar">${ICO.del}</button>`}</span>
+      <span class="acc">${rep ? '<button data-a="rep" title="Reintentar la consulta al SIGPAC" aria-label="Reintentar">⟳</button>' : ''}<button type="button" data-a="res" class="${resaltadaFila(it) ? 'on' : ''}" aria-pressed="${resaltadaFila(it)}" title="Resaltar en el mapa (otra vez: dejar de resaltar)" aria-label="Resaltar la nº ${it.ord}"${puedeResaltar(it) ? '' : ' disabled'}>${ICO.res}</button><button data-a="sub" title="Subir (intercambia el número con la anterior)" ${i ? '' : 'disabled'} aria-label="Subir">↑</button><button data-a="baj" title="Bajar (intercambia el número con la siguiente)" ${i < b.items.length - 1 ? '' : 'disabled'} aria-label="Bajar">↓</button>${b.fij && it.est === 'quitada' ? '<button data-a="recu" title="Recuperar: vuelve a estar declarada" aria-label="Recuperar">↺</button>' : `<button data-a="del" title="${b.fij && !it.est ? 'Quitar: queda en amarillo, como quitada' : 'Quitar de la lista'}" aria-label="Quitar">${ICO.del}</button>`}</span>
       ${det ? `<span class="det">${det}</span>` : ''}</li>`;
   });
   const nmN = numFila(FILA.mun) ? nombreDeMun(+selProv.value, numFila(FILA.mun)) : '';
   h += `<li class="fila nueva" data-id="nueva"><span class="num">${siguienteOrden()}</span>${inp('nueva', 'mun', FILA.mun, 'Mun.', nmN ? nmN + ' (' + (PROV[+selProv.value] || '') + ')' : 'Código del municipio (provincia de arriba)')}${inp('nueva', 'pol', FILA.pol, 'Pol.')}${inp('nueva', 'par', FILA.par, 'Parc.')}${inp('nueva', 'rec', FILA.rec, 'Rec.')}<span class="sup"></span><span></span></li>
     <li class="fila mases" data-id="nueva"><span></span><button class="mas" data-a="masMun" tabindex="-1" title="Otro municipio: mete esta fila y empieza otra en blanco" aria-label="Otro municipio">+</button><button class="mas" data-a="masPol" tabindex="-1" title="Otro polígono del mismo municipio" aria-label="Otro polígono">+</button><button class="mas" data-a="masPar" tabindex="-1" title="Otra parcela del mismo polígono" aria-label="Otra parcela">+</button><button class="mas" data-a="masRec" tabindex="-1" title="Otro recinto de la misma parcela" aria-label="Otro recinto">+</button><span></span><span></span></li>`;
   repintando = true; ul.innerHTML = h; repintando = false;
-  if (MFILA.id) pintarMenuFila();
   if (foco) { const el = ul.querySelector(`[data-id="${foco.id}"] input[data-f="${foco.f}"]`); if (el) { el.focus(); try { el.setSelectionRange(foco.s, foco.e); } catch (e) { } } }
 }
-const MFILA = { id: null, el: null, y: 0 };
 const qDeItem = it => ({ provincia: it.p, municipio: it.m, agregado: it.a, zona: it.z, poligono: it.pol, parcela: it.par });
 const resaltadaFila = it => RES.m.has(claveRes(qDeItem(it), it.rec));
-const ACC_FILA = [
-  { k: 'res', t: it => resaltadaFila(it) ? 'Quitar el resaltado' : 'Resaltar', ico: '<svg viewBox="0 0 20 20"><path d="M3 6l8-3 6 5-2 8-9 1z" fill="#f6ffa8" stroke="#1b1b00" stroke-width="3.4" stroke-linejoin="round"/><path d="M3 6l8-3 6 5-2 8-9 1z" fill="none" stroke="#e8ff00" stroke-width="1.8" stroke-linejoin="round"/></svg>',
-    si: it => { const d = datos(it); return !!map && (resaltadaFila(it) || (!!d && d.st === 'ok')); }, hace: resaltarFila }
-];
+const puedeResaltar = it => { const d = datos(it); return !!map && (resaltadaFila(it) || (!!d && d.st === 'ok')); };
 async function resaltarFila(it) {
-  const que = `${it.rec ? 'el recinto' : 'la parcela'} ${it.pol}/${it.par}${it.rec ? '/' + it.rec : ''}`;
   if (!resaltadaFila(it) && SOLO.on) ponerOjo('todo');
-  if (await resaltar(qDeItem(it), null, null, it.rec) && !MFILA.dicho) { MFILA.dicho = true; toast(`Resaltad${it.rec ? 'o' : 'a'} ${que}. Con su número de la lista, el mapa va a ${it.rec ? 'él' : 'ella'}.`, 'ok'); }
+  if (await resaltar(qDeItem(it), null, null, it.rec) && !RES.dicho) { RES.dicho = true; toast(`Resaltad${it.rec ? 'o el recinto' : 'a la parcela'} ${it.pol}/${it.par}${it.rec ? '/' + it.rec : ''}. Con su número de la lista, el mapa va a ${it.rec ? 'él' : 'ella'}.`, 'ok'); }
 }
-function abrirMenuFila(id, teclado) {
-  if (MFILA.id === id) { cerrarMenuFila(); return; }
-  cerrarMenuFila(); cerrarDesp(); MFILA.id = id;
-  const d = MFILA.el = document.createElement('div'); d.id = 'menuFila'; d.setAttribute('role', 'menu');
-  d.addEventListener('click', e => { const bt = e.target.closest('button[data-k]'), it = base().items.find(x => x.id === MFILA.id), a = bt && ACC_FILA.find(x => x.k === bt.dataset.k); cerrarMenuFila(); if (a && it) a.hace(it); });
-  (document.fullscreenElement || document.body).appendChild(d); pintarMenuFila();
-  if (teclado && MFILA.el) { const b1 = $('button:not(:disabled)', d); if (b1) b1.focus(); }
-}
-const btMenuFila = () => $(`#lista li[data-id="${MFILA.id}"] button[data-a="menu"]`);
-function pintarMenuFila() {
-  const it = base().items.find(x => x.id === MFILA.id), bt = it && btMenuFila(), r = bt && bt.getBoundingClientRect(), d = MFILA.el;
-  if (!r || !r.width) { cerrarMenuFila(); return; }
-  d.innerHTML = `<div class="tt">Nº ${it.ord} · ${it.pol}/${it.par}${it.rec ? '/' + it.rec : ''}</div>` + ACC_FILA.map(a => `<button type="button" role="menuitem" data-k="${a.k}"${a.si(it) ? '' : ' disabled'}>${a.ico}<span>${a.t(it)}</span></button>`).join('');
-  bt.setAttribute('aria-expanded', 'true'); MFILA.y = r.top;
-  const an = d.offsetWidth, al = d.offsetHeight;
-  d.style.left = Math.max(6, Math.min(innerWidth - an - 6, r.right - an)) + 'px';
-  d.style.top = (r.bottom + 3 + al <= innerHeight - 6 ? r.bottom + 3 : Math.max(6, r.top - 3 - al)) + 'px';
-}
-function cerrarMenuFila() {
-  if (!MFILA.id) return; const bt = btMenuFila(); if (bt) bt.setAttribute('aria-expanded', 'false');
-  MFILA.id = null; if (MFILA.el) MFILA.el.remove(); MFILA.el = null;
-}
-document.addEventListener('pointerdown', e => { const d = MFILA.el; if (!d || d.contains(e.target) || e.target.closest && e.target.closest('button[data-a="menu"]') === btMenuFila()) return; setTimeout(() => { if (MFILA.el === d) cerrarMenuFila(); }, 0); }, true);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && MFILA.id) { const bt = btMenuFila(); cerrarMenuFila(); if (bt) bt.focus(); } });
-document.addEventListener('scroll', () => { const bt = MFILA.id && btMenuFila(); if (bt && Math.abs(bt.getBoundingClientRect().top - MFILA.y) > 4) cerrarMenuFila(); }, true);
-window.addEventListener('resize', cerrarMenuFila);
 async function llenarDesplegable(i) {
   const f = i.dataset.f, li = i.closest('li[data-id]'); if (!li) return;
   const val = k => { const x = li.querySelector(`input[data-f="${k}"]`); return x ? numFila(x.value) : NaN; };
@@ -2545,7 +2507,7 @@ $('#lista').addEventListener('click', e => {
   if (bt.dataset.a.startsWith('mas')) { meterFila({ masMun: 'mun', masPol: 'pol', masPar: 'par', masRec: 'rec' }[bt.dataset.a]); return; }
   const b = base(), id = bt.closest('[data-id]').dataset.id, i = b.items.findIndex(x => x.id === id); if (i < 0) return;
   const it = b.items[i], a = bt.dataset.a;
-  if (a === 'menu') { abrirMenuFila(id, e.detail === 0); return; }
+  if (a === 'res') { resaltarFila(it); return; }
   if (a === 'del') { quitarItem(id); return; }
   if (a === 'recu') { recuperarItem(id); return; }
   else if (a === 'sub' || a === 'baj') {
@@ -4697,12 +4659,12 @@ function algoAbierto() {
   if (map._popup && map.hasLayer(map._popup)) return true;
   const lc = map._ctlCapas && map._ctlCapas.getContainer(); if (lc && lc.classList.contains('leaflet-control-layers-expanded')) return true;
   const mb = $('#menuBase'); if (mb && mb.open) return true;
-  if ($('#listaBases') || MFILA.id) return true;
+  if ($('#listaBases')) return true;
   return !!(DESP.el && !DESP.el.hidden);
 }
 function cerrarTodo() {
   map.closePopup(); if (map._ctlCapas) map._ctlCapas.collapse();
-  const mb = $('#menuBase'); if (mb) mb.open = false; cerrarDesp(); cerrarListaBases(); cerrarMenuFila();
+  const mb = $('#menuBase'); if (mb) mb.open = false; cerrarDesp(); cerrarListaBases();
   const a = document.activeElement; if (a && a.blur && a !== document.body && !map.getContainer().contains(a)) a.blur();
 }
 function prepararToqueCierra() {
@@ -5611,7 +5573,7 @@ function quitarResaltadas() {
 }
 function quitarResaltes(aviso) { if (!RES.m.size) return; RES.capa.clearLayers(); RES.m.clear(); pintarBotonesRes(); if (aviso) toast('Quitado todo lo resaltado.', ''); }
 function pintarBotonesRes() { for (const e of document.querySelectorAll('.pp .ppacc button.res')) e.classList.toggle('on', RES.m.has(e.dataset.k));
-  for (const e of document.querySelectorAll('#lista button[data-a="menu"]')) { const it = base().items.find(x => x.id === e.closest('[data-id]').dataset.id); e.classList.toggle('on', !!it && resaltadaFila(it)); }
+  for (const e of document.querySelectorAll('#lista button[data-a="res"]')) { const it = base().items.find(x => x.id === e.closest('[data-id]').dataset.id), on = !!it && resaltadaFila(it); e.classList.toggle('on', on); e.setAttribute('aria-pressed', on); }
   for (const e of document.querySelectorAll('#chipCampo .anres, #chipCampo .quires')) e.disabled = !RES.m.size; }
 async function resaltarEnPunto(lat, lon) {
   try {
@@ -6979,7 +6941,7 @@ base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { ACC_FILA, MFILA, quitarResaltes: a => quitarResaltes(a), PUNT, PVM, metrosDib: (P, c) => metrosDib(P, c), finLin: z => finLin(z), recintoAqui: (a, o) => recintoAqui(a, o), juntarPestanas: () => juntarPestanas(), clave: x => clave(x), PEST, escribirNota: (a, o, n) => escribirNota(a, o, n), trozoEn: (a, o) => trozoEn(a, o), txtVa: p => txtVa(p), dibApretado, dibDeApretado, conBorde: () => conBorde(), urlGuardarSP: (b, n) => urlGuardarSP(b, n), guardarEnSP: b => guardarEnSP(b), tablaPegada: t => tablaPegada(t), leerSolicitud: f => leerSolicitud(f), zonasBase: b => zonasBase(b), subBase: (b, Z, i) => subBase(b, Z, i), txtDist: m => txtDist(m), tocarEncuadre: () => tocarEncuadre(), ENC, ZON, PMS, practicar: (r, w) => practicar(r, w), pasoDib: a => pasoDib(a), tarjetaDib: e => tarjetaDib(e), marcarDib: (e, x) => marcarDib(e, x), sumaDib: (b, f) => sumaDib(b, f), limpiarDib: a => limpiarDib(a), LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIAS() { return GUIAS; }, crearJuntos: () => crearJuntos(), esconderMsj: s => esconderMsj(s), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { quitarResaltes: a => quitarResaltes(a), PUNT, PVM, metrosDib: (P, c) => metrosDib(P, c), finLin: z => finLin(z), recintoAqui: (a, o) => recintoAqui(a, o), juntarPestanas: () => juntarPestanas(), clave: x => clave(x), PEST, escribirNota: (a, o, n) => escribirNota(a, o, n), trozoEn: (a, o) => trozoEn(a, o), txtVa: p => txtVa(p), dibApretado, dibDeApretado, conBorde: () => conBorde(), urlGuardarSP: (b, n) => urlGuardarSP(b, n), guardarEnSP: b => guardarEnSP(b), tablaPegada: t => tablaPegada(t), leerSolicitud: f => leerSolicitud(f), zonasBase: b => zonasBase(b), subBase: (b, Z, i) => subBase(b, Z, i), txtDist: m => txtDist(m), tocarEncuadre: () => tocarEncuadre(), ENC, ZON, PMS, practicar: (r, w) => practicar(r, w), pasoDib: a => pasoDib(a), tarjetaDib: e => tarjetaDib(e), marcarDib: (e, x) => marcarDib(e, x), sumaDib: (b, f) => sumaDib(b, f), limpiarDib: a => limpiarDib(a), LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIAS() { return GUIAS; }, crearJuntos: () => crearJuntos(), esconderMsj: s => esconderMsj(s), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS, VOZ, SIM, geoVoz, mirarLindes, pasoVoz, vozACero, vozAdelanto, simularVoz, ponerVoz };
 const numVersion = v => +(/[(]([0-9]+)[)]/.exec(v || '') || [])[1] || 0;
 function avisarVersion() {

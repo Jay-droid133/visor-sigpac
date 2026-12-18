@@ -1177,7 +1177,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '18/12/2026 (189)';
+const VERSION = '18/12/2026 (190)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1835,8 +1835,8 @@ function fijarDeclarado() {
     toast(`Fijadas las ${b.items.length} parcelas declaradas. Desde ahora lo que añada es nuevo (azul) y lo que quite de lo declarado queda en amarillo.`, '', 8000);
   } else {
     const nn = b.items.filter(x => x.est === 'nueva').length, nq = b.items.filter(x => x.est === 'quitada').length;
-    if (!confirm(`¿Desfijar lo declarado (fijado el ${fechaHora(b.fij)})?\n\nAl desfijar, todo lo de la lista vuelve a ser declarado: ` +
-      (nn || nq ? `las nuevas (azul) dejan de serlo y las quitadas (amarillo) vuelven a contar en la superficie. Ahora hay ${nn} nueva${nn === 1 ? '' : 's'} y ${nq} quitada${nq === 1 ? '' : 's'}.` : 'ahora no hay nuevas ni quitadas, pero lo que añada o quite después ya no se distinguirá de lo declarado.') +
+    if ((nn || nq) && !confirm(`¿Desfijar lo declarado (fijado el ${fechaHora(b.fij)})?\n\nAl desfijar, todo lo de la lista vuelve a ser declarado: ` +
+      `las nuevas (azul) dejan de serlo y las quitadas (amarillo) vuelven a contar en la superficie. Ahora hay ${nn} nueva${nn === 1 ? '' : 's'} y ${nq} quitada${nq === 1 ? '' : 's'}.` +
       '\n\nSe puede deshacer con ↶.')) return;
     delete b.fij; b.items.forEach(x => delete x.est); guardar(); pintar(); toast('Lo declarado ya no está fijado: todas son declaradas.');
   }
@@ -7098,7 +7098,7 @@ const REPASOS = {
     { en: '#hLista', tab: 'parc', g: '', t: 'Recuperar una quitada', x: 'En la lista, la flecha ↺ de su fila la vuelve a poner como declarada. También vale añadirla otra vez tocándola en el mapa.' },
     { en: '#btDeshacer', tab: 'parc', g: 'toque', t: 'Deshacer', x: 'Si se equivoca, «Deshacer» vuelve atrás paso a paso y «Rehacer», adelante. En el mapa, mientras añade o quita, son las flechas ↶ y ↷ del aviso de arriba.' },
     { en: ['#resumenMapa', '#btFijarM'], g: '', t: 'La superficie que queda', mu: 'tot', x: 'El total es el resultante: lo declarado, menos lo quitado, más lo nuevo. Debajo de la lista y en el plano impreso sale también cada cosa por separado.' },
-    { en: '#btFijarM', g: 'toque', t: 'Desfijar', x: 'Otro toque en la chincheta la suelta. Pregunta antes y dice cuántas nuevas y quitadas hay y qué pasa con ellas.' }
+    { en: '#btFijarM', g: 'toque', t: 'Desfijar', x: 'Otro toque en la chincheta la suelta. Si hay nuevas o quitadas, antes pregunta y dice cuántas son y qué pasa con ellas.' }
   ],
   superior: [
     { en: '#btResaltar', g: 'toque', t: 'Resaltar', mu: 'res', x: 'Un toque, y las parcelas que toque en el mapa quedan en amarillo fosforito para señalarlas. Otro toque en una la deja como estaba. No cambia la base ni sale en el plano, y vale con el candado echado.' },
@@ -7316,7 +7316,7 @@ const GUIAS = {
     { h: () => !gEst('quitada').length, una: true, pan: true, en: () => '#lista li.qui [data-a=recu]', g: 'toque', t: 'Recupérela', prep: () => { sinModo(); verPanel('#lista li.qui')(); }, x: () => 'En la lista sale tachada. Toque la flecha ↺ de su fila y vuelve a estar declarada.' },
     { h: () => gEst('quitada').length > 0, una: true, pan: true, en: () => '#btDeshacer', g: 'toque', t: 'Deshacer', prep: verPanel('#btDeshacer'), x: () => 'Vuelve atrás el último cambio de la lista. Tóquelo: la parcela queda otra vez como quitada. «Rehacer» hace lo contrario.' },
     { lee: true, pan: true, en: () => '#totales', g: '', t: 'La superficie que queda', mu: 'tot', prep: verPanel('#totales'), x: () => { const t = totales(); return `Lo declarado, menos lo quitado, más lo nuevo: ${ha(t.sup)} ha. En el plano impreso sale también cada cosa por separado.`; } },
-    { h: () => !gBase().fij, una: true, en: () => '#btFijarM', g: 'toque', t: 'Desfijar', prep: verMapaLibre, x: () => 'Otro toque en la chincheta la suelta. Antes pregunta y dice qué pasa con las nuevas y las quitadas: pruebe a aceptar.' }
+    { h: () => !gBase().fij, una: true, en: () => '#btFijarM', g: 'toque', t: 'Desfijar', prep: verMapaLibre, x: () => 'Otro toque en la chincheta la suelta.' + (gBase().items.some(i => i.est) ? ' Como hay nuevas o quitadas, antes pregunta y dice qué pasa con ellas: pruebe a aceptar.' : ' Si hubiera nuevas o quitadas, antes preguntaría.') }
   ] },
   superior: { t: 'Nivel superior, practicando', x: 'Resaltar parcelas y dibujar sobre el mapa. En una base de práctica con tres parcelas, que al final se borra sola.', tit: '¡Nivel superior hecho!', fin: 'Ya sabe resaltar, dibujar y llevarlo a la base.', ej: [[12, 74], [12, 75], [12, 78]], pasos: [
     PASO_BASE,

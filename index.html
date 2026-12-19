@@ -51,9 +51,13 @@ body.sin-cab #map:has(#chipCampo.on) #rotuloMapa, body.sin-cab #map:has(#barOrde
 .selb{position:relative;display:flex;flex:1;min-width:0;max-width:320px}
 #btBases{display:none;position:absolute;inset:0;background:none;border:0;padding:0;opacity:0;cursor:pointer}
 @media (pointer:coarse){#btBases{display:block}}
-#listaBases{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;position:fixed;z-index:3000;overflow-y:auto;overscroll-behavior:contain;background:#fff;color:var(--ink);border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.45);padding:4px 0}
+#listaBases{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;position:fixed;z-index:3000;overflow-y:auto;overscroll-behavior:contain;background:#fff;color:var(--ink);border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.45);padding:0 0 4px}
+#listaBases .lb-cab{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px 6px 14px;background:#eef2f4;border-bottom:1px solid #cfd8dc;border-radius:10px 10px 0 0}
+#listaBases .lb-cab b{font-size:15px;line-height:1.2}
+#listaBases .lb-cab button{width:auto;flex:none;min-height:44px;padding:6px 12px;border:1px solid var(--acc);border-radius:8px;background:#fff;color:var(--acc);font-size:15px;font-weight:600;white-space:nowrap}
+#listaBases .lb-cab button::before{content:'⇅';width:auto}
 #listaBases button{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:9px 14px;border:0;border-radius:0;border-bottom:1px solid #e7ebee;background:none;color:inherit;font-size:16px;line-height:1.25;text-align:left;overflow-wrap:anywhere}
-#listaBases button:last-child{border-bottom:0}
+#listaBases .lb-l button:last-child{border-bottom:0}
 #listaBases button::before{content:'';flex:none;width:16px;font-weight:700;color:var(--acc)}
 #listaBases button.sel{background:#e3f1f6;font-weight:700}
 #listaBases button.sel::before{content:'✓'}
@@ -868,6 +872,8 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
           <div class="marg"><span>Margen del encuadre (pantalla y plano)</span><span class="seg" id="segMargen"><button data-m="margen" data-v="poco">Poco</button><button data-m="margen" data-v="normal">Normal</button><button data-m="margen" data-v="mucho">Mucho</button></span></div>
         </div></details>
         <details class="gr" data-g="manejo"><summary>Manejo</summary><div class="gd">
+          <div class="marg"><span>Orden de la lista de bases <button type="button" class="q" data-ayuda="ayOrdB" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segOrdB"><button data-m="ordB" data-v="fecha">Fecha</button><button data-m="ordB" data-v="rega">REGA</button><button data-m="ordB" data-v="sol">Solicitud</button></span></div>
+          <p class="hint ay" id="ayOrdB" hidden>La lista que sale al tocar el nombre de la base, arriba. «Fecha»: primero la que se cambió más tarde. «REGA»: por código. «Solicitud»: por número, de mayor a menor. Las que no tengan REGA o solicitud van al final. En el móvil se cambia también en la propia lista, con «Orden».</p>
           <div class="marg"><span>Al añadir parcelas <button type="button" class="q" data-ayuda="ayEncA" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segEncA"><button data-m="encA" data-v="auto">Solo si no se ve</button><button data-m="encA" data-v="todo">Encuadrar todo</button></span></div>
           <div class="marg"><span>Al pasar de una zona a otra <button type="button" class="q" data-ayuda="ayVuelo" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segVuelo"><button data-m="vuelo" data-v="no">Saltar</button><button data-m="vuelo" data-v="si">Alejar y acercar</button></span></div>
           <p class="hint ay" id="ayVuelo" hidden>Con una base en zonas separadas, un toque en el botón de encuadrar ajusta el mapa a la zona que se ve (o a toda la base, si el mapa está lejos), y dos toques seguidos pasan a la zona siguiente. «Saltar»: el mapa va directo a ella. «Alejar y acercar»: el mapa se aleja hasta que se ve toda la base y luego se acerca a la zona nueva, y así se ve hacia dónde queda.</p>
@@ -1213,7 +1219,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '19/12/2026 (214)';
+const VERSION = '19/12/2026 (215)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -6594,18 +6600,30 @@ function capaDemo(polis, via) {
   return g.addLayer(L.polyline(ll(via), { color: '#fff', weight: 3, dashArray: '2 8', interactive: false }));
 }
 
+const ORD_BASES = { fecha: 'fecha', rega: 'REGA', sol: 'solicitud' }, ordBases = () => ORD_BASES[S.ajustes.ordBases] ? S.ajustes.ordBases : 'fecha';
+function basesEnOrden() {
+  const o = ordBases(), num = b => (String(b.sol || '').match(/\d+/g) || []).map(x => x.slice(-12).padStart(12, '0')).join(''), cmp = (x, y) => x < y ? -1 : x > y ? 1 : 0;
+  return Object.values(S.bases).sort((a, b) => (o === 'rega' ? cmp(a.rega || 'ZZ', b.rega || 'ZZ') : o === 'sol' ? cmp(num(b), num(a)) : 0) || (b.modificada || 0) - (a.modificada || 0) || a.nombre.localeCompare(b.nombre, 'es'));
+}
 function pintarBases() {
   const sel = $('#selBase');
-  sel.innerHTML = Object.values(S.bases).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map(b => `<option value="${esc(b.id)}">${esc(b.nombre)}</option>`).join('');
+  sel.innerHTML = `<optgroup label="Bases del dispositivo, por ${ORD_BASES[ordBases()]}">${basesEnOrden().map(b => `<option value="${esc(b.id)}">${esc(b.nombre)}</option>`).join('')}</optgroup>`;
   sel.value = S.cur; marcarSinGrabar();
 }
+function basesAlDia() { if ([...$('#selBase').options].map(o => o.value).join() !== basesEnOrden().map(b => b.id).join()) pintarBases(); }
+for (const e of ['pointerenter', 'focus']) $('#selBase').addEventListener(e, basesAlDia);
+function ponerOrdBases(v) { S.ajustes.ordBases = v; guardar(); pintarBases(); rotuloOrdBases(); }
+function rotuloOrdBases() { for (const b of $$('#segOrdB button')) { b.classList.toggle('on', b.dataset.v === ordBases()); b.setAttribute('aria-pressed', b.dataset.v === ordBases()); } }
 $('#btSinGrabar').onclick = () => guardarEnSP(base());
 $('#selBase').onchange = e => { ponerDibujo(false);  S.cur = e.target.value; guardar(); cambiarBase(); };
 function abrirListaBases() {
   if ($('#listaBases')) { cerrarListaBases(); return; }
-  const bt = $('#btBases'), sel = $('#selBase'), d = document.createElement('div'); d.id = 'listaBases'; d.setAttribute('role', 'listbox'); d.setAttribute('aria-label', 'Bases territoriales');
-  d.innerHTML = [...sel.options].map(o => `<button type="button" role="option" data-b="${esc(o.value)}"${o.value === sel.value ? ' class="sel" aria-selected="true"' : ' aria-selected="false"'}>${S.bases[o.value] && sinGrabar(S.bases[o.value]) ? '<i class="sgp" role="img" aria-label="Sin grabar en SharePoint:"></i>' : ''}<span>${esc((S.bases[o.value] || {}).nombre || o.textContent)}</span></button>`).join('');
-  d.addEventListener('click', e => { const x = e.target.closest('button[data-b]'); if (!x) return; cerrarListaBases(); if (x.dataset.b !== sel.value) { sel.value = x.dataset.b; sel.dispatchEvent(new Event('change', { bubbles: true })); } });
+  const bt = $('#btBases'), sel = $('#selBase'), d = document.createElement('div'); d.id = 'listaBases'; basesAlDia();
+  d.innerHTML = `<div class="lb-cab"><b id="lbTit">Bases del dispositivo</b>${sel.options.length > 1 ? '<button type="button" id="btOrdB"></button>' : ''}</div><div class="lb-l" role="listbox" aria-labelledby="lbTit"></div>`;
+  const filas = () => { const bo = $('#btOrdB', d), t = ORD_BASES[ordBases()]; if (bo) { bo.textContent = 'Orden: ' + t; bo.setAttribute('aria-label', `Ordenadas por ${t}. Cambiar el orden`); } $('.lb-l', d).innerHTML = [...sel.options].map(o => `<button type="button" role="option" data-b="${esc(o.value)}"${o.value === sel.value ? ' class="sel" aria-selected="true"' : ' aria-selected="false"'}>${S.bases[o.value] && sinGrabar(S.bases[o.value]) ? '<i class="sgp" role="img" aria-label="Sin grabar en SharePoint:"></i>' : ''}<span>${esc((S.bases[o.value] || {}).nombre || o.textContent)}</span></button>`).join(''); };
+  filas();
+  d.addEventListener('click', e => { if (e.target.closest('#btOrdB')) { const k = Object.keys(ORD_BASES); ponerOrdBases(k[(k.indexOf(ordBases()) + 1) % k.length]); filas(); d.scrollTop = 0; return; }
+    const x = e.target.closest('button[data-b]'); if (!x) return; cerrarListaBases(); if (x.dataset.b !== sel.value) { sel.value = x.dataset.b; sel.dispatchEvent(new Event('change', { bubbles: true })); } });
   const mb = $('#menuBase'); if (mb) mb.open = false;
   (document.fullscreenElement || document.body).appendChild(d); bt.setAttribute('aria-expanded', 'true'); colocarListaBases();
   const s = $('.sel', d); if (s) d.scrollTop = s.offsetTop - d.clientHeight / 2 + s.offsetHeight / 2;
@@ -6653,6 +6671,7 @@ $('#menuBase').addEventListener('click', e => {
   if (m === 'spConectar') conectarApp();
   if (m === 'prefGuardar') guardarPref();
   if (m === 'encDesc') { ponerEncDesc(bt.dataset.v === 'si'); toast(bt.dataset.v === 'si' ? 'Mientras se descarga una base, la pantalla se queda encendida.' : 'Mientras se descarga una base, la pantalla se apaga como siempre; la descarga sigue al volver.', ''); }
+  if (m === 'ordB') { ponerOrdBases(bt.dataset.v); toast(`Lista de bases, por ${ORD_BASES[bt.dataset.v]}.`, ''); }
   if (m === 'vuelo') { S.ajustes.vueloZona = bt.dataset.v; guardar(); rotuloVuelo(); toast(bt.dataset.v === 'si' ? 'Al pasar de una zona a otra, el mapa se aleja hasta ver toda la base y se acerca a la nueva.' : 'Al pasar de una zona a otra, el mapa va directo.', ''); }
   if (m === 'encA') { S.ajustes.encAnadir = bt.dataset.v; guardar(); rotuloEncA(); toast(bt.dataset.v === 'todo' ? 'Al añadir parcelas, el mapa encuadra todas.' : 'Al añadir parcelas, el mapa solo se mueve si la nueva no se ve.', ''); }
   if (m === 'halo') { S.ajustes.halo = bt.dataset.v; guardar(); rotuloHalo(); for (const c of [sigpacP, sigpacPN]) if (c && c._map) c.redraw(); toast(bt.dataset.v === 'no' ? 'Lindes del SIGPAC sin borde.' : 'Lindes del SIGPAC con borde.', ''); }
@@ -6788,7 +6807,7 @@ $('#menuBase').addEventListener('toggle', rotuloZParc);
 function rotuloEncA() { const v = S.ajustes.encAnadir === 'todo' ? 'todo' : 'auto'; for (const b of $$('#segEncA button')) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); } }
 rotuloEncA();
 function rotuloVuelo() { const v = S.ajustes.vueloZona === 'si' ? 'si' : 'no'; for (const b of $$('#segVuelo button')) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); } }
-rotuloVuelo(); rotuloEncDesc();
+rotuloVuelo(); rotuloEncDesc(); rotuloOrdBases();
 function rotuloEtqPP() { $('#btEtqPP').textContent = (S.ajustes.etqPP !== false ? '☑' : '☐') + ' Polígono:parcela bajo el número'; }
 rotuloEtqPP();
 function rotuloInstalada() {
@@ -6879,7 +6898,7 @@ const ID_PREF = 'preferencias-visor', NOM_PREF = 'Preferencias del visor', PERF_
 const nomPerfil = t => String(t || '').replace(/[|\s]+/g, ' ').trim().slice(0, 40).trim(), clavePerfil = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const deLista = (...l) => v => l.includes(v), siNo = deLista(true, false), zoomOk = v => typeof v === 'number' && v >= 1 && v <= 22, enteroEn = (a, z) => v => Number.isInteger(v) && v >= a && v <= z;
 const PREF = { fondo: deLista('pnoa', 'sigpac', 'mtn', 'ign'), capa: deLista('no', 'sigpac', 'parc', 'parcn', 'cat'), huso: deLista('auto', '29', '30'), mano: deLista('izq', 'der'), etqPP: siNo, ladosC: deLista('fino', 'puntos'), halo: deLista('si', 'no'),
-  zLin: zoomOk, zNum: zoomOk, margen: deLista('poco', 'normal', 'mucho'), encAnadir: deLista('auto', 'todo'), vueloZona: deLista('si', 'no'), resGiro: deLista('no', 'poca', 'normal'),
+  zLin: zoomOk, zNum: zoomOk, margen: deLista('poco', 'normal', 'mucho'), encAnadir: deLista('auto', 'todo'), vueloZona: deLista('si', 'no'), ordBases: deLista('fecha', 'rega', 'sol'), resGiro: deLista('no', 'poca', 'normal'),
   orient: deLista('auto', 'h', 'v'), relacion: deLista('plano', 'aparte'), zonasImp: deLista('una', 'mas', 'junta'), bn: siNo, tamImp: deLista('g', 'n', 'p', 'mp'), ptsImp: siNo, dibImp: siNo, impEnc: siNo, impEst: siNo,
   dibIman: siNo, dibPres: siNo, dibHalo: siNo, dibG: enteroEn(0, 4), dibC: v => esHex(v) || enteroEn(0, 3)(v), dibCol: esHex };
 const objeto = o => o && typeof o === 'object' && !Array.isArray(o);
@@ -7566,7 +7585,7 @@ const DIAS_REPASO = 30, K_USO = 'bts.uso.v1';
 const REPASOS = {
   basico: [
     { en: ['#menuBase>summary', '#asaCab'], g: 'toque', t: 'Repaso rápido', x: 'Lo básico del visor, en un momento. Puede verlo cuando quiera en «Opciones» → «Aprender». Con «–», el mensaje se esconde un momento, para mirar o mover el mapa.' },
-    { en: ['#selBase', '#asaCab'], g: 'toque', t: 'Elegir la base', x: { movil: 'Arriba está el nombre de la base: tóquelo para cambiar a otra. A su lado, «Opciones»: base nueva, guardar y abrir. En la lista, un punto amarillo marca las que están sin grabar en SharePoint. Si la barra está escondida, sale tocando la esquina de arriba a la derecha.', pc: 'Arriba está el nombre de la base: púlselo para cambiar a otra; un punto amarillo marca las que están sin grabar en SharePoint. A su lado, «Opciones»: base nueva, guardar y abrir.' } },
+    { en: ['#selBase', '#asaCab'], g: 'toque', t: 'Elegir la base', x: { movil: 'Arriba está el nombre de la base: tóquelo para cambiar a otra. A su lado, «Opciones»: base nueva, guardar y abrir. En la lista, «Orden» la pone por fecha, por REGA o por solicitud, y un punto amarillo marca las que están sin grabar en SharePoint. Si la barra está escondida, sale tocando la esquina de arriba a la derecha.', pc: 'Arriba está el nombre de la base: púlselo para cambiar a otra; un punto amarillo marca las que están sin grabar en SharePoint. A su lado, «Opciones»: base nueva, guardar y abrir.' } },
     { en: '#btCandado', g: 'toque', t: 'Quitar el candado', x: 'Una base que ya tiene algo se abre con el candado echado, en blanco, para no cambiar nada sin querer; abierto, se pone verde. Antes de añadir o quitar parcelas, quítelo con un toque.' },
     { en: '#btElegir', g: 'toque', t: 'Añadir y quitar parcelas', x: { movil: 'Un toque y cada parcela que toque en el mapa se añade; otro toque y se quitan; otro más y termina.', pc: 'Con este botón, cada parcela que pulse en el mapa se añade; con el de debajo, se quita. Se termina pulsándolo otra vez.' } },
     { en: '#btEncuadre', g: 'toque', t: 'Ver la base entera', x: 'Un toque y el mapa se ajusta a todas las parcelas de la base. Si tiene zonas separadas, se ajusta a la que tenga a la vista, y un circulito dice cuál es: A, B, C… Con dos toques seguidos pasa a la siguiente y, después de la última, a la base entera.' },

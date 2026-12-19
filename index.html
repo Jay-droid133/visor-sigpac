@@ -1210,7 +1210,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '19/12/2026 (207)';
+const VERSION = '19/12/2026 (208)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -5471,6 +5471,9 @@ async function prepararSalida(sigue) {
       if (bl) z.bytes += bl.size; hechas++; act();
     } catch (e) { if (e && e.name === 'QuotaExceededError') { lleno = true; descargando.parar = true; } else if (huboCorte(oc) && cortes++ < 5) { await aLaVista(); await sleep(500); continue; } mal.push(u); }
     return; } }))); return mal.length && !otra && !descargando.parar ? baja(mal, true) : mal; };
+  let avV = null; const quitaV = () => { if (avV) avV.remove(); avV = null; }, vuelve = () => { if (document.hidden || !descargando || descargando.parar || !SAL.va) return; quitaV(); avV = toast(`La descarga para el campo sigue sola: va por el ${Math.round(SAL.va.f * 100)} %. No tiene que hacer nada.`, '', 7000).parentNode; };
+  const avisa = (x, k) => aLaVista().then(() => { if (!$('#dlgOff').open) toast(x, k, 12000); });
+  document.addEventListener('visibilitychange', vuelve);
   let acaba = ''; $('#offCerrar').click(); toast((sigue === true ? 'La salida al campo se había quedado a medias y sigue sola' : 'Preparando la salida al campo') + ': el resumen de la base, abajo en el mapa, se va llenando de verde. Cuando esté entero, está lista.', '', 6000);
   try {
     act(); const mal = await baja(urls); z.fallos = mal.length; cacheMVT.clear();
@@ -5490,9 +5493,9 @@ async function prepararSalida(sigue) {
       : falta ? `Casi: no se han podido guardar ${falta}. Pulse otra vez «Preparar salida al campo» y se pide lo que falta.`
       : `Lista para salir: el mapa y los datos de ${z.claves.length.toLocaleString('es-ES')} parcelas, ${mb(z.bytes)}. Se borra sola el ${diaBorra(z)}.`;
     if (!abre) acaba += /^http/.test(location.protocol) ? ' Ojo: la página aún no está guardada para abrirla sin cobertura; recárguela una vez ahora, con conexión.' : ' Ojo: abierto como archivo, el visor necesita Internet para arrancar. Para el campo, prepárelo en la página web.';
-    prog.textContent = acaba; if (!$('#dlgOff').open) toast(acaba, falta || z.parada || !abre ? 'warn' : 'ok', 12000);
-  } catch (e) { prog.textContent = acaba = 'No se ha podido preparar la salida: ' + (e && e.message || e); if (!$('#dlgOff').open) toast(acaba, 'err', 12000); }
-  finally { descargando = null; SAL.va = null; marcaSalida(null); apagar(); botonesOff(false); pintarSalida(); pintarZonas(); }
+    prog.textContent = acaba; avisa(acaba, falta || z.parada || !abre ? 'warn' : 'ok');
+  } catch (e) { prog.textContent = acaba = 'No se ha podido preparar la salida: ' + (e && e.message || e); avisa(acaba, 'err'); }
+  finally { document.removeEventListener('visibilitychange', vuelve); quitaV(); descargando = null; SAL.va = null; marcaSalida(null); apagar(); botonesOff(false); pintarSalida(); pintarZonas(); }
 }
 const diaBorra = z => new Date(z.fecha + SAL_DIAS * 864e5).toLocaleDateString('es-ES');
 async function abreSinRed() {

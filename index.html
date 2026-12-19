@@ -1223,7 +1223,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '19/12/2026 (218)';
+const VERSION = '19/12/2026 (219)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -2453,9 +2453,10 @@ function pintarDesp() {
   const s = d.querySelector('.act') || d.querySelector('.sel');
   if (s) d.scrollTop = Math.max(0, s.offsetTop - (DESP.act >= 0 ? d.clientHeight - s.offsetHeight - 4 : d.clientHeight / 2 - s.offsetHeight / 2));
 }
+const TEC = { h: 0, sup: false, supo: false, dice: false, t: null };
 function colocarDesp() {
   const d = DESP.el, i = DESP.inp; if (!d || d.hidden || !i || !i.isConnected) return;
-  const r = i.getBoundingClientRect(), vv = window.visualViewport, alto = vv ? vv.height + vv.offsetTop : innerHeight;
+  const r = i.getBoundingClientRect(), vv = window.visualViewport, alto = Math.min(vv ? vv.height + vv.offsetTop : innerHeight, innerHeight - TEC.h);
   const abajo = alto - r.bottom - 6, arriba = r.top - 6, ponAbajo = abajo >= 170 || abajo >= arriba;
   const w = Math.max(r.width, i.dataset.f === 'mun' ? 240 : 96);
   d.style.minWidth = w + 'px'; d.style.maxHeight = Math.max(80, Math.min(280, (ponAbajo ? abajo : arriba) - 4)) + 'px';
@@ -2502,6 +2503,40 @@ $('#lista').addEventListener('keydown', e => {
 window.addEventListener('resize', colocarDesp);
 if (window.visualViewport) visualViewport.addEventListener('resize', colocarDesp);
 document.addEventListener('scroll', e => { if (DESP.el && !DESP.el.hidden && !DESP.el.contains(e.target)) colocarDesp(); }, true);
+const TEC_SUP = 0.45;
+const esTexto = e => !!(e && e.matches && e.matches('textarea,input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=button]):not([type=color])') && !e.readOnly && !e.disabled);
+const pantTactil = () => !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
+function mideTeclado() {
+  const vv = window.visualViewport; if (vv && vv.scale > 1.1) return 0;
+  if (vv && window.innerHeight - vv.height > 80) { TEC.dice = true; TEC.sup = false; return Math.max(0, Math.round(window.innerHeight - vv.offsetTop - vv.height)); }
+  return TEC.sup ? Math.round(window.innerHeight * TEC_SUP) : 0;
+}
+function verCasilla(llevar) {
+  const e = document.activeElement, side = $('#side'), pane = $('.pane.on', side), dentro = esTexto(e) && pantTactil(), h = dentro ? mideTeclado() : 0, antes = TEC.h; TEC.h = h;
+  if (!h && !antes) return;
+  const enPanel = h && side.contains(e) && (!esMovil() || side.classList.contains('open')), arriba = $('#mapwrap').getBoundingClientRect().top;
+  const s = enPanel ? Math.max(0, Math.min(h, Math.floor(side.getBoundingClientRect().top + (parseFloat(side.style.bottom) || 0) - arriba))) : 0;
+  side.style.bottom = s ? s + 'px' : ''; side.style.zIndex = s ? 1100 : '';  for (const p of $$('.pane', side)) p.style.paddingBottom = enPanel && p === pane ? 24 + h - s + 'px' : '';
+  const fin = window.innerHeight - h;
+  if (h && llevar) {
+    if (enPanel && pane && pane.contains(e)) { const a = pane.getBoundingClientRect().top, r = (e.closest('label.fld') || e).getBoundingClientRect(), q = e.getBoundingClientRect(), hueco = fin - a;
+      if (r.top < a + 4 || q.bottom > fin - 8) pane.scrollTop += q.bottom - r.top > hueco - 16 ? q.bottom - fin + 8 : (r.top + q.bottom) / 2 - (a + hueco / 2); }
+    else if (map && e.closest('#map .leaflet-popup')) { const t = e.closest('.leaflet-popup').getBoundingClientRect(), q = e.getBoundingClientRect(), tope = arriba + 8;
+      const baja = Math.min((t.bottom - t.top < fin - tope ? t.bottom : q.bottom) - fin + 8, q.top - tope); if (baja > 1) map.panBy(GIRO.b ? rotPt(0, baja, GIRO.b) : [0, baja], { animate: false }); }
+  }
+  colocarDesp();
+}
+document.addEventListener('focusin', e => {
+  clearTimeout(TEC.t); if (!esTexto(e.target) || !pantTactil()) { TEC.t = setTimeout(() => { if (!esTexto(document.activeElement)) { TEC.sup = false; verCasilla(); } }, 150); return; }
+  if (TEC.supo && !TEC.dice) TEC.sup = true;
+  requestAnimationFrame(() => verCasilla(true));
+  TEC.t = setTimeout(() => { if (!TEC.dice && !TEC.sup && enPantallaCompletaDeVerdad() && /Android/.test(navigator.userAgent)) TEC.sup = TEC.supo = true; verCasilla(true); }, 800);
+});
+document.addEventListener('focusout', () => setTimeout(() => { if (!esTexto(document.activeElement)) { clearTimeout(TEC.t); TEC.sup = false; verCasilla(); } }, 150));
+document.addEventListener('input', () => { if (TEC.h) verCasilla(true); });
+$('#side').addEventListener('transitionend', e => { if (e.target === e.currentTarget) verCasilla(true); });
+if (window.visualViewport) { visualViewport.addEventListener('resize', () => verCasilla(true)); visualViewport.addEventListener('scroll', () => verCasilla()); }
+window.addEventListener('resize', () => verCasilla(true));
 function focoNueva(f) { const el = $(`#lista [data-id="nueva"] input[data-f="${f}"]`); if (el) { el.focus(); el.select(); } }
 async function munValido(p, m) { try { const l = await municipios(p); return l.find(x => x.c === m) || false; } catch (e) { return null; } }
 let metiendo = false;
@@ -4955,8 +4990,9 @@ function pantallaCompletaAuto(e) {
 window.addEventListener('pointerup', pantallaCompletaAuto, true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) FULL_AUTO.no = false; });
 function enPantallaCompleta() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+function enPantallaCompletaDeVerdad() { return enPantallaCompleta() || !!(window.matchMedia && matchMedia('(display-mode: fullscreen)').matches); }
 function ocuparCamara() {
-  const m = document.querySelector('meta[name=viewport]'), toda = enPantallaCompleta() || !!(window.matchMedia && matchMedia('(display-mode: fullscreen)').matches);
+  const m = document.querySelector('meta[name=viewport]'), toda = enPantallaCompletaDeVerdad();
   const c = 'width=device-width, initial-scale=1' + (toda && /Android/.test(navigator.userAgent) ? ', viewport-fit=cover' : ''); if (m && m.content !== c) m.content = c;
 }
 for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, ocuparCamara);

@@ -772,6 +772,10 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
   .top h1{font-size:14px}
   .sin-grabar{font-size:12px;padding:4px 8px}
   .basesel label{display:none}
+  .cam-lados .top .selb{flex:0 0 calc(var(--cam-l) - 12px)}
+  .cam-lados .top #menuBase{margin-left:auto}
+  .cam-lados .top .sin-grabar{margin-left:calc(var(--cam-r) - var(--cam-l) + 2px);font-size:0;min-width:34px}
+  .cam-lados .top .sin-grabar::before{content:'●';font-size:16px}
   main{flex-direction:column}
   body.sin-barra #side:not(.open){height:0;box-shadow:none;overflow:hidden}
   #side{order:2;width:auto;height:48px;border-right:0;border-top:0;box-shadow:0 -2px 10px rgba(0,0,0,.16);position:relative;z-index:1;transition:height .2s}
@@ -1229,7 +1233,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '19/12/2026 (223)';
+const VERSION = '19/12/2026 (224)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -3387,7 +3391,9 @@ function colocarCamara() {
   if (q) { const [x, y] = camVentana(q), [w, h] = camMedio(q).map(v => v + 3); CAM.b = { l: x - w, t: y - h, r: x + w, b: y + h }; }
   const op = $('#opCamara'); if (op) op.hidden = !esMovilTactil();
   const b = CAM.b, medio = b && (b.l + b.r) / 2, W = window.innerWidth;
-  document.documentElement.style.setProperty('--cam-cab', (b && b.t < 40 && medio > W / 4 && medio < W * 3 / 4 ? Math.ceil(b.b + 2) : 0) + 'px');
+  const arriba = b && b.t < 40 && medio > W / 4 && medio < W * 3 / 4, lados = !!arriba && W <= 760 && b.l - 12 >= 130 && W - b.r - 12 >= ($('#menuBase>summary').offsetWidth || 96) + 40, raiz = document.documentElement;
+  raiz.classList.toggle('cam-lados', lados); if (lados) { raiz.style.setProperty('--cam-l', Math.floor(b.l) + 'px'); raiz.style.setProperty('--cam-r', Math.ceil(b.r) + 'px'); }
+  raiz.style.setProperty('--cam-cab', (arriba && !lados ? Math.ceil(b.b + 2) : 0) + 'px');
   if (!map) return; const C = map.getContainer(), cr = C.getBoundingClientRect();
   const baja = b && b.t < cr.top + 40 && (b.l + b.r) / 2 > cr.left + cr.width / 4 && (b.l + b.r) / 2 < cr.right - cr.width / 4 ? Math.max(0, Math.ceil(b.b - cr.top + 3)) : 0;
   C.style.setProperty('--cam-top', baja + 'px'); pintarRotulo();

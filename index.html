@@ -1223,7 +1223,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '19/12/2026 (217)';
+const VERSION = '19/12/2026 (218)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -2713,6 +2713,10 @@ if (HAY_MAPA) {
   const iniTesela = L.GridLayer.prototype._initTile;
   const fuera = c => { const m = c._map; if (!m || m._animatingZoom) return false; const z = m.getZoom(), o = c.options; return z < o.minZoom || z > o.maxZoom; }, alParar = L.GridLayer.prototype._onMoveEnd;
   L.GridLayer.include({ _onMoveEnd() { if (fuera(this)) { this._removeAllTiles(); return; } return alParar.call(this); } });
+  const alZoom = L.Renderer.prototype._onZoomEnd, alDia = L.Renderer.prototype._reset, pintaSVG = L.SVG.prototype._update;
+  const apunta = r => { r._proy = [r._map._zoom, r._map.getPixelOrigin()]; };
+  L.Renderer.include({ _onZoomEnd() { apunta(this); return alZoom.call(this); }, _reset() { apunta(this); return alDia.call(this); } });
+  L.SVG.include({ _update() { const m = this._map, q = this._proy; if (m && !q) apunta(this);  if (m && q && !m._animatingZoom && (q[0] !== m._zoom || !q[1].equals(m.getPixelOrigin()))) this._onZoomEnd(); return pintaSVG.call(this); } });
   relevo = cs => { for (const c of cs) c.on('load', () => { for (const x of cs) if (x !== c && !fuera(c) && fuera(x)) x._removeAllTiles(); }); return cs; };
   L.GridLayer.include({ _initTile(tile) {
     iniTesela.call(this, tile); if (!this.options.sinJuntas) return;

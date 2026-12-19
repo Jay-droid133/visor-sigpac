@@ -712,7 +712,9 @@ html{color-scheme:only light}
 #resumenMapa.sal{background:linear-gradient(90deg,#b9e6c5 var(--sal,0%),#fff var(--sal,0%))}
 #resumenMapa .salTxt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #resumenMapa .falta{color:#b00400;font-weight:600}
-#offLista .inc{color:#b00400}
+#offLista .inc,.desc .inc{color:#b00400}
+.desc .hint{margin:2px 0 6px}.desc ul{list-style:none;margin:4px 0 0;padding:0}.desc li{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.3}.desc li span{flex:1;min-width:0;overflow-wrap:anywhere}
+.menu .dd .desc li button{width:auto;flex:none;min-height:40px;padding:6px 12px;border:1px solid #efb3ae;border-radius:6px;background:#fff;font-size:14px}
 @media (pointer:coarse){ #resumenMapa{pointer-events:auto;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none} }
 body.sin-barra #resumenMapa{pointer-events:auto;cursor:pointer}
 #resumenMapa b{font-variant-numeric:tabular-nums}
@@ -847,6 +849,7 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
         <button data-m="spGuardar">Guardar en SharePoint (Power Apps)</button>
         <hr>
         <details class="gr" data-g="base"><summary>Esta base</summary><div class="gd">
+          <div class="marg desc" id="descBase"><b>Descarga para el campo</b><p class="hint" id="descBaseT"></p><span class="seg"><button type="button" data-d="bajar" id="descBajar">Descargar</button><button type="button" data-d="borrar" id="descBorrar" class="del">Borrar la descarga</button></span></div>
           <button data-m="renombrar">Etiqueta del nombre…</button>
           <button data-m="duplicar">Duplicar</button>
           <button data-m="borrar" class="del">Borrar esta base…</button>
@@ -894,6 +897,7 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
           <p class="hint ay" id="ayLig" hidden>Para móviles lentos. Mientras mueve, acerca o gira el mapa, los números de las parcelas del SIGPAC se esconden, y vuelven al parar; y al acercar o alejar con dos dedos, las lindes se amplían tal como están y se afinan al soltar. Los globitos de la base se ven siempre. «Automático»: se pone solo si el mapa va a tirones en este aparato. El plano impreso no cambia.</p>
           <div class="marg"><span>Fluidez del mapa <button type="button" class="q" data-ayuda="ayFlu" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg"><button data-m="fluidez">Medir…</button></span></div>
           <p class="hint ay" id="ayFlu" hidden>Para ver cómo aguanta el mapa este aparato. Durante cerca de un minuto el mapa se mueve, se acerca y gira solo sobre la base abierta, y lo repite quitando cada vez algo más (las etiquetas quietas; además, sin los números del SIGPAC; y solo el fondo), para saber qué ayudaría en un móvil lento. No cambia nada y no envía nada: el resultado se puede copiar, y no lleva datos de la base, solo cuántas parcelas tiene. Mejor con la batería cargada y sin el ahorro de energía.</p>
+          <div class="marg desc" id="descTodas"><b>Almacenamiento</b><p class="hint" id="descTodasT"></p><ul id="descLista"></ul></div>
         </div></details>
         <details class="gr" data-g="aprender"><summary>Aprender</summary><div class="gd">
           <div class="marg"><span>Tutoriales <button type="button" class="q" data-ayuda="ayRepaso" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segNiveles"><button data-m="repaso" data-v="basico">Básico</button><button data-m="repaso" data-v="medio">Medio</button><button data-m="repaso" data-v="avanzado">Avanzado</button><button data-m="repaso" data-v="superior">Superior</button><button data-m="repaso" data-v="gestos">Gestos</button></span></div>
@@ -1219,7 +1223,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '19/12/2026 (215)';
+const VERSION = '19/12/2026 (216)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -2623,7 +2627,7 @@ function pintarSalida() {
   const el = $('#resumenMapa'); if (!el) return; const b = base(), va = SAL.va && SAL.va.id === b.id, si = !va && salidaLista(b);
   el.classList.toggle('sal', va || si); el.style.setProperty('--sal', va ? (SAL.va.f * 100).toFixed(1) + '%' : si ? '100%' : '0%');
   let t = el.querySelector('.salTxt'); if (!t) { t = document.createElement('span'); t.className = 'salTxt'; el.appendChild(t); }
-  const x = va ? 'Preparando la salida al campo' : si ? 'Salida al campo preparada' : ''; if (t.textContent !== x) t.textContent = x; el.title = x;
+  descargasAlDia(); const x = va ? 'Preparando la salida al campo' : si ? 'Salida al campo preparada' : ''; if (t.textContent !== x) t.textContent = x; el.title = x;
   if (!va) pintarNubes();
 }
 function sinGuardar(it) { const k = clave(it), s = SAL.l.get(base().id), d = DATA.get(k); return d && d.st === 'error' && d.red ? 'sin datos: necesita cobertura' : s && !s.claves.has(k) ? 'no está en la salida al campo preparada' : ''; }
@@ -5592,6 +5596,32 @@ async function pintarZonas() {
       : '<li><span class="hint">Ninguna.</span></li>';
   } catch (e) { ul.innerHTML = '<li><span class="hint">El almacenamiento del aparato no está disponible en este navegador.</span></li>'; }
 }
+const mediaSalida = z => !!(z.parada || z.fallos || (z.faltan || []).length), sueltaZ = z => z.id !== 'pano';
+async function pintarDescargas() {
+  const b = base(), va = SAL.va && SAL.va.id === b.id, t = $('#descBaseT'), ul = $('#descLista'); let zs;
+  try { zs = ((await idb('zonas', 'readonly', s => s.getAll())) || []).sort((a, c) => c.fecha - a.fecha); }
+  catch (e) { t.textContent = $('#descTodasT').textContent = 'El almacenamiento del aparato no está disponible en este navegador.'; ul.innerHTML = ''; $('#descBajar').hidden = $('#descBorrar').hidden = true; return; }
+  if (b !== base()) return; const z = zs.find(q => q.salida === b.id), lista = salidaLista(b);
+  t.innerHTML = va ? `Descargándose: va por el ${Math.round(SAL.va.f * 100)} %.` : !z ? 'No está descargada: sin cobertura no tendría el mapa ni los datos de alrededor.'
+    : `${lista ? '<b>Descargada</b>' : `<b class="inc">${mediaSalida(z) ? 'Sin completar' : 'Le faltan parcelas añadidas después'}</b>`} · ${fechaHora(z.fecha)} · ${mb(z.bytes)}<br>Se borra sola el ${diaBorra(z)}`;
+  $('#descBajar').hidden = va || lista && !!z; $('#descBajar').textContent = z ? 'Descargar de nuevo' : 'Descargar'; $('#descBorrar').hidden = va || !z; $('#descBase .seg').hidden = va;
+  const l = zs.filter(sueltaZ), p = zs.find(q => !sueltaZ(q)), n = l.filter(q => q.salida).length;
+  $('#descTodasT').textContent = (n ? `${n === 1 ? '1 base descargada' : n + ' bases descargadas'}` : 'Ninguna base descargada') + (l.length > n ? `, y ${l.length - n === 1 ? '1 mapa suelto' : l.length - n + ' mapas sueltos'}` : '') + (zs.length ? `. En total, unos ${mb(zs.reduce((a, q) => a + (q.bytes || 0), 0))}.` : '.');
+  ul.innerHTML = l.map(q => `<li data-id="${esc(q.id)}"><span><b>${esc(nomZona(q))}</b><br>${q.salida ? '' : 'Solo el mapa · '}${q.salida && mediaSalida(q) ? '<b class="inc">Sin completar</b> · ' : ''}${fechaHora(q.fecha)} · ${mb(q.bytes)}</span><button type="button" data-d="borrar" class="del" aria-label="Borrar la descarga de ${esc(nomZona(q))}">Borrar</button></li>`).join('')
+    + (p ? `<li><span><b>Panorámica de Extremadura</b><br>Se guarda sola · ${mb(p.bytes)}</span></li>` : '');
+}
+const descargasAlDia = () => { if ($('#menuBase').open && $$('#menuBase .gr[data-g=base],#menuBase .gr[data-g=aparato]').some(g => g.open)) pintarDescargas(); };
+async function borrarDescarga(id, deBase) {
+  if (descargando) { toast('Se está descargando algo. Espere a que acabe para borrar.', 'warn'); return false; }
+  const todas = async () => ((await idb('zonas', 'readonly', s => s.getAll())) || []).filter(sueltaZ), suyas = l => l.filter(q => deBase ? q.salida === id : q.id === id), z = suyas(await todas())[0]; if (!z) return false;
+  const d = document.createElement('div'); d.id = 'dlgBorraDesc'; d.className = 'dlg-fondo';
+  d.innerHTML = `<div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlgBdT" aria-describedby="dlgBdX"><h3 id="dlgBdT">¿Borrar la descarga?</h3><p class="dlg-nom">${esc(nomZona(z))}</p>
+      <div id="dlgBdX"><p class="dlg-txt">${z.salida ? 'Se quita solo lo descargado para el campo. La base sigue en su sitio.' : 'Se quita solo este mapa guardado. Las bases no cambian.'}</p>${navigator.onLine === false ? '<p class="dlg-txt"><b>Ahora no hay conexión:</b> no podrá volver a descargarla hasta que la haya.</p>' : ''}</div>
+      <div class="dlg-dos"><button type="button" class="btn del" data-r="si">Borrar</button><button type="button" class="btn" data-r="no">Atrás</button></div></div>`;
+  if (await ventanaPropia(d, 'no', true) !== 'si' || descargando) return false;
+  for (const q of suyas(await todas())) await borrarZona(q.id);
+  toast('Descarga borrada del aparato.' + (z.salida ? ' La base sigue en su sitio.' : '')); return true;
+}
 async function borrarZona(id) {
   const zs = (await idb('zonas', 'readonly', s => s.getAll())) || [], z = zs.find(q => q.id === id); if (!z) return;
   const otras = new Set(zs.filter(q => q.id !== id).flatMap(q => q.urls)), otrasC = new Set(zs.filter(q => q.id !== id).flatMap(q => q.claves || [])), otrasL = new Set(zs.filter(q => q.id !== id).flatMap(q => q.listas || []));
@@ -6703,6 +6733,12 @@ $$('#menuBase .gr').forEach(g => g.addEventListener('toggle', () => {
   const dd = $('#menuBase .dd'), a = g.getBoundingClientRect(), q = dd.getBoundingClientRect();
   if (a.top < q.top + 6) dd.scrollTop += a.top - q.top - 6; else if (a.bottom > q.bottom - 6) dd.scrollTop += Math.min(a.bottom - q.bottom + 6, a.top - q.top - 6);
 }));
+$$('#menuBase .gr').forEach(g => g.addEventListener('toggle', descargasAlDia));
+$('#menuBase').addEventListener('click', async e => {
+  const bt = e.target.closest('button[data-d]'); if (!bt) return; const mb = $('#menuBase'), g = bt.closest('.gr'), li = bt.closest('li[data-id]');
+  if (bt.dataset.d === 'bajar') { mb.open = false; salidaDesdeMapa(); return; }
+  await borrarDescarga(li ? li.dataset.id : base().id, !li); setTimeout(() => { mb.open = true; g.open = true; pintarDescargas(); }, 60);
+});
 window.addEventListener('resize', altoMenu);
 if (window.visualViewport) window.visualViewport.addEventListener('resize', altoMenu);
 $('#fileImp').onchange = async e => {

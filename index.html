@@ -236,6 +236,7 @@ body.mano-der #repaso:not(.guia) .g-izq,#repaso .g-der{transform:scaleX(-1)}
 #repaso .tj .pista{justify-content:center;margin-top:8px;color:var(--mut);font-size:14px}
 @media (pointer:coarse){#repaso .tj button[data-k=atras],#repaso .tj button.ok{position:absolute;width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%)}#repaso .tj button.mas,#repaso .tj button.pra{margin:0}#repaso:not(.guia) .tj div:has(>.mas){justify-content:center;flex-wrap:wrap}}
 @media (pointer:fine){#repaso .tj .pista{display:none}}
+@keyframes rpDoble{0%,14%,28%,50%,100%{translate:6px 8px}7%,21%{translate:0 0}}
 @keyframes rpToque{0%,100%{translate:6px 8px}40%,55%{translate:0 0}}
 @keyframes rpOnda{0%,38%{opacity:0;scale:.4}45%{opacity:1}75%,100%{opacity:0;scale:1.2}}
 @keyframes rpLarga{0%,100%{translate:6px 8px}15%,85%{translate:0 0}}
@@ -243,6 +244,8 @@ body.mano-der #repaso:not(.guia) .g-izq,#repaso .g-der{transform:scaleX(-1)}
 @keyframes rpVert{0%,100%{translate:0 0}25%{translate:0 -38px}75%{translate:0 38px}}
 @keyframes rpIzq{0%,15%{translate:0 0;opacity:1}65%{translate:-60px 0;opacity:1}80%{translate:-60px 0;opacity:0}81%{translate:0 0;opacity:0}100%{translate:0 0;opacity:1}}
 #repaso .g-toque svg{animation:rpToque 1.6s ease-in-out infinite}
+#repaso .g-doble svg{animation:rpDoble 1.8s ease-in-out infinite}
+#repaso .g-doble i{animation:rpOnda 1.8s ease-out infinite}
 #repaso .g-toque i{animation:rpOnda 1.6s ease-out infinite}
 #repaso .g-larga svg{animation:rpLarga 2.6s ease-in-out infinite}
 #repaso .g-larga i{animation:rpCarga 2.6s linear infinite}
@@ -514,7 +517,7 @@ body.candado #lista .fila input{background:transparent;border-color:transparent;
 .ctl button svg.mk{position:absolute;right:1px;bottom:1px;width:15px;height:15px;pointer-events:none;color:var(--acc);background:#fff;border-radius:4px}
 .ctl.conzn{overflow:visible}.ctl.conzn button{border-radius:6px}
 #btEncuadre .zn{position:absolute;right:-6px;top:-6px;min-width:19px;height:19px;box-sizing:border-box;border-radius:10px;border:1.5px solid #fff;background:var(--acc);color:#fff;font:700 12px/16px Arial,sans-serif;text-align:center;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.4)}
-#btEncuadre .zn:empty,#btEncuadre:not(.zs) svg.mk{display:none}
+#btEncuadre .zn:empty{display:none}
 .ctl button#btResaltar.on svg.mk{background:#e8ff3a;color:#2a2f00}
 #btResaltar.dib svg.mk,#btLoc svg.mk,#btLoc svg.mk .on{display:none}
 #btLoc.gira svg.mk{display:block;color:#fff;background:#0d3f86}
@@ -861,7 +864,7 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
         <details class="gr" data-g="manejo"><summary>Manejo</summary><div class="gd">
           <div class="marg"><span>Al añadir parcelas <button type="button" class="q" data-ayuda="ayEncA" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segEncA"><button data-m="encA" data-v="auto">Solo si no se ve</button><button data-m="encA" data-v="todo">Encuadrar todo</button></span></div>
           <div class="marg"><span>Al pasar de una zona a otra <button type="button" class="q" data-ayuda="ayVuelo" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segVuelo"><button data-m="vuelo" data-v="no">Saltar</button><button data-m="vuelo" data-v="si">Alejar y acercar</button></span></div>
-          <p class="hint ay" id="ayVuelo" hidden>Con una base en zonas separadas, un toque en el botón de encuadrar ajusta el mapa a la zona que se ve (o a toda la base, si el mapa está lejos), y manteniéndolo pulsado pasa a la zona siguiente. «Saltar»: el mapa va directo a ella. «Alejar y acercar»: el mapa se aleja hasta que se ve toda la base y luego se acerca a la zona nueva, y así se ve hacia dónde queda.</p>
+          <p class="hint ay" id="ayVuelo" hidden>Con una base en zonas separadas, un toque en el botón de encuadrar ajusta el mapa a la zona que se ve (o a toda la base, si el mapa está lejos), y dos toques seguidos pasan a la zona siguiente. «Saltar»: el mapa va directo a ella. «Alejar y acercar»: el mapa se aleja hasta que se ve toda la base y luego se acerca a la zona nueva, y así se ve hacia dónde queda.</p>
           <p class="hint ay" id="ayEncA" hidden>«Solo si no se ve»: si la parcela añadida ya se ve en la pantalla (por ejemplo, al tocarla en el mapa), el mapa no se mueve; si queda fuera, el mapa va a ella. «Encuadrar todo»: como antes, el mapa encuadra todas las parcelas de la base cada vez que se añade una.</p>
           <div class="marg"><span>Girar con dos dedos <button type="button" class="q" data-ayuda="ayResGiro" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segResGiro"><button data-m="resGiro" data-v="no">Al momento</button><button data-m="resGiro" data-v="poca">Poca resistencia</button><button data-m="resGiro" data-v="normal">Más resistencia</button></span></div>
           <p class="hint ay" id="ayResGiro" hidden>Cuánto hay que girar los dedos antes de que el mapa empiece a girar. «Al momento»: gira en cuanto giran los dedos, también al ampliar o alejar con dos dedos. «Poca resistencia»: a partir de 10°. «Más resistencia»: a partir de 20° (como antes de la versión 79). Si se suelta casi recto, el norte vuelve arriba.</p>
@@ -1199,7 +1202,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '19/12/2026 (197)';
+const VERSION = '19/12/2026 (198)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -4440,10 +4443,12 @@ if (HAY_MAPA) {
   else { ponerCandado(true, true); const b0 = base(); if (b0 && b0.items.length && !b0.fij) { b0.fij = Date.now(); delete HIST[b0.id]; histDe(b0); guardar(); botonesHist(); } candadoDeBase(); }
   const Enc = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
     const d = L.DomUtil.create('div', 'ctl leaflet-bar');
-    d.innerHTML = '<button id="btEncuadre" title="Encuadrar las parcelas y los puntos de la base" aria-label="Encuadrar las parcelas y los puntos de la base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg><svg class="mk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5l7 7-7 7M13 5l7 7-7 7"/></svg><span class="zn" aria-hidden="true"></span></button>';
+    d.innerHTML = '<button id="btEncuadre" title="Encuadrar las parcelas y los puntos de la base" aria-label="Encuadrar las parcelas y los puntos de la base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg><span class="zn" aria-hidden="true"></span></button>';
     L.DomEvent.disableClickPropagation(d); return d; } });
   map.addControl(new Enc());
-  $('#btEncuadre').closest('.ctl').classList.add('conzn'); map.on('moveend', pintarZonaBot); $('#btEncuadre').onclick = () => { if (!limites(true).isValid()) { toast('No hay parcelas ni puntos que encuadrar en esta base.', 'warn'); return; } tocarEncuadre(); };
+  $('#btEncuadre').closest('.ctl').classList.add('conzn'); map.on('moveend', pintarZonaBot); $('#btEncuadre').onclick = () => { if (!limites(true).isValid()) { toast('No hay parcelas ni puntos que encuadrar en esta base.', 'warn'); return; }
+    const d = Date.now() - (ENC.toque || 0) < 400; ENC.toque = d ? 0 : Date.now(); if (!d) { tocarEncuadre(); return; }
+    if (map._animatingZoom) map.once('zoomend', () => setTimeout(() => tocarEncuadre(true), 0)); else tocarEncuadre(true); };
   map.on('dragstart', () => dejarDeSeguir('mover'));
   gestoMaps();
   prepararGiro();
@@ -4690,7 +4695,6 @@ function prepararOrdenBotones() {
     larga = { x, y, id, t: setTimeout(() => { larga = null; tragar = true;
       if (GPS.girar && !SIM.on && k.querySelector('#btLoc')) { ponerVoz(!GPS.voz); return; }
       if (k.querySelector('#btResaltar')) { if (navigator.vibrate) try { navigator.vibrate(30); } catch (_) { } ponerDibujo(!DIB.on); return; }
-      if (k.querySelector('#btEncuadre.zs')) { if (navigator.vibrate) try { navigator.vibrate(30); } catch (_) { } tocarEncuadre(true); return; }
       entrarOrden(); empezarArrastre({ clientX: x, clientY: y, pointerId: id }, k); }, 550) };
   }, true);
   const cancelar = e => { if (larga && (!e || e.type !== 'pointermove' || Math.hypot(e.clientX - larga.x, e.clientY - larga.y) > 10)) { clearTimeout(larga.t); larga = null; } };
@@ -5572,8 +5576,8 @@ function zonaVista(Z, b = base()) {
 function pintarZonaBot() {
   const bt = $('#btEncuadre'); if (!bt) return; const s = bt.querySelector('.zn'); let x = '', n = 0;
   try { const Z = zonasBase(base()); n = Z.z.length; const i = zonaVista(Z); if (i) x = letraZ(i - 1); } catch (e) { console.warn('zonasBase', e); }
-  const tit = n > 1 ? `Encuadrar ${x ? `la zona ${x} de ${n}` : 'toda la base'}. Pulsación larga: pasar de una zona a otra` : 'Encuadrar las parcelas y los puntos de la base'; if (bt.title === tit) return;
-  s.textContent = x; bt.classList.toggle('zs', n > 1); bt.title = tit; bt.setAttribute('aria-label', tit);
+  const tit = n > 1 ? `Encuadrar ${x ? `la zona ${x} de ${n}` : 'toda la base'}. Dos toques seguidos: pasar a ${n > 1 && x === letraZ(n - 1) ? 'toda la base' : 'la zona siguiente'}` : 'Encuadrar las parcelas y los puntos de la base'; if (bt.title === tit) return;
+  s.textContent = x; bt.title = tit; bt.setAttribute('aria-label', tit);
 }
 const txtDist = m => m < 1000 ? Math.round(m) + ' m' : num(m / 1000, 2) + ' km';
 const centroZona = z => [(z.c[0] + z.c[2]) / 2, (z.c[1] + z.c[3]) / 2];
@@ -5601,11 +5605,11 @@ function capaSepZonas(Z, b = base()) {
   return capa;
 }
 function tocarEncuadre(pasa) {
-  const b = base(), Z = zonasBase(b), n = Z.z.length, v = zonaVista(Z), va = pasa && n > 1 ? v % n + 1 : v;
+  const b = base(), Z = zonasBase(b), n = Z.z.length, v = zonaVista(Z), va = pasa && n > 1 ? (v + 1) % (n + 1) : v;
   dejarDeSeguir('encuadrar'); encuadrar(va, !!pasa && n > 1 && S.ajustes.vueloZona === 'si'); if (ZON.aviso) ZON.aviso.remove(); ZON.aviso = null; quitarSepZonas(); if (n < 2) return;
   let x; const G = reglaZonas(b, Z), mia = G && G.z.find(q => q.i === va - 1), mal = G ? G.z.filter(q => !q.ok) : [];
-  if (!va) { verSepZonas(Z); let m = Infinity; Z.z.forEach((_, i) => { m = Math.min(m, Z.cerca(i)[0].m); }); x = `Toda la base: ${n} zonas separadas. ${G ? `La principal es la ${letraZ(G.p)}; ${n === 2 ? `la otra está a ${txtDist(m)}` : `la más lejana está a ${txtDist(Math.max(...G.z.map(q => q.m)))}`}` : `Distancia mínima: ${txtDist(m)}`}.${mal.length ? ` No cumple${mal.length > 1 ? 'n' : ''} el decreto la${mal.length > 1 ? 's zonas' : ' zona'} ${mal.map(q => letraZ(q.i)).join(', ').replace(/, (\w+)$/, ' y $1')}: mire el total, en el panel.` : ''} Mantenga pulsado el botón para ir a la zona A.`; }
-  else { const s = subBase(b, Z, va - 1), t = totales(s), q = Z.cerca(va - 1)[0]; x = `Zona ${letraZ(va - 1)} de ${n}: ${ha(t.sup)} ha${t.dib ? '*' : ''} · ${nomCuenta(t.ok, s.items)}. ${mia ? `${mia.ok ? 'Está' : 'No cumple el decreto: está'} ${txtRegla(mia)}` : `${G && G.p === va - 1 ? 'Es la principal. ' : ''}La zona ${letraZ(q.j)} está a ${txtDist(q.m)}, ${rumboZona(Z.z[va - 1], Z.z[q.j])}`}. Mantenga pulsado el botón para ir a la ${letraZ(va % n)}${va > 1 || pasa ? '; para ver toda la base, aleje el mapa y tóquelo' : ''}.`; }
+  if (!va) { verSepZonas(Z); let m = Infinity; Z.z.forEach((_, i) => { m = Math.min(m, Z.cerca(i)[0].m); }); x = `Toda la base: ${n} zonas separadas. ${G ? `La principal es la ${letraZ(G.p)}; ${n === 2 ? `la otra está a ${txtDist(m)}` : `la más lejana está a ${txtDist(Math.max(...G.z.map(q => q.m)))}`}` : `Distancia mínima: ${txtDist(m)}`}.${mal.length ? ` No cumple${mal.length > 1 ? 'n' : ''} el decreto la${mal.length > 1 ? 's zonas' : ' zona'} ${mal.map(q => letraZ(q.i)).join(', ').replace(/, (\w+)$/, ' y $1')}: mire el total, en el panel.` : ''} Dos toques seguidos: zona A.`; }
+  else { const s = subBase(b, Z, va - 1), t = totales(s), q = Z.cerca(va - 1)[0]; x = `Zona ${letraZ(va - 1)} de ${n}: ${ha(t.sup)} ha${t.dib ? '*' : ''} · ${nomCuenta(t.ok, s.items)}. ${mia ? `${mia.ok ? 'Está' : 'No cumple el decreto: está'} ${txtRegla(mia)}` : `${G && G.p === va - 1 ? 'Es la principal. ' : ''}La zona ${letraZ(q.j)} está a ${txtDist(q.m)}, ${rumboZona(Z.z[va - 1], Z.z[q.j])}`}. Dos toques seguidos: ${va < n ? 'zona ' + letraZ(va) : 'toda la base'}.`; }
   ZON.aviso = toast(x, '', 8000).parentNode;
 }
 function padEncuadre(m) {
@@ -7386,7 +7390,7 @@ const REPASOS = {
     { en: ['#selBase', '#asaCab'], g: 'toque', t: 'Elegir la base', x: { movil: 'Arriba está el nombre de la base: tóquelo para cambiar a otra. A su lado, «Opciones»: base nueva, guardar y abrir. Si la barra está escondida, sale tocando la esquina de arriba a la derecha.', pc: 'Arriba está el nombre de la base: púlselo para cambiar a otra. A su lado, «Opciones»: base nueva, guardar y abrir.' } },
     { en: '#btCandado', g: 'toque', t: 'Quitar el candado', x: 'Una base que ya tiene algo se abre con el candado echado, en blanco, para no cambiar nada sin querer; abierto, se pone verde. Antes de añadir o quitar parcelas, quítelo con un toque.' },
     { en: '#btElegir', g: 'toque', t: 'Añadir y quitar parcelas', x: { movil: 'Un toque y cada parcela que toque en el mapa se añade; otro toque y se quitan; otro más y termina.', pc: 'Con este botón, cada parcela que pulse en el mapa se añade; con el de debajo, se quita. Se termina pulsándolo otra vez.' } },
-    { en: '#btEncuadre', g: 'toque', t: 'Ver la base entera', x: 'Un toque y el mapa se ajusta a todas las parcelas de la base. Si tiene zonas separadas, se ajusta a la que tenga a la vista, y un circulito dice cuál es: A, B, C… Manteniéndolo pulsado, pasa a la siguiente.' },
+    { en: '#btEncuadre', g: 'toque', t: 'Ver la base entera', x: 'Un toque y el mapa se ajusta a todas las parcelas de la base. Si tiene zonas separadas, se ajusta a la que tenga a la vista, y un circulito dice cuál es: A, B, C… Con dos toques seguidos pasa a la siguiente y, después de la última, a la base entera.' },
     { en: ['#resumenMapa', '.leaflet-control-scale'], solo: 'movil', g: 'toque', t: 'Parcelas, ubicaciones e imprimir', x: 'Toque el resumen de la base, abajo (o la escala del mapa), y sale la barra con sus parcelas, sus ubicaciones e imprimir. Toque un icono, o tire de él hacia arriba, y se abre. Otro toque en el resumen la esconde.', lado: { en: '#asaPanel', x: 'Toque esta pestaña, en el borde, y sale el panel con sus parcelas, sus ubicaciones e imprimir. Deslizándolo a la izquierda se esconde.' } },
     { en: ['.tabs button[data-t="imp"]', '.leaflet-control-scale'], pan: true, g: 'toque', t: 'Imprimir el plano', lado: { x: 'En el panel, la pestaña «Imprimir»: plano y relación de parcelas.' }, x: { movil: 'En esa barra, la impresora: plano y relación de parcelas.', pc: 'En la pestaña «Imprimir»: plano y relación de parcelas.' } }
   ],
@@ -7645,8 +7649,8 @@ const GUIAS = {
     PASO_BASE,
     { entra: () => { TOQUE_MAPA = Date.now(); ENC.c = null; irEjemplo(); const bb = limites(true); map.setView(bb.getCenter(), map.getBoundsZoom(bb) - 2, { animate: false }); }, h: () => ENC.zona === 0 && !!ZON.capa, una: true, en: () => '#btEncuadre', g: 'toque', t: 'Véala entera', prep: verMapa, x: () => 'Tiene cuatro parcelas en dos sitios, y desde tan lejos casi no se ven. Toque este botón y el mapa se ajusta a todas.' },
     { lee: true, en: () => 'mapa', g: '', t: 'La distancia', prep: () => { verMapa(); ladoG(); verSepZonas(gZonas()); clearTimeout(ZON.t); }, x: () => `La línea a trazos va de una zona a otra por donde están más cerca: ${txtDist(gZonas().d(0, 1).m)}, de linde a linde y en línea recta.` },
-    { h: () => ENC.zona === 1, una: true, en: () => '#btEncuadre', g: 'larga', t: 'A la zona A', prep: verMapa, x: () => 'Ahora manténgalo pulsado y el mapa va a la zona principal, la A. El circulito del botón dice cuál es.' },
-    { h: () => ENC.zona === 2, una: true, en: () => '#btEncuadre', g: 'larga', t: 'A la zona B', prep: verMapa, x: () => ENC.zona === 1 ? `Esta es la zona A, como dice el circulito del botón: ${txtZonaG(0)}. Con un toque se ajusta a ella; manteniéndolo pulsado, pasa a la B.` : 'Manténgalo pulsado otra vez, hasta llegar a la zona B.' },
+    { h: () => ENC.zona === 1, una: true, en: () => '#btEncuadre', g: 'doble', t: 'A la zona A', prep: verMapa, x: () => 'Ahora dé dos toques seguidos y el mapa va a la zona principal, la A. El circulito del botón dice cuál es.' },
+    { h: () => ENC.zona === 2, una: true, en: () => '#btEncuadre', g: 'doble', t: 'A la zona B', prep: verMapa, x: () => ENC.zona === 1 ? `Esta es la zona A, como dice el circulito del botón: ${txtZonaG(0)}. Con un toque se ajusta a ella; con dos seguidos, pasa a la B.` : 'Otros dos toques seguidos, hasta llegar a la zona B.' },
     { entra: () => { GUIA.n0 = gItems().length; }, h: () => modoCampo === 'elegir' || gItems().length > GUIA.n0, en: btAnadirG, g: 'toque', t: 'Añada una parcela aquí', prep: verMapa, x: () => modoCampo === 'quitar' ? 'Ahora está puesto «quitar». Toque otra vez, hasta que arriba diga «Toque para añadir».' : `Esta es la zona B: ${txtZonaG(1)}. Vamos a añadirle otra parcela: toque el botón de añadir.` },
     { h: () => gItems().length > GUIA.n0 && !esperaG(gItems()), una: true, en: () => 'mapa', g: 'toque', t: 'Toque una de al lado', prep: verMapa, x: () => sinRedG() || (gItems().length > GUIA.n0 ? esperaG(gItems()) : '') || zoomG('Una que esté junto a las rojas. No hay que decir de qué zona es: lo sabe el visor.') },
     { lee: true, pan: true, en: () => gZonas().z.length > 1 ? '#totZonas' : '#totales', g: '', t: 'Cada zona, con su superficie', prep: () => { sinModo(); verPanel(gZonas().z.length > 1 ? '#totZonas' : '#totales')(); }, x: () => gZonas().z.length < 2 ? 'Con lo que ha añadido quedan menos de 500 metros entre unas parcelas y otras, así que ahora cuentan como una sola zona.' : `En el panel salen las hectáreas de cada zona, la distancia y si cumple la del decreto, medida desde la principal. La que ha añadido ya cuenta${gZonas().z.length === 2 ? ' en la suya' : ''}, y en total son ${ha(totales().sup)} ha.` },

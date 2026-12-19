@@ -849,6 +849,8 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
           <button data-m="spInstalada" id="btnInstalada" hidden></button>
           <button data-m="exportar">Guardar en archivo (.json)</button>
           <button data-m="importar">Abrir archivo (.json)…</button>
+          <div class="marg"><span>Botones y preferencias <button type="button" class="q" data-ayuda="ayPref" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg"><button data-m="prefGuardar">Guardar en SharePoint</button></span></div>
+          <p class="hint ay" id="ayPref" hidden>Para tener el visor igual en otro navegador: la posición de los botones del mapa, la mano, el fondo y la capa, y lo elegido en «Opciones», al imprimir y al dibujar. Se guardan en una ficha aparte, «Preferencias del visor», en la misma lista que las bases. En el otro navegador, abra la app y pulse «Abrir en el visor» en esa ficha. Los botones van por separado para el móvil de pie, el móvil de lado y el ordenador: lo colocado en uno no cambia los otros. Las bases no se tocan. No viaja lo propio de cada aparato: el agujero de la cámara, el mapa ligero, si dibuja el dedo y la conexión con Power Apps. Si luego cambia algo, hay que guardarlas otra vez.</p>
         </div></details>
         <details class="gr" data-g="aspecto"><summary>Aspecto del mapa</summary><div class="gd">
           <button data-m="etqPP" id="btEtqPP"></button>
@@ -1202,7 +1204,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '19/12/2026 (200)';
+const VERSION = '19/12/2026 (201)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -6580,6 +6582,7 @@ $('#menuBase').addEventListener('click', e => {
     toast(S.ajustes.paInstalada ? 'Power Apps se abrirá en la app instalada. Si no guarda, desmarque esta opción y volverá a abrirse en el navegador.' : 'Power Apps se abrirá en el navegador.', '', 10000);
   }
   if (m === 'spConectar') conectarApp();
+  if (m === 'prefGuardar') guardarPref();
   if (m === 'vuelo') { S.ajustes.vueloZona = bt.dataset.v; guardar(); rotuloVuelo(); toast(bt.dataset.v === 'si' ? 'Al pasar de una zona a otra, el mapa se aleja hasta ver toda la base y se acerca a la nueva.' : 'Al pasar de una zona a otra, el mapa va directo.', ''); }
   if (m === 'encA') { S.ajustes.encAnadir = bt.dataset.v; guardar(); rotuloEncA(); toast(bt.dataset.v === 'todo' ? 'Al añadir parcelas, el mapa encuadra todas.' : 'Al añadir parcelas, el mapa solo se mueve si la nueva no se ve.', ''); }
   if (m === 'halo') { S.ajustes.halo = bt.dataset.v; guardar(); rotuloHalo(); for (const c of [sigpacP, sigpacPN]) if (c && c._map) c.redraw(); toast(bt.dataset.v === 'no' ? 'Lindes del SIGPAC sin borde.' : 'Lindes del SIGPAC con borde.', ''); }
@@ -6648,8 +6651,9 @@ async function empaquetar(b, nivel = 0) {
     pt: b.puntos.map(p => [p.tipo, p.desc || '', +(+p.lat).toFixed(7), +(+p.lon).toFixed(7), p.prec == null ? null : Math.round(p.prec * 10) / 10, p.origen, p.fecha].concat(p.tipo === 'nota' && p.va ? [p.va] : [])), di: b.dib && b.dib.length && !nivel ? dibAPaquete(b.dib) : undefined, dj: b.dib && b.dib.length && nivel ? dibApretado(b.dib, nivel) : undefined, ds: b.dib && b.dib.length && b.dibSb ? 1 : undefined };
   return b64url(await flujo(new TextEncoder().encode(JSON.stringify(o)), CompressionStream, 'deflate-raw'));
 }
+const abrirPaq = async t => JSON.parse(new TextDecoder().decode(await flujo(deB64url(t), DecompressionStream, 'deflate-raw')));
 async function desempaquetar(t) {
-  const o = JSON.parse(new TextDecoder().decode(await flujo(deB64url(t), DecompressionStream, 'deflate-raw')));
+  const o = await abrirPaq(t);
   if (!o || o.f !== 'bts' || !o.id || !Array.isArray(o.it) || !Array.isArray(o.pt)) throw new Error('el enlace no trae una base territorial de este visor');
   if (+o.v > V_PAQ) { const e = new Error('se guardó con una versión más nueva del visor. Actualice este («Opciones» → «Buscar una versión nueva») y ábrala otra vez'); e.humano = true; throw e; }
   const ent = v => Math.max(0, parseInt(v, 10) || 0);
@@ -6796,6 +6800,46 @@ function preguntarSP(ya, nb, falta) {
     d.querySelector('[data-r="mantener"]').focus();
   });
 }
+const ID_PREF = 'preferencias-visor', NOM_PREF = 'Preferencias del visor', PERF_BOT = { movil: 'móvil de pie', apais: 'móvil de lado', pc: 'ordenador' };
+const deLista = (...l) => v => l.includes(v), siNo = deLista(true, false), zoomOk = v => typeof v === 'number' && v >= 1 && v <= 22, enteroEn = (a, z) => v => Number.isInteger(v) && v >= a && v <= z;
+const PREF = { fondo: deLista('pnoa', 'sigpac', 'mtn', 'ign'), capa: deLista('no', 'sigpac', 'parc', 'parcn', 'cat'), huso: deLista('auto', '29', '30'), mano: deLista('izq', 'der'), etqPP: siNo, ladosC: deLista('fino', 'puntos'), halo: deLista('si', 'no'),
+  zLin: zoomOk, zNum: zoomOk, margen: deLista('poco', 'normal', 'mucho'), encAnadir: deLista('auto', 'todo'), vueloZona: deLista('si', 'no'), resGiro: deLista('no', 'poca', 'normal'),
+  orient: deLista('auto', 'h', 'v'), relacion: deLista('plano', 'aparte'), zonasImp: deLista('una', 'mas', 'junta'), bn: siNo, tamImp: deLista('g', 'n', 'p', 'mp'), ptsImp: siNo, dibImp: siNo, impEnc: siNo, impEst: siNo,
+  dibIman: siNo, dibPres: siNo, dibHalo: siNo, dibG: enteroEn(0, 4), dibC: v => esHex(v) || enteroEn(0, 3)(v), dibCol: esHex };
+const objeto = o => o && typeof o === 'object' && !Array.isArray(o);
+const BOT_OK = { rejBot: o => { const r = {}; for (const k of clavesBot()) if (Array.isArray(o[k]) && o[k].length === 2 && o[k].every(enteroEn(-200, 200))) r[k] = o[k]; return objeto(o) && Object.keys(r).length ? r : null; },
+  despBot: o => { const r = {}; if (objeto(o)) for (const [k, v] of Object.entries(o)) if (/^-?\d{1,2}$/.test(k) && typeof v === 'number' && Math.abs(v) < 5000) r[k] = v; return Object.keys(r).length ? r : null; },
+  ordenBot: o => Array.isArray(o) ? clavesBot().filter(k => o.includes(k)).sort((a, b) => o.indexOf(a) - o.indexOf(b)) : null };
+function datosPref() {
+  const A = S.ajustes, aj = {}, bot = {}; for (const k of Object.keys(PREF)) aj[k] = A[k] !== undefined && PREF[k](A[k]) ? A[k] : null;
+  for (const p of Object.keys(PERF_BOT)) { const q = {}; for (const k of Object.keys(BOT_OK)) { const v = A[k] && A[k][p]; q[k] = v ? BOT_OK[k](v) : null; }
+    if (p === perfilBot() || Object.values(q).some(Boolean)) bot[p] = q; }
+  return { f: 'btspref', v: 1, mod: Date.now(), aj, bot };
+}
+async function guardarPref() {
+  if (!enlaceApp()) return;
+  if (navigator.onLine === false) { toast('Sin conexión: las preferencias no se han mandado a SharePoint.', 'warn', 8000); return; }
+  if (GUIA.on || S.ajustes.gestAntes) return;
+  try {
+    const o = datosPref(), d = b64url(await flujo(new TextEncoder().encode(JSON.stringify(o)), CompressionStream, 'deflate-raw'));
+    const res = 'Posición de los botones (' + Object.keys(o.bot).map(p => PERF_BOT[p]).join(', ') + ') y opciones. No es una base territorial.';
+    const q = { accion: 'guardar', id: ID_PREF, nombre: NOM_PREF, mod: String(o.mod), resumen: res, d, skipMobileRedirect: '1' }, u = S.ajustes.paUrl;
+    let copiada = false; try { await navigator.clipboard.writeText(['BTS1', ID_PREF, o.mod, NOM_PREF, res, d].join('|')); copiada = true; } catch (e) {  }
+    guardarYa(); abrirApp(u + (u.includes('?') ? '&' : '?') + Object.entries(q).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&'));
+    toast('Abriendo Power Apps para guardar sus preferencias…' + (copiada ? ' Si la app no dice «Guardada», pulse en ella «Pegar del visor», pegue y «Guardar».' : ''), '', 15000);
+  } catch (e) { toast('No se han podido preparar las preferencias: ' + e.message, 'err'); }
+}
+function recibirPref(o) {
+  if (+o.v > 1) { toast('Estas preferencias se guardaron con una versión más nueva del visor. Actualice este («Opciones» → «Buscar una versión nueva») y ábralas otra vez.', 'err', 12000); return 'error'; }
+  const A = S.ajustes, bot = objeto(o.bot) ? o.bot : {}, pf = Object.keys(PERF_BOT).filter(p => objeto(bot[p])), t = +o.mod > 0 && +o.mod < 8e15 ? ' el ' + new Date(+o.mod).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : '';
+  if (!confirm(`¿Poner en este navegador las preferencias guardadas${t}?\n\nCambian las opciones${pf.length ? ' y la posición de los botones (' + pf.map(p => PERF_BOT[p]).join(', ') + ')' : ''}. Lo que tenga puesto aquí se pierde. Las bases no se tocan.`)) { toast('No se ha cambiado nada: siguen las preferencias de este navegador.'); return 'conservada'; }
+  if (objeto(o.aj)) for (const [k, ok] of Object.entries(PREF)) if (Object.hasOwn(o.aj, k)) { if (o.aj[k] === null) delete A[k]; else if (ok(o.aj[k])) A[k] = o.aj[k]; }
+  for (const p of pf) for (const k of Object.keys(BOT_OK)) { const v = bot[p][k] ? BOT_OK[k](bot[p][k]) : null; if (!objeto(A[k])) A[k] = {}; if (v) A[k][p] = v; else delete A[k][p]; }
+  if (!guardarYa()) { toast('No se han podido guardar las preferencias en este navegador.', 'err'); return 'error'; }
+  try { sessionStorage.setItem('bts.pref', '1'); } catch (e) {  }
+  salidaQuerida(); location.reload(); return 'preferencias';
+}
+try { if (sessionStorage.getItem('bts.pref')) { sessionStorage.removeItem('bts.pref'); setTimeout(() => toast('Preferencias puestas en este navegador: los botones y las opciones, como los guardó.', 'ok', 8000), 600); } } catch (e) {  }
 async function leerHash() {
   const h = location.hash.slice(1); if (!h) return null;
   const q = new URLSearchParams(h); let r = null;
@@ -6806,7 +6850,7 @@ async function leerHash() {
     else toast('El enlace para conectar con Power Apps no es válido.', 'err');
   }
   if (q.get('d')) {
-    try { r = await recibirBase(await desempaquetar(q.get('d'))); }
+    try { const o = await abrirPaq(q.get('d')); r = o && o.f === 'btspref' ? recibirPref(o) : await recibirBase(await desempaquetar(q.get('d'))); }
     catch (e) { toast('No se ha podido abrir la base que llega de SharePoint: ' + (e.humano || /^el enlace/.test(e.message) ? e.message : 'el enlace ha llegado cortado o dañado. Ábrala otra vez desde la app') + '.', 'err', 12000); r = 'error'; }
   }
   return r;
@@ -7297,7 +7341,7 @@ base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { PANO, salidaUrls: () => { const c = cajasSalida(base()).map(x => ampliarM(x, SAL_M)), u = [...new Set(c.flatMap(x => urlsZona(x)))]; return { u, e: urlsEntre(c, u), p: urlsPanoramica(c, u) }; }, cambiarLetra: (i, j) => cambiarLetra(i, j), retomarSalida: () => retomarSalida(), borrarZona: id => borrarZona(id), reglaZonas: (b, Z) => reglaZonas(b, Z), txtRegla: q => txtRegla(q), coordDeTexto: t => coordDeTexto(t), quitarResaltes: a => quitarResaltes(a), PUNT, PVM, metrosDib: (P, c) => metrosDib(P, c), finLin: z => finLin(z), recintoAqui: (a, o) => recintoAqui(a, o), juntarPestanas: () => juntarPestanas(), clave: x => clave(x), PEST, escribirNota: (a, o, n) => escribirNota(a, o, n), trozoEn: (a, o) => trozoEn(a, o), txtVa: p => txtVa(p), dibApretado, dibDeApretado, conBorde: () => conBorde(), urlGuardarSP: (b, n) => urlGuardarSP(b, n), guardarEnSP: b => guardarEnSP(b), tablaPegada: t => tablaPegada(t), leerSolicitud: f => leerSolicitud(f), zonasBase: b => zonasBase(b), subBase: (b, Z, i) => subBase(b, Z, i), txtDist: m => txtDist(m), tocarEncuadre: pasa => tocarEncuadre(pasa), encuadrar: z => encuadrar(z), pintarTotales: () => pintarTotales(), ENC, ZON, PMS, practicar: (r, w) => practicar(r, w), pasoDib: a => pasoDib(a), tarjetaDib: e => tarjetaDib(e), marcarDib: (e, x) => marcarDib(e, x), sumaDib: (b, f) => sumaDib(b, f), limpiarDib: a => limpiarDib(a), LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIAS() { return GUIAS; }, crearJuntos: () => crearJuntos(), esconderMsj: s => esconderMsj(s), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { datosPref, abrirPaq, PREF, PANO, salidaUrls: () => { const c = cajasSalida(base()).map(x => ampliarM(x, SAL_M)), u = [...new Set(c.flatMap(x => urlsZona(x)))]; return { u, e: urlsEntre(c, u), p: urlsPanoramica(c, u) }; }, cambiarLetra: (i, j) => cambiarLetra(i, j), retomarSalida: () => retomarSalida(), borrarZona: id => borrarZona(id), reglaZonas: (b, Z) => reglaZonas(b, Z), txtRegla: q => txtRegla(q), coordDeTexto: t => coordDeTexto(t), quitarResaltes: a => quitarResaltes(a), PUNT, PVM, metrosDib: (P, c) => metrosDib(P, c), finLin: z => finLin(z), recintoAqui: (a, o) => recintoAqui(a, o), juntarPestanas: () => juntarPestanas(), clave: x => clave(x), PEST, escribirNota: (a, o, n) => escribirNota(a, o, n), trozoEn: (a, o) => trozoEn(a, o), txtVa: p => txtVa(p), dibApretado, dibDeApretado, conBorde: () => conBorde(), urlGuardarSP: (b, n) => urlGuardarSP(b, n), guardarEnSP: b => guardarEnSP(b), tablaPegada: t => tablaPegada(t), leerSolicitud: f => leerSolicitud(f), zonasBase: b => zonasBase(b), subBase: (b, Z, i) => subBase(b, Z, i), txtDist: m => txtDist(m), tocarEncuadre: pasa => tocarEncuadre(pasa), encuadrar: z => encuadrar(z), pintarTotales: () => pintarTotales(), ENC, ZON, PMS, practicar: (r, w) => practicar(r, w), pasoDib: a => pasoDib(a), tarjetaDib: e => tarjetaDib(e), marcarDib: (e, x) => marcarDib(e, x), sumaDib: (b, f) => sumaDib(b, f), limpiarDib: a => limpiarDib(a), LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIAS() { return GUIAS; }, crearJuntos: () => crearJuntos(), esconderMsj: s => esconderMsj(s), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, SAL, salidaLista, prepararSalida, limpiarSalidas, repetirRed, recGuardada, cajasSalida, datosDe: it => datos(it), GPS, VOZ, SIM, geoVoz, mirarLindes, pasoVoz, vozACero, vozAdelanto, simularVoz, ponerVoz };
 const numVersion = v => +(/[(]([0-9]+)[)]/.exec(v || '') || [])[1] || 0;
 function avisarVersion() {

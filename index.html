@@ -1210,7 +1210,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '19/12/2026 (206)';
+const VERSION = '19/12/2026 (207)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -5508,7 +5508,7 @@ async function limpiarSalidas() {
   const viejas = ((await idb('zonas', 'readonly', s => s.getAll())) || []).filter(z => z.salida && Date.now() - z.fecha > SAL_DIAS * 864e5); if (!viejas.length) return 0;
   if (!await sigpacContesta()) return 0;
   for (const z of viejas) await borrarZona(z.id);
-  toast(`Se ha borrado del aparato ${viejas.length === 1 ? `la salida al campo ${cq(viejas[0].nombre)}, de hace más de ${SAL_DIAS} días` : `${viejas.length} salidas al campo de hace más de ${SAL_DIAS} días`}. Las bases siguen en su sitio.`, '', 9000);
+  toast(`Se ha borrado del aparato ${viejas.length === 1 ? `la salida al campo ${cq(nomZona(viejas[0]))}, de hace más de ${SAL_DIAS} días` : `${viejas.length} salidas al campo de hace más de ${SAL_DIAS} días`}. Las bases siguen en su sitio.`, '', 9000);
   return viejas.length;
 }
 setTimeout(() => { limpiarSalidas().catch(() => {}); }, 9000);
@@ -5535,11 +5535,12 @@ async function guardarPanoramica() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) panoLuego(); });
 setTimeout(() => { YA.pano = panoLuego; panoLuego(); }, 0);
+const nomZona = z => (z.salida && S.bases[z.salida] || z).nombre || z.nombre;
 async function pintarZonas() {
   const ul = $('#offLista');
   try {
     const zs = ((await idb('zonas', 'readonly', s => s.getAll())) || []).sort((a, c) => c.fecha - a.fecha);
-    ul.innerHTML = zs.length ? zs.map(z => z.id === 'pano' ? `<li><span><b>Panorámica de Extremadura</b><br>Mapa cartográfico · ${z.urls.length.toLocaleString('es-ES')} imágenes · ${mb(z.bytes)}<br>Se guarda sola, con más detalle alrededor de cada base que abre, y se renueva a los 2 meses (${new Date(z.fecha).toLocaleDateString('es-ES')})</span></li>` : `<li data-id="${z.id}"><span><b>${z.salida ? 'Salida: ' : ''}${esc(z.nombre)}</b><br>${fechaHora(z.fecha)} · ${z.salida ? `${(z.claves || []).length.toLocaleString('es-ES')} parcelas` : `${(z.urls.length - z.fallos).toLocaleString('es-ES')} imágenes`} · ${mb(z.bytes)}${z.salida ? `<br>${z.parada || z.fallos || (z.faltan || []).length ? '<b class="inc">Sin completar</b> · ' : ''}se borra sola el ${diaBorra(z)}` : ''}</span><button data-a="ver" type="button">Ver</button><button data-a="del" class="del" type="button">Borrar</button></li>`).join('')
+    ul.innerHTML = zs.length ? zs.map(z => z.id === 'pano' ? `<li><span><b>Panorámica de Extremadura</b><br>Mapa cartográfico · ${z.urls.length.toLocaleString('es-ES')} imágenes · ${mb(z.bytes)}<br>Se guarda sola, con más detalle alrededor de cada base que abre, y se renueva a los 2 meses (${new Date(z.fecha).toLocaleDateString('es-ES')})</span></li>` : `<li data-id="${z.id}"><span><b>${z.salida ? 'Salida: ' : ''}${esc(nomZona(z))}</b><br>${fechaHora(z.fecha)} · ${z.salida ? `${(z.claves || []).length.toLocaleString('es-ES')} parcelas` : `${(z.urls.length - z.fallos).toLocaleString('es-ES')} imágenes`} · ${mb(z.bytes)}${z.salida ? `<br>${z.parada || z.fallos || (z.faltan || []).length ? '<b class="inc">Sin completar</b> · ' : ''}se borra sola el ${diaBorra(z)}` : ''}</span><button data-a="ver" type="button">Ver</button><button data-a="del" class="del" type="button">Borrar</button></li>`).join('')
       : '<li><span class="hint">Ninguna.</span></li>';
   } catch (e) { ul.innerHTML = '<li><span class="hint">El almacenamiento del aparato no está disponible en este navegador.</span></li>'; }
 }
@@ -5563,7 +5564,7 @@ $('#offLista').addEventListener('click', async e => {
   const bt = e.target.closest('button[data-a]'); if (!bt) return;
   const id = bt.closest('li').dataset.id, z = ((await idb('zonas', 'readonly', s => s.getAll())) || []).find(q => q.id === id); if (!z) return;
   if (bt.dataset.a === 'ver') { $('#offCerrar').click(); map.fitBounds([[z.b[0], z.b[1]], [z.b[2], z.b[3]]]); return; }
-  if (!confirm(`¿Borrar del aparato la zona ${cq(z.nombre)} (${mb(z.bytes)})? Se podrá volver a descargar.`)) return;
+  if (!confirm(`¿Borrar del aparato la zona ${cq(nomZona(z))} (${mb(z.bytes)})? Se podrá volver a descargar.`)) return;
   await borrarZona(id); pintarZonas(); toast('Zona borrada del aparato.');
 });
 function limites(incluirPuntos) {

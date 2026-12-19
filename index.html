@@ -1210,7 +1210,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '19/12/2026 (204)';
+const VERSION = '19/12/2026 (205)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -5433,7 +5433,7 @@ function salidaDesdeMapa() {
 async function preguntarSalida(b, pesa, tambien) {
   const d = document.createElement('div'); d.id = 'dlgSalida'; d.className = 'dlg-fondo';
   d.innerHTML = `<div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlgSalT" aria-describedby="dlgSalX">
-      <h3 id="dlgSalT">¿Descargar la base para el campo?</h3><p class="dlg-nom">${esc(b.nombre)}</p>
+      <h3 id="dlgSalT">¿Descargar para visita en campo?</h3><p class="dlg-nom">${esc(b.nombre)}</p>
       <div id="dlgSalX">${salidaLista(b) ? `<p class="dlg-txt"><b>Ya está descargada.</b> Si sigue, se ponen al día los datos y cuentan otra vez los ${SAL_DIAS} días.</p>` : ''}
       <p class="dlg-txt">Se guardan en este aparato el mapa y los datos de las parcelas, de la base y de 1 km alrededor, para usarlos sin cobertura: unos ${Math.round(pesa)} MB.${tambien}</p>
       <p class="dlg-txt">Mejor con wifi. El resumen se va llenando de verde; entero, está lista.</p></div>

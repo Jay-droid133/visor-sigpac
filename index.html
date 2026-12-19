@@ -1211,7 +1211,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '19/12/2026 (211)';
+const VERSION = '19/12/2026 (212)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1444,6 +1444,8 @@ function prepararAsaCab() {
   c.insertAdjacentHTML('beforeend', '<button type="button" id="asaCab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><div id="rotuloMapa" aria-hidden="true"><span></span></div>');
   const a = $('#asaCab'); L.DomEvent.disableClickPropagation(a); L.DomEvent.on(a, 'pointerdown touchstart', L.DomEvent.stopPropagation);
   a.onclick = () => ponerCabOculta(!document.body.classList.contains('sin-cab'));
+  let usado = null; try { usado = localStorage.getItem('bts.uso.v1'); } catch (e) { }
+  if (!window.__btsAbrirLibre && window.matchMedia && matchMedia('(pointer:coarse)').matches && (usado || Object.values(S.bases).some(b => !baseVacia(b)))) S.ajustes.sinCab = true;
   ponerCabOculta(!!S.ajustes.sinCab, true); prepararDeslizarCab();
   if (window.ResizeObserver) new ResizeObserver(() => pintarRotulo()).observe($('#rotuloMapa'));
 }

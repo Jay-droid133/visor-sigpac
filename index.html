@@ -150,6 +150,7 @@ details.adv summary{cursor:pointer;color:var(--mut)}
 .fila .num{width:22px;height:22px;border-radius:50%;border:2px solid var(--red);color:var(--red);font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center;background:#fff}
 button.num{position:relative;padding:0;font-family:inherit;cursor:pointer}
 button.num::before{content:'';position:absolute;inset:-8px -4px}
+button.num .nb{position:absolute;left:-9px;top:-8px;width:15px;height:15px;padding:1px;box-sizing:border-box;border-radius:50%;background:#fff;color:#3d474f;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 button.num:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media (hover:hover){button.num:hover{box-shadow:0 0 0 3px rgba(17,96,126,.25)}}
 .fila.rec:not(.bad) .num{border-color:var(--mor);color:var(--mor)}
@@ -164,6 +165,9 @@ button.num:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #desp .o.sel{background:#e3f1f6;font-weight:700}
 #desp .o.act{background:var(--acc);color:#fff}
 #desp .o.act small{color:#dfeff4}
+#desp .nb{width:20px;height:20px;margin-left:8px;vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+#desp .ley{position:sticky;bottom:-3px;background:#fff;border-top:1px solid var(--line);padding:5px 12px;font-size:12px;color:var(--mut);white-space:nowrap}
+#desp .ley .nb{margin:0 4px 0 0;width:17px;height:17px}
 @media (hover:hover){#desp .o:hover{background:var(--acc);color:#fff}#desp .o:hover small{color:#dfeff4}}
 @media (pointer:coarse){#desp{font-size:16px}#desp .o{padding:10px 14px}}
 .fila input::placeholder{color:#a3acb3;font-weight:400;font-size:12px}
@@ -1020,7 +1024,7 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
 </div>
 <dialog id="dlgOff" aria-labelledby="offTit">
   <h3 id="offTit">Salida al campo, sin cobertura<button type="button" class="q" data-ayuda="ayOff" aria-label="Ayuda" aria-expanded="false">?</button></h3>
-  <div class="hint ay" id="ayOff" hidden><p class="hint"><b>Preparar salida al campo</b> guarda en este aparato lo necesario para trabajar sin cobertura en la base abierta: el mapa y los datos oficiales de los recintos, de la base y de 1 km alrededor. Allí podrá añadir parcelas o recintos, quitarlos y partir parcelas, con su superficie. Al volver la cobertura se comprueban con el SIGPAC. Hágalo con wifi. Mientras se prepara, el resumen de la base (abajo, en el mapa) se llena de verde; si está entero en verde, la salida está lista. Cada salida se borra sola a los 30 días, siempre con cobertura; si la prepara otra vez, se pone al día.</p>
+  <div class="hint ay" id="ayOff" hidden><p class="hint"><b>Preparar salida al campo</b> guarda en este aparato lo necesario para trabajar sin cobertura en la base abierta: el mapa y los datos oficiales de los recintos, de la base y de 1 km alrededor. Allí podrá añadir parcelas o recintos, quitarlos y partir parcelas, con su superficie. Al rellenar una fila salen las listas de polígonos y parcelas; la nubecita tachada marca lo que no está guardado y necesita cobertura; en la esquina del número de una parcela de la lista, que esa no está en la salida preparada o se ha quedado sin datos. Al volver la cobertura se comprueban con el SIGPAC. Hágalo con wifi. Mientras se prepara, el resumen de la base (abajo, en el mapa) se llena de verde; si está entero en verde, la salida está lista. Cada salida se borra sola a los 30 días, siempre con cobertura; si la prepara otra vez, se pone al día.</p>
   <p class="hint">Los otros dos botones guardan solo el mapa, sin los datos de alrededor, y no se borran solos. El mapa lleva, del zoom 13 al 18, la ortofoto PNOA, el mapa topográfico y la cartografía del IGN, y los recintos y parcelas SIGPAC (lindes y números).</p>
   <p class="hint">El parcelario de Catastro no se guarda: sus condiciones de uso prohíben descargarlo con peticiones sucesivas.</p></div>
   <div class="btns"><button class="btn pri" id="offSalida" type="button">Preparar salida al campo</button></div>
@@ -1184,7 +1188,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '19/12/2026 (193)';
+const VERSION = '19/12/2026 (194)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1495,6 +1499,13 @@ function listaParcelas(p, m, a, z, pol) {
     .catch(e => { LISTAS.delete(k); throw e; }));
   return LISTAS.get(k);
 }
+async function listaCon(pide, k, abre) {
+  let g = null; if (OFF.n) try { g = await idb('teselas', 'readonly', s => s.get('lis:' + k)); } catch (e) {  }
+  if (!g) return { v: await pide(), g: false };
+  const mia = { v: abre(g.v), g: true }; if (navigator.onLine === false) return mia;
+  return Promise.race([pide().then(v => ({ v, g: false }), () => mia), new Promise(ok => setTimeout(ok, 2500, mia))]);
+}
+const guardadasDe = async k => new Set((await idb('teselas', 'readonly', s => s.getAllKeys(IDBKeyRange.bound(k, k + '\uffff')))).map(x => +x.slice(k.length)));
 const urlRecinfo = (it, r) => `${SIGPAC}/servicioconsultassigpac/query/recinfo/${it.p}/${it.m}/${it.a}/${it.z}/${it.pol}/${it.par}/${r}.geojson`;
 const urlPunto = (lat, lon) => `${SIGPAC}/servicioconsultassigpac/query/recinfobypoint/4258/${lon.toFixed(7)}/${lat.toFixed(7)}.geojson`;
 
@@ -2333,7 +2344,7 @@ function pintarLista() {
   const nmN = numFila(FILA.mun) ? nombreDeMun(+selProv.value, numFila(FILA.mun)) : '';
   h += `<li class="fila nueva" data-id="nueva"><span class="num">${siguienteOrden()}</span>${inp('nueva', 'mun', FILA.mun, 'Mun.', nmN ? nmN + ' (' + (PROV[+selProv.value] || '') + ')' : 'Código del municipio (provincia de arriba)')}${inp('nueva', 'pol', FILA.pol, 'Pol.')}${inp('nueva', 'par', FILA.par, 'Parc.')}${inp('nueva', 'rec', FILA.rec, 'Rec.')}<span class="sup"></span><span></span></li>
     <li class="fila mases" data-id="nueva"><span></span><button class="mas" data-a="masMun" tabindex="-1" title="Otro municipio: mete esta fila y empieza otra en blanco" aria-label="Otro municipio">+</button><button class="mas" data-a="masPol" tabindex="-1" title="Otro polígono del mismo municipio" aria-label="Otro polígono">+</button><button class="mas" data-a="masPar" tabindex="-1" title="Otra parcela del mismo polígono" aria-label="Otra parcela">+</button><button class="mas" data-a="masRec" tabindex="-1" title="Otro recinto de la misma parcela" aria-label="Otro recinto">+</button><span></span><span></span></li>`;
-  repintando = true; ul.innerHTML = h; repintando = false;
+  repintando = true; ul.innerHTML = h; repintando = false; pintarNubes();
   if (foco) { const el = ul.querySelector(`[data-id="${foco.id}"] input[data-f="${foco.f}"]`); if (el) { el.focus(); try { el.setSelectionRange(foco.s, foco.e); } catch (e) { } } }
 }
 const qDeItem = it => ({ provincia: it.p, municipio: it.m, agregado: it.a, zona: it.z, poligono: it.pol, parcela: it.par });
@@ -2350,20 +2361,22 @@ async function llenarDesplegable(i) {
   if (li.dataset.id === 'nueva') w = { p: +selProv.value, m: val('mun'), a: +$('#inAgr').value || 0, z: +$('#inZona').value || 0 };
   else { const x = base().items.find(q => q.id === li.dataset.id); if (!x) return; w = { p: x.p, m: val('mun') || x.m, a: x.a, z: x.z }; }
   const pol = val('pol'), par = val('par');
-  const poner = (vs, et) => { if (document.activeElement === i && DESP.inp === i) { DESP.vs = vs.map(v => ({ v: String(v), et: et ? et(v) : '' })); pintarDesp(); } };
+  const poner = (vs, et, falta) => { if (document.activeElement === i && DESP.inp === i) { DESP.vs = vs.map(v => ({ v: String(v), et: et ? et(v) : '', no: !!(falta && falta(+v)) })); pintarDesp(); } };
   DESP.vs = []; pintarDesp();
   try {
     if (f === 'mun') { if (w.p === +selProv.value) { const os = [...selMun.options].filter(o => +o.value > 0); poner(os.map(o => +o.value), v => (os.find(o => +o.value === v) || {}).textContent || ''); } return; }
     if (!(w.m > 0)) return;
-    if (f === 'pol') { poner(await listaPoligonos(w.p, w.m, w.a, w.z)); return; }
+    const zona = [w.p, w.m, w.a, w.z].join('-');
+    if (f === 'pol') { const l = await listaCon(() => listaPoligonos(w.p, w.m, w.a, w.z), zona, v => v), hay = l.g && await guardadasDe('lis:' + zona + '-'); poner(l.v, null, hay && (v => !hay.has(v))); return; }
     if (!(pol > 0)) return;
-    const pars = await listaParcelas(w.p, w.m, w.a, w.z, pol);
-    if (f === 'par') poner([...pars.keys()]);
-    else if (par > 0) poner(pars.get(par) || []);
+    const l = await listaCon(() => listaParcelas(w.p, w.m, w.a, w.z, pol), zona + '-' + pol, v => new Map(v)), pars = l.v, hay = l.g && await guardadasDe('rec:' + zona + '-' + pol + '-'), falta = hay && (v => !hay.has(v) && !CACHE[zona + '-' + pol + '-' + v]);
+    if (f === 'par') poner([...pars.keys()], null, falta);
+    else if (par > 0) poner(pars.get(par) || [], null, falta && (() => falta(par)));
   } catch (e) {  }
 }
 const DESP = { el: null, inp: null, vs: [], filtrar: false, act: -1, clave: '', eligiendo: false };
 const sinTildes = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const NUBE = '<svg class="nb" viewBox="0 0 24 24" role="img" aria-label="sin guardar, necesita cobertura"><path d="M7 18.5h10a4 4 0 0 0 .6-7.95A5.8 5.8 0 0 0 6.4 9.6 4.5 4.5 0 0 0 7 18.5z"/><path d="M4 4l16 17"/></svg>';
 function despEl() {
   if (DESP.el) return DESP.el;
   const d = document.createElement('div'); d.id = 'desp'; d.setAttribute('role', 'listbox'); d.hidden = true; document.body.appendChild(d);
@@ -2379,7 +2392,7 @@ function pintarDesp() {
   const q = i.value.trim(), nq = sinTildes(q);
   const vs = DESP.filtrar && q ? DESP.vs.filter(o => o.v.startsWith(q) || (o.et && sinTildes(o.et).includes(nq))) : DESP.vs;
   if (!vs.length || (vs.length === 1 && vs[0].v === q && DESP.filtrar)) { cerrarDesp(); return; }
-  d.innerHTML = vs.map((o, k) => `<div class="o${o.v === q ? ' sel' : ''}${k === DESP.act ? ' act' : ''}" data-v="${esc(o.v)}" role="option">${esc(o.v)}${o.et ? `<small>${esc(o.et)}</small>` : ''}</div>`).join('');
+  d.innerHTML = vs.map((o, k) => `<div class="o${o.v === q ? ' sel' : ''}${k === DESP.act ? ' act' : ''}" data-v="${esc(o.v)}" role="option">${esc(o.v)}${o.et ? `<small>${esc(o.et)}</small>` : ''}${o.no ? NUBE : ''}</div>`).join('') + (vs.some(o => o.no) ? `<div class="ley" aria-hidden="true">${NUBE}sin guardar: necesita cobertura</div>` : '');
   d.hidden = false; colocarDesp();
   const s = d.querySelector('.act') || d.querySelector('.sel');
   if (s) d.scrollTop = Math.max(0, s.offsetTop - (DESP.act >= 0 ? d.clientHeight - s.offsetHeight - 4 : d.clientHeight / 2 - s.offsetHeight / 2));
@@ -2559,6 +2572,15 @@ function pintarSalida() {
   el.classList.toggle('sal', va || si); el.style.setProperty('--sal', va ? (SAL.va.f * 100).toFixed(1) + '%' : si ? '100%' : '0%');
   let t = el.querySelector('.salTxt'); if (!t) { t = document.createElement('span'); t.className = 'salTxt'; el.appendChild(t); }
   const x = va ? 'Preparando la salida al campo' : si ? 'Salida al campo preparada' : ''; if (t.textContent !== x) t.textContent = x; el.title = x;
+  if (!va) pintarNubes();
+}
+function sinGuardar(it) { const k = clave(it), s = SAL.l.get(base().id), d = DATA.get(k); return d && d.st === 'error' && d.red ? 'sin datos: necesita cobertura' : s && !s.claves.has(k) ? 'no está en la salida al campo preparada' : ''; }
+function pintarNubes() {
+  for (const e of document.querySelectorAll('#lista button.num')) {
+    const li = e.closest('[data-id]'), it = li && base().items.find(x => x.id === li.dataset.id), x = it ? sinGuardar(it) : '', hay = e.querySelector('.nb'); if ((e.dataset.nb || '') === x) continue;
+    if (hay) hay.remove(); if (x) e.insertAdjacentHTML('beforeend', NUBE);
+    for (const a of ['title', 'aria-label']) { const t = e.getAttribute(a).split(' · ')[0]; e.setAttribute(a, x ? t + ' · ' + x : t); } e.dataset.nb = x;
+  }
 }
 function colocarResumen() {
   const el = $('#resumenMapa'), tst = $('#toasts'); if (!el || !map) return;
@@ -5314,7 +5336,10 @@ async function datosSalida(cajas, suyas, t, paso) {
     } catch (e) { fuera.push(k); }
     paso(++n, F.size);
   })));
-  return { P, fuera };
+  const L = new Map();
+  for (const x of F.values()) { const [p, m, a, z, pol] = x.v, zo = [p, m, a, z].join('-');
+    if (!L.has(zo)) L.set(zo, { t, v: await listaPoligonos(p, m, a, z) }); if (!L.has(zo + '-' + pol)) L.set(zo + '-' + pol, { t, v: [...await listaParcelas(p, m, a, z, pol)] }); }
+  return { P, L, fuera };
 }
 async function prepararSalida() {
   if (!map || descargando) return;
@@ -5350,8 +5375,8 @@ async function prepararSalida() {
     if (!descargando.parar) {
       dice('Datos de las parcelas…', 0.9); for (const p of new Set(suyas.map(it => it.p))) await municipios(p).catch(() => {});
       const r = await datosSalida(cajas, suyas, t, (n, de) => dice(`Datos de las parcelas: ${n} de ${de}…`, 0.9 + 0.1 * n / de));
-      await idb('teselas', 'readwrite', s => { for (const [k, v] of r.P) s.put(v, 'rec:' + k); });
-      z.claves = [...r.P.keys()]; z.bytes += new Blob([JSON.stringify([...r.P.values()])]).size;
+      await idb('teselas', 'readwrite', s => { for (const [k, v] of r.P) s.put(v, 'rec:' + k); for (const [k, v] of r.L) s.put(v, 'lis:' + k); });
+      z.claves = [...r.P.keys()]; z.listas = [...r.L.keys()]; z.bytes += new Blob([JSON.stringify([...r.P.values(), ...r.L.values()])]).size;
     }
     const hay = new Set(z.claves); z.faltan = suyas.filter(it => !hay.has(clave(it))).map(it => it.pol + ':' + it.par); z.parada = descargando.parar;
     const antes = ((await idb('zonas', 'readonly', s => s.getAll())) || []).filter(q => q.salida === b.id);
@@ -5396,8 +5421,8 @@ async function pintarZonas() {
 }
 async function borrarZona(id) {
   const zs = (await idb('zonas', 'readonly', s => s.getAll())) || [], z = zs.find(q => q.id === id); if (!z) return;
-  const otras = new Set(zs.filter(q => q.id !== id).flatMap(q => q.urls)), otrasC = new Set(zs.filter(q => q.id !== id).flatMap(q => q.claves || []));
-  await idb('teselas', 'readwrite', s => { for (const u of z.urls) if (!otras.has(u)) s.delete(u); for (const k of z.claves || []) if (!otrasC.has(k)) s.delete('rec:' + k); });
+  const otras = new Set(zs.filter(q => q.id !== id).flatMap(q => q.urls)), otrasC = new Set(zs.filter(q => q.id !== id).flatMap(q => q.claves || [])), otrasL = new Set(zs.filter(q => q.id !== id).flatMap(q => q.listas || []));
+  await idb('teselas', 'readwrite', s => { for (const u of z.urls) if (!otras.has(u)) s.delete(u); for (const k of z.claves || []) if (!otrasC.has(k)) s.delete('rec:' + k); for (const k of z.listas || []) if (!otrasL.has(k)) s.delete('lis:' + k); });
   await idb('zonas', 'readwrite', s => s.delete(id));
   await contarZonas();
 }

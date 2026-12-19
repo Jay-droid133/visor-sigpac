@@ -575,6 +575,8 @@ body.candado #lista .fila input{background:transparent;border-color:transparent;
 .dlg-op.rec{border-color:var(--acc);background:#eef6f9}
 .dlg-op .dlg-rec{position:absolute;top:11px;right:12px;background:var(--acc);color:#fff;border-radius:10px;padding:1px 8px;font-size:11px;font-weight:700}
 .dlg-pie{margin:4px 0 0;font-size:12px;color:var(--mut)}
+.dlg-txt{margin:0 0 10px;font-size:14px;line-height:1.45}
+.dlg-dos{display:flex;gap:10px;margin-top:14px}.dlg-dos .btn{flex:1;min-height:48px;font-size:15px}
 #toasts{position:fixed;right:64px;bottom:14px;z-index:5000;display:flex;flex-direction:column;gap:8px;max-width:min(420px,calc(100vw - 78px))}
 .toast{background:var(--ink);color:#fff;padding:10px 14px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.3);font-size:14px;display:flex;gap:10px;align-items:flex-start}
 .toast.err{background:#9b0400}
@@ -706,7 +708,7 @@ html{color-scheme:only light}
 #resumenMapa .salTxt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #resumenMapa .falta{color:#b00400;font-weight:600}
 #offLista .inc{color:#b00400}
-@media (pointer:coarse){ #resumenMapa{pointer-events:auto;cursor:pointer} }
+@media (pointer:coarse){ #resumenMapa{pointer-events:auto;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none} }
 body.sin-barra #resumenMapa{pointer-events:auto;cursor:pointer}
 #resumenMapa b{font-variant-numeric:tabular-nums}
 .afinando #resumenMapa{display:none}
@@ -1208,7 +1210,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '19/12/2026 (203)';
+const VERSION = '19/12/2026 (204)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -5423,6 +5425,21 @@ async function retomarSalida() {
   if (base().id !== m.id || descargando || !await sigpacContesta()) return false;
   await prepararSalida(true); return true;
 }
+function salidaDesdeMapa() {
+  if (base().prac || ORD.on) return;
+  if (descargando) { toast(SAL.va && SAL.va.id === base().id ? `La salida al campo de esta base ya se está preparando: va por el ${Math.round(SAL.va.f * 100)} %.` : 'Ya se está guardando otra cosa en el aparato. Espere a que acabe.', 'warn'); return; }
+  prepararSalida('mapa').catch(e => toast('No se ha podido preparar la salida: ' + (e && e.message || e), 'err'));
+}
+async function preguntarSalida(b, pesa, tambien) {
+  const d = document.createElement('div'); d.id = 'dlgSalida'; d.className = 'dlg-fondo';
+  d.innerHTML = `<div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlgSalT" aria-describedby="dlgSalX">
+      <h3 id="dlgSalT">¿Descargar la base para el campo?</h3><p class="dlg-nom">${esc(b.nombre)}</p>
+      <div id="dlgSalX">${salidaLista(b) ? `<p class="dlg-txt"><b>Ya está descargada.</b> Si sigue, se ponen al día los datos y cuentan otra vez los ${SAL_DIAS} días.</p>` : ''}
+      <p class="dlg-txt">Se guardan en este aparato el mapa y los datos de las parcelas, de la base y de 1 km alrededor, para usarlos sin cobertura: unos ${Math.round(pesa)} MB.${tambien}</p>
+      <p class="dlg-txt">Mejor con wifi. El resumen se va llenando de verde; entero, está lista.</p></div>
+      <div class="dlg-dos"><button type="button" class="btn pri" data-r="si">Descargar</button><button type="button" class="btn" data-r="no">Atrás</button></div></div>`;
+  return await ventanaPropia(d, 'no', true) === 'si';
+}
 async function prepararSalida(sigue) {
   if (!map || descargando) return;
   const b = base(), T = totales(b);
@@ -5435,7 +5452,9 @@ async function prepararSalida(sigue) {
   const entre = urlsEntre(cajas, urls); urls = urls.concat(entre); urls = urls.concat(urlsPanoramica(cajas, urls));
   const pesa = urls.length * 0.012 + 3; let libre = Infinity; try { const e = await navigator.storage.estimate(); libre = (e.quota - e.usage) / 1048576; } catch (e) {  }
   if (libre < pesa * 1.3 && sigue !== true) { toast(`En este aparato no queda sitio: hacen falta unos ${Math.round(pesa)} MB. Borre algo de la lista de lo guardado.`, 'err', 12000); return; }
-  if (sigue !== true && !confirm(`Salida al campo: ${b.nombre}.\n\nSe guardan en este aparato el mapa (${urls.length.toLocaleString('es-ES')} imágenes, unos ${Math.round(pesa)} MB) y los datos de las parcelas, de la base y de 1 km alrededor, y una panorámica de la comarca en el mapa cartográfico.${entre.length ? ' También, con menos detalle, el mapa del terreno que queda entre las zonas.' : ''}${menos ? ' Es mucho terreno: el máximo detalle, solo hasta 300 m de la base.' : ''}\n\nMejor con wifi. Mientras tanto la pantalla se queda encendida; si la bloquea o cambia de aplicación, sigue al volver al visor. ¿Seguir?`)) return;
+  const tambien = (entre.length ? ' También, con menos detalle, el mapa del terreno que queda entre las zonas.' : '') + (menos ? ' Es mucho terreno: el máximo detalle, solo hasta 300 m de la base.' : '');
+  if (sigue !== true && !(sigue === 'mapa' ? await preguntarSalida(b, pesa, tambien) : confirm(`Salida al campo: ${b.nombre}.\n\nSe guardan en este aparato el mapa (${urls.length.toLocaleString('es-ES')} imágenes, unos ${Math.round(pesa)} MB) y los datos de las parcelas, de la base y de 1 km alrededor, y una panorámica de la comarca en el mapa cartográfico.${tambien}\n\nMejor con wifi. Mientras tanto la pantalla se queda encendida; si la bloquea o cambia de aplicación, sigue al volver al visor. ¿Seguir?`))) return;
+  if (descargando) return;
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
   const prog = $('#offProg'), t = Date.now(), todo = cajas.reduce((a, x) => a.extend(x), L.latLngBounds([])), suyas = [...new Map(b.items.map(it => [clave(it), it])).values()];
   const z = { id: uid(), nombre: b.nombre, fecha: t, b: [todo.getSouth(), todo.getWest(), todo.getNorth(), todo.getEast()], urls, bytes: 0, fallos: 0, salida: b.id, claves: [], propias: suyas.length, faltan: [] };
@@ -6777,6 +6796,24 @@ async function recibirBase(nb) {
   toast(`${ya ? 'Cargada' : 'Abierta'} ${cq(nb.nombre)} desde SharePoint: ${nb.items.length} parcelas y ${nb.puntos.length} puntos.`);
   return ya ? 'actualizada' : 'nueva';
 }
+function ventanaPropia(d, nada, fuera) {
+  return new Promise(res => {
+    document.body.appendChild(d); let hecho = false;
+    const fin = (r, porAtras) => {
+      if (hecho) return; hecho = true;
+      document.removeEventListener('keydown', tecla, true); window.removeEventListener('popstate', atras); d.remove();
+      if (!porAtras) history.back();
+      res(r);
+    };
+    const tecla = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fin(nada); } };
+    const atras = () => fin(nada, true);
+    history.pushState({ [d.id]: 1 }, ''); window.addEventListener('popstate', atras);
+    document.addEventListener('keydown', tecla, true);
+    d.querySelectorAll('[data-r]').forEach(b => b.onclick = () => fin(b.dataset.r));
+    if (fuera) d.addEventListener('click', e => { if (e.target === d) fin(nada); });
+    d.querySelector(`[data-r="${nada}"]`).focus();
+  });
+}
 function preguntarSP(ya, nb, falta) {
   return new Promise(res => {
     const fh = t => t ? new Date(t).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : 'sin fecha';
@@ -6790,20 +6827,7 @@ function preguntarSP(ya, nb, falta) {
       <button type="button" class="dlg-op${aquiNueva ? '' : ' rec'}" data-r="cargar">${aquiNueva ? '' : '<span class="dlg-rec">Más reciente</span>'}<b>Cargar la de SharePoint</b>
         <span>Modificada el ${fh(nb.modificada)} · ${nb.items.length} parcelas y ${nb.puntos.length} puntos${conDib(nb)}.</span><span class="dlg-av">Se pierden los cambios hechos en este aparato que no estén en SharePoint.</span></button>
       <p class="dlg-pie">Esc o «atrás»: se mantiene la de este aparato.</p></div>`;
-    document.body.appendChild(d);
-    let hecho = false;
-    const fin = (r, porAtras) => {
-      if (hecho) return; hecho = true;
-      document.removeEventListener('keydown', tecla, true); window.removeEventListener('popstate', atras); d.remove();
-      if (!porAtras) history.back();
-      res(r);
-    };
-    const tecla = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fin('mantener'); } };
-    const atras = () => fin('mantener', true);
-    history.pushState({ dlgSP: 1 }, ''); window.addEventListener('popstate', atras);
-    document.addEventListener('keydown', tecla, true);
-    d.querySelectorAll('[data-r]').forEach(b => b.onclick = () => fin(b.dataset.r));
-    d.querySelector('[data-r="mantener"]').focus();
+    res(ventanaPropia(d, 'mantener'));
   });
 }
 const ID_PREF = 'preferencias-visor', NOM_PREF = 'Preferencias del visor', PERF_BOT = { movil: 'móvil de pie', apais: 'móvil de lado', pc: 'ordenador' };
@@ -6891,11 +6915,23 @@ function ponerBarraOculta(si, sinGuardar) {
   if (!sinGuardar) { S.ajustes.sinBarra = !!si; guardar(); }
   if (map) setTimeout(() => { map.invalidateSize(); if (typeof colocarResumen === 'function') colocarResumen(); }, 260);
 }
+function prepararLargaResumen(el, alDar) {
+  let t = 0, x = 0, y = 0; const quita = () => { clearTimeout(t); t = 0; };
+  el.addEventListener('pointerdown', e => { quita(); if (!e.isPrimary || e.button) return; x = e.clientX; y = e.clientY;
+    t = setTimeout(() => { t = 0; alDar(); if (navigator.vibrate) try { navigator.vibrate(40); } catch (_) { }
+      const trago = ev => { ev.stopPropagation(); ev.preventDefault(); };
+      window.addEventListener('pointerup', () => { window.addEventListener('click', trago, { capture: true, once: true }); setTimeout(() => window.removeEventListener('click', trago, true), 300); }, { capture: true, once: true });
+      salidaDesdeMapa(); }, 550); });
+  el.addEventListener('pointermove', e => { if (t && Math.hypot(e.clientX - x, e.clientY - y) > 10) quita(); });
+  for (const n of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(n, quita);
+  el.addEventListener('contextmenu', e => e.preventDefault());
+}
 function prepararDeslizarBarra() {
   const c = map.getContainer();
   for (const a of [c.querySelector('.leaflet-control-scale'), document.getElementById('resumenMapa')]) {
   if (a) { L.DomEvent.disableClickPropagation(a);
     const vale = () => document.body.classList.contains('sin-barra') || (esMovil() && !apaisadoMovil() && !$('#side').classList.contains('open'));
+    if (a.id === 'resumenMapa') prepararLargaResumen(a, () => { p0 = null; });
     let p0 = null; a.addEventListener('pointerdown', e => { p0 = vale() ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null; });
     a.addEventListener('pointerup', e => { if (!p0 || e.pointerId !== p0.id) return; const ok = Math.hypot(e.clientX - p0.x, e.clientY - p0.y) < 15; p0 = null; if (ok && vale()) { e.stopPropagation(); ponerBarraOculta(!document.body.classList.contains('sin-barra')); } });
     a.addEventListener('pointercancel', () => { p0 = null; });
@@ -7525,6 +7561,7 @@ const REPASOS = {
     { en: 'mapa', g: 'larga', t: 'Guardar una ubicación', x: 'Mantenga el dedo en el mapa: se clava una chincheta para guardar el sitio, abrirlo en Google Maps o ir hasta él. Si ya está en el sitio, encienda la ubicación, toque su posición en el mapa y después «Guardar ubicación».' },
     { en: '#btLoc', g: 'larga', t: 'Ubicación y avisos de voz', x: 'Un toque, dónde está; otro, el mapa gira con usted; otro, se apaga. Con el mapa girando, manténgalo pulsado para oír por qué lado empieza y termina la linde.' },
     { en: '#btResaltar', g: 'larga', t: 'Resaltar y dibujar', x: 'Un toque, resaltar parcelas. Manténgalo pulsado para dibujar, como dice el lápiz de su esquina, sobre el mapa; con otro toque se termina.' },
+    { en: ['#resumenMapa', '.leaflet-control-scale'], g: 'larga', t: 'Descargar para el campo', x: 'Mantenga pulsado el resumen de la base, abajo, y pregunta si quiere descargarla para usarla sin cobertura. Se va llenando de verde; entero, está lista.' },
     { en: '#btBrujula', g: 'vert', t: 'Girar el mapa', x: 'Deslice sobre la brújula hacia arriba o hacia abajo y el mapa gira. Un toque vuelve a poner el norte arriba.' },
     { en: '#btZoomDedo', g: 'vert', t: 'Zoom con un dedo', x: 'Deslice sobre el botón del + y el −: hacia arriba acerca y hacia abajo aleja.' },
     { en: '#btModo', g: 'vert', col: true, t: 'Subir y bajar los botones', x: 'Deslice sobre un botón hacia arriba o hacia abajo y se mueve toda su columna, para dejar el que quiera a mano. En la brújula y en la lupa no: ahí giran y acercan el mapa.' },

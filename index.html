@@ -683,6 +683,10 @@ html{color-scheme:only light}
 #resumenMapa{position:absolute;z-index:800;background:#fff;color:var(--ink);border-radius:8px;box-shadow:0 1px 5px rgba(0,0,0,.35);padding:5px 10px;
   font-size:13px;line-height:1.35;text-align:right;white-space:nowrap;pointer-events:none;display:none}
 #resumenMapa.on{display:block}
+#resumenMapa.sal{background:linear-gradient(90deg,#b9e6c5 var(--sal,0%),#fff var(--sal,0%))}
+#resumenMapa .salTxt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#resumenMapa .falta{color:#b00400;font-weight:600}
+#offLista .inc{color:#b00400}
 @media (pointer:coarse){ #resumenMapa{pointer-events:auto;cursor:pointer} }
 body.sin-barra #resumenMapa{pointer-events:auto;cursor:pointer}
 #resumenMapa b{font-variant-numeric:tabular-nums}
@@ -850,7 +854,7 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
         </div></details>
         <details class="gr" data-g="aparato"><summary>Este aparato</summary><div class="gd">
           <button data-m="actualizar" id="btActualizar" hidden>Buscar una versión nueva</button>
-          <button data-m="offline">Mapa sin cobertura…</button>
+          <button data-m="offline">Salida al campo, sin cobertura…</button>
           <button data-m="ignOtraVez" id="btIgnOtraVez" hidden>Volver a probar www.ign.es (mapa topográfico)</button>
           <div class="marg" id="opCamara" hidden><span>Agujero de la cámara <button type="button" class="q" data-ayuda="ayCam" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg"><button data-m="camara">Colocar…</button></span></div>
           <p class="hint ay" id="ayCam" hidden>En pantalla completa, las etiquetas del mapa y los avisos de arriba esquivan el agujero de la cámara del móvil. De fábrica se supone arriba, en el centro. Con «Colocar…» sale una marca: elija si es redondo o una isla alargada, arrástrela hasta que quede justo encima y ajuste su tamaño con + y −. Si la cámara no tapa nada del mapa, pulse «No tapa nada».</p>
@@ -1015,12 +1019,14 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
   <div class="pvhold" id="pvHold"><div class="pvsc" id="pvSc"></div></div>
 </div>
 <dialog id="dlgOff" aria-labelledby="offTit">
-  <h3 id="offTit">Mapa sin cobertura<button type="button" class="q" data-ayuda="ayOff" aria-label="Ayuda" aria-expanded="false">?</button></h3>
-  <div class="hint ay" id="ayOff" hidden><p class="hint">Guarda en este aparato el mapa de una zona, del zoom 13 al 18: ortofoto PNOA, mapa topográfico y cartografía del IGN, y recintos y parcelas SIGPAC (lindes y números). Así se ve sin conexión. Descárguelo con cobertura y abra el visor antes de perderla. Las parcelas de la base ya se guardan solas.</p>
+  <h3 id="offTit">Salida al campo, sin cobertura<button type="button" class="q" data-ayuda="ayOff" aria-label="Ayuda" aria-expanded="false">?</button></h3>
+  <div class="hint ay" id="ayOff" hidden><p class="hint"><b>Preparar salida al campo</b> guarda en este aparato lo necesario para trabajar sin cobertura en la base abierta: el mapa y los datos oficiales de los recintos, de la base y de 1 km alrededor. Allí podrá añadir parcelas o recintos, quitarlos y partir parcelas, con su superficie. Al volver la cobertura se comprueban con el SIGPAC. Hágalo con wifi. Mientras se prepara, el resumen de la base (abajo, en el mapa) se llena de verde; si está entero en verde, la salida está lista. Cada salida se borra sola a los 30 días, siempre con cobertura; si la prepara otra vez, se pone al día.</p>
+  <p class="hint">Los otros dos botones guardan solo el mapa, sin los datos de alrededor, y no se borran solos. El mapa lleva, del zoom 13 al 18, la ortofoto PNOA, el mapa topográfico y la cartografía del IGN, y los recintos y parcelas SIGPAC (lindes y números).</p>
   <p class="hint">El parcelario de Catastro no se guarda: sus condiciones de uso prohíben descargarlo con peticiones sucesivas.</p></div>
-  <div class="btns"><button class="btn pri" id="offVista">Descargar la vista actual</button><button class="btn" id="offParc">Descargar las parcelas de la base</button></div>
+  <div class="btns"><button class="btn pri" id="offSalida" type="button">Preparar salida al campo</button></div>
+  <div class="btns"><button class="btn" id="offVista">Solo el mapa: la vista actual</button><button class="btn" id="offParc">Solo el mapa: las parcelas</button></div>
   <div id="offProg"></div>
-  <h4>Zonas guardadas en este aparato</h4>
+  <h4>Guardado en este aparato</h4>
   <ul id="offLista"></ul>
   <div class="btns" style="justify-content:flex-end"><button class="btn" id="offCerrar">Cerrar</button></div>
 </dialog>
@@ -1178,7 +1184,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '19/12/2026 (192)';
+const VERSION = '19/12/2026 (193)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1419,8 +1425,8 @@ window.addEventListener('beforeunload', e => {
 window.addEventListener('pagehide', () => { if (tGuardar) guardarYa(); });
 
 let CACHE = lsGet(LS.cache) || {};
-function cacheSet(k, rec) {
-  CACHE[k] = { t: Date.now(), rec }; if (!tCache) tCache = setTimeout(() => cacheYa(k), 400);
+function cacheSet(k, rec, t) {
+  CACHE[k] = { t: t || Date.now(), rec }; if (!tCache) tCache = setTimeout(() => cacheYa(k), 400);
 }
 let tCache = null;
 function cacheYa(k) { if (!tCache) return; clearTimeout(tCache); tCache = null; guardarCache(k); }
@@ -1533,18 +1539,31 @@ async function descargarParcela(it) {
     }
   }))).then(rec => rec.sort((a, b) => a.r - b.r));
 }
+async function recGuardada(k) {
+  if (!OFF.n) return null;
+  try { const g = await idb('teselas', 'readonly', s => s.get('rec:' + k)); return g && g.rec && g.rec.length ? g : null; } catch (e) { return null; }
+}
+const SIN_DATOS = { l: new Set(), t: null };
+function avisarSinDatos(it) {
+  SIN_DATOS.l.add(it.pol + ':' + it.par); clearTimeout(SIN_DATOS.t);
+  SIN_DATOS.t = setTimeout(() => { const l = [...SIN_DATOS.l]; SIN_DATOS.l.clear(); if (!l.length) return; const q = l.length > 4 ? l.slice(0, 4).join(', ') + ' y ' + (l.length - 4) + ' más' : l.join(', ');
+    toast(l.length === 1 ? `Sin conexión con el SIGPAC: la parcela ${q} no está guardada en este aparato. Queda en la lista sin contorno ni superficie, y no cuenta en el total, hasta que haya cobertura.` : `Sin conexión con el SIGPAC: ${l.length} parcelas no están guardadas en este aparato (${q}). Quedan en la lista sin contorno ni superficie, y no cuentan en el total, hasta que haya cobertura.`, 'warn', 12000); }, 500);
+}
 async function cargarParcela(it, forzar) {
   const k = clave(it), d = DATA.get(k);
   if (d && !forzar && (d.st === 'cargando' || d.fresco || d.st === 'noexiste')) return;
-  const c = CACHE[k];
+  let c = CACHE[k], guardada = false;
   DATA.set(k, c ? { st: 'ok', rec: c.rec, cacheT: c.t, refrescando: true } : { st: 'cargando' });
   pintarLuego(true);
+  if (!c && (c = await recGuardada(k))) { guardada = true; DATA.set(k, { st: 'ok', rec: c.rec, cacheT: c.t, refrescando: true }); pintarLuego(true); }
   try {
     const rec = await limParc(() => descargarParcela(it));
     if (!rec.length) DATA.set(k, c ? { st: 'ok', rec: c.rec, cacheT: c.t, aviso: 'ahora el SIGPAC no encuentra esta parcela' } : { st: 'noexiste' });
     else { DATA.set(k, { st: 'ok', rec, fresco: true }); cacheSet(k, rec); }
   } catch (e) {
-    DATA.set(k, c ? { st: 'ok', rec: c.rec, cacheT: c.t, aviso: e.message } : { st: 'error', err: e.message });
+    DATA.set(k, c ? { st: 'ok', rec: c.rec, cacheT: c.t, aviso: e.message, red: true } : { st: 'error', err: e.message, red: true });
+    if (guardada) cacheSet(k, c.rec, c.t);
+    if (!c && (navigator.onLine === false || OFF.n)) avisarSinDatos(it);
   }
   const dn = DATA.get(k);
   if (PEND_COMP.has(k) && dn && dn.st === 'ok') { PEND_COMP.delete(k); revisarCompletas(k); }
@@ -2531,8 +2550,15 @@ function pintarResumenMapa(t) {
   if (!its.length && !t.dib) { el.classList.remove('on'); colocarResumen(); return; }
   const nRec = its.filter(it => it.rec != null).length, nPar = its.length - nRec;
   const cuenta = [nPar ? nPar + (nPar === 1 ? ' parcela' : ' parcelas') : '', nRec ? nRec + (nRec === 1 ? ' recinto' : ' recintos') : '', t.dib ? 'dibujo' : ''].filter(Boolean).join(' · ');
-  el.innerHTML = `<div>${cuenta}</div><div>Superficie: <b>${ha(t.sup)} ha${t.dib ? '*' : ''}</b></div>`;
-  el.classList.add('on'); colocarResumen();
+  el.innerHTML = `<div>${cuenta}</div><div>Superficie: <b>${ha(t.sup)} ha${t.dib ? '*' : ''}</b></div>${t.err ? `<div class="falta">Sin datos: ${t.err}; no cuenta${t.err === 1 ? '' : 'n'}</div>` : ''}`;
+  el.classList.add('on'); pintarSalida(); colocarResumen();
+}
+function salidaLista(b = base()) { const s = SAL.l.get(b.id); return !!(s && s.ok && b.items.every(it => s.claves.has(clave(it)))); }
+function pintarSalida() {
+  const el = $('#resumenMapa'); if (!el) return; const b = base(), va = SAL.va && SAL.va.id === b.id, si = !va && salidaLista(b);
+  el.classList.toggle('sal', va || si); el.style.setProperty('--sal', va ? (SAL.va.f * 100).toFixed(1) + '%' : si ? '100%' : '0%');
+  let t = el.querySelector('.salTxt'); if (!t) { t = document.createElement('span'); t.className = 'salTxt'; el.appendChild(t); }
+  const x = va ? 'Preparando la salida al campo' : si ? 'Salida al campo preparada' : ''; if (t.textContent !== x) t.textContent = x; el.title = x;
 }
 function colocarResumen() {
   const el = $('#resumenMapa'), tst = $('#toasts'); if (!el || !map) return;
@@ -2575,6 +2601,7 @@ function pintarTotales() {
 
 const HAY_MAPA = typeof window.L !== 'undefined';
 const OFF = { db: null, n: 0 };
+var SAL = { l: new Map(), va: null };
 try { OFF.n = +localStorage.getItem('bts.off.v1') || 0; } catch (e) { }
 function dbOff() {
   if (!OFF.db) OFF.db = new Promise((ok, ko) => { const q = indexedDB.open('bts-offline', 1);
@@ -5200,20 +5227,20 @@ function ponerOjo(e) {
   aplicarCapa();
 }
 const Z_OFF = [13, 18];
-function urlsZona(bb) {
+function urlsZona(bb, zs = Z_OFF) {
   const urls = new Set();
   for (const c of [capaPNOA(), capaMTN(), capaIGN(), capaSig()]) {
     c._map = map;
     if (c instanceof L.TileLayer.WMS) { c._crs = c.options.crs || map.options.crs; c._wmsVersion = parseFloat(c.wmsParams.version); c.wmsParams[c._wmsVersion >= 1.3 ? 'crs' : 'srs'] = c._crs.code; }
     const ts = c.getTileSize();
-    for (let z = Z_OFF[0]; z <= Z_OFF[1]; z++) {
+    for (let z = zs[0]; z <= zs[1]; z++) {
       if (z < (c.options.minZoom || 0) || z > c.options.maxZoom) continue;
       const a = map.project(bb.getNorthWest(), z).unscaleBy(ts).floor(), d = map.project(bb.getSouthEast(), z).unscaleBy(ts).floor();
       c._tileZoom = z; c._globalTileRange = c._pxBoundsToTileRange(map.getPixelWorldBounds(z));
       for (let x = a.x; x <= d.x; x++) for (let yy = a.y; yy <= d.y; yy++) { const co = L.point(x, yy); co.z = z; urls.add(c.getTileUrl(co)); }
     }
   }
-  for (let z = 13; z <= 15; z++) {
+  for (let z = Math.max(13, zs[0]); z <= Math.min(15, zs[1]); z++) {
     const a = map.project(bb.getNorthWest(), z).divideBy(256).floor(), d = map.project(bb.getSouthEast(), z).divideBy(256).floor();
     for (let x = a.x; x <= d.x; x++) for (let yy = a.y; yy <= d.y; yy++) urls.add(urlMVT(z, x, yy));
   }
@@ -5233,14 +5260,15 @@ async function descargarZona(bb, nombre) {
   prog.innerHTML = '<div class="txt"></div><div class="barra"><i></i></div><button class="btn" id="offParar" type="button">Parar</button>';
   $('#offParar').onclick = () => { descargando.parar = true; };
   const act = () => { prog.querySelector('.txt').textContent = `Guardando ${cq(nombre)}: ${hechas} de ${urls.length} imágenes (${mb(z.bytes)})${z.fallos ? `, ${z.fallos} sin poder descargar` : ''}…`; prog.querySelector('.barra i').style.width = (hechas / urls.length * 100).toFixed(1) + '%'; };
-  act(); $('#offVista').disabled = $('#offParc').disabled = true;
+  act(); botonesOff(true);
   const lim = limitador(4);
   try {
     await Promise.all(urls.map(u => lim(async () => {
       if (descargando.parar) return;
       try {
         let bl = await idb('teselas', 'readonly', s => s.get(u));
-        if (!bl) { const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status); bl = await r.blob(); await idb('teselas', 'readwrite', s => s.put(bl, u)); }
+        if (!bl) { const r = await fetch(u); if (r.status === 404) { hechas++; act(); return; } if (!r.ok) throw new Error('HTTP ' + r.status);
+          bl = await r.blob(); await idb('teselas', 'readwrite', s => s.put(bl, u)); }
         z.bytes += bl.size;
       } catch (e) { z.fallos++; }
       hechas++; act();
@@ -5250,22 +5278,128 @@ async function descargarZona(bb, nombre) {
     OFF.n = (await idb('zonas', 'readonly', s => s.count())) || 0; try { localStorage.setItem('bts.off.v1', OFF.n); } catch (e) { }
     prog.textContent = `${descargando.parar ? 'Parado. ' : ''}Guardada ${cq(nombre)}: ${hechas - z.fallos} imágenes, ${mb(z.bytes)}.${z.fallos ? ` ${z.fallos} no se han podido descargar; puede repetirlo más tarde (lo ya guardado no se vuelve a bajar).` : ''}`;
   } catch (e) { prog.textContent = 'No se ha podido guardar la zona: ' + (e && e.message || e) + '. Puede que el aparato no tenga espacio.'; }
-  finally { descargando = null; $('#offVista').disabled = $('#offParc').disabled = false; pintarZonas(); }
+  finally { descargando = null; botonesOff(false); pintarZonas(); }
 }
+const botonesOff = si => { for (const q of ['#offSalida', '#offVista', '#offParc']) $(q).disabled = si; };
+const SAL_M = 1000, SAL_CERCA = 300, SAL_DIAS = 30, SAL_MAX = 20000;
+const ampliarM = (bb, m) => { const y = m / 111320, x = y / Math.cos(bb.getCenter().lat * Math.PI / 180); return L.latLngBounds([bb.getSouth() - y, bb.getWest() - x], [bb.getNorth() + y, bb.getEast() + x]); };
+function cajasSalida(b) {
+  const Z = zonasBase(b), l = Z.z.map((_, i) => limitesZona(Z, i, b));
+  for (const p of b.puntos) if (!l.some(x => ampliarM(x, SAL_CERCA).contains([p.lat, p.lon]))) l.push(L.latLngBounds([[p.lat, p.lon], [p.lat, p.lon]]));
+  return l;
+}
+async function datosSalida(cajas, suyas, t, paso) {
+  const K = q => [q.provincia, q.municipio, q.agregado || 0, q.zona || 0, q.poligono, q.parcela].map(Number), F = new Map(), M = new Map(), P = new Map(), fuera = [];
+  const mete = (k, v, f) => { let x = F.get(k); if (!x) F.set(k, x = { v, r: new Map() }); x.r.set(+f.properties.recinto, f); };
+  for (const bb of cajas) { const w = bb.toBBoxString().split(',').map(n => (+n).toFixed(6)).join(',');
+    for (const f of await getTodas(`${SIGPAC}/ogcapi/collections/recintos/items?f=json&bbox=${w}&sortby=dn_pk&limit=1000`, 60000)) { if (!f.geometry || !f.properties) continue; const v = K(f.properties); mete(v.join('-'), v, f); } }
+  for (const it of suyas) if (!F.has(clave(it))) F.set(clave(it), { v: [it.p, it.m, it.a, it.z, it.pol, it.par], r: new Map() });
+  for (const bb of cajas) for (const u of urlsZona(bb, [15, 15])) { if (!u.includes('/mvt/')) continue; const bl = await idb('teselas', 'readonly', s => s.get(u)); if (!bl) continue;
+    const c = leerMVT(new Uint8Array(await bl.arrayBuffer())), capa = c.recinto || Object.values(c)[0]; if (capa) for (const f of capa.feats) M.set(K(f.props).join('-') + '/' + f.props.recinto, f.props); }
+  const propias = new Set(suyas.map(clave)), lim = limitador(4); let n = 0;
+  await Promise.all([...F].map(([k, x]) => lim(async () => {
+    if (descargando.parar) { fuera.push(k); return; }
+    try {
+      const [p, m, a, z, pol, par] = x.v, it = { p, m, a, z, pol, par }, todos = (await listaParcelas(p, m, a, z, pol)).get(par) || [], faltan = todos.filter(r => !x.r.has(+r)).length;
+      if (!todos.length || (faltan > 60 && !propias.has(k))) { fuera.push(k); return; }
+      if (faltan) for (const f of await getTodas(urlRecintos(it), 60000)) if (f.geometry) x.r.set(+f.properties.recinto, f);
+      const rec = [];
+      for (const [r, f] of x.r) { let i = M.get(k + '/' + r); const pr = f.properties;
+        if (i) i = { superficie: Math.round(i.superficie) / 10000, uso_sigpac: i.uso_sigpac, coef_regadio: i.coef_regadio, admisibilidad: i.subvencionabilidad, incidencias: i.incidencias };
+        else { const j = await limRec(() => getJSON(urlRecinfo(it, r), 30000)); i = j.features && j.features[0] && j.features[0].properties; }
+        if (!i || i.superficie == null || !isFinite(+i.superficie)) throw new Error('sin superficie');
+        rec.push({ r, g: f.geometry, pend: pr.pendiente_media, alt: pr.altitud, sup: +i.superficie, uso: i.uso_sigpac || '?', reg: i.coef_regadio, adm: i.admisibilidad, inc: i.incidencias, calc: false }); }
+      if (rec.length !== todos.length) throw new Error('incompleta');
+      P.set(k, { t, rec: rec.sort((a, b) => a.r - b.r) });
+    } catch (e) { fuera.push(k); }
+    paso(++n, F.size);
+  })));
+  return { P, fuera };
+}
+async function prepararSalida() {
+  if (!map || descargando) return;
+  const b = base(), T = totales(b);
+  if (T.carg) { toast('Las parcelas de la base aún se están pidiendo al SIGPAC. Espere un momento y vuelva a probar.', 'warn'); return; }
+  if (navigator.onLine === false) { toast('Ahora no hay conexión: la salida se prepara antes, con cobertura.', 'warn'); return; }
+  const l = cajasSalida(b); if (!l.length) { toast('Para preparar una salida, la base necesita al menos una parcela o una ubicación.', 'warn'); return; }
+  const cajas = l.map(x => ampliarM(x, SAL_M)), junta = fs => [...new Set(fs.flat())]; let urls = junta(cajas.map(x => urlsZona(x))), menos = false;
+  if (urls.length > 8000) { menos = true; urls = junta([...cajas.map(x => urlsZona(x, [13, 17])), ...l.map(x => urlsZona(ampliarM(x, SAL_CERCA), [18, 18]))]); }
+  if (urls.length > SAL_MAX) { toast(`La base abarca demasiado terreno para guardarlo entero (${urls.length.toLocaleString('es-ES')} imágenes). Guarde solo el mapa de la parte a la que va, con «la vista actual».`, 'warn', 12000); return; }
+  const pesa = urls.length * 0.012 + 3; let libre = Infinity; try { const e = await navigator.storage.estimate(); libre = (e.quota - e.usage) / 1048576; } catch (e) {  }
+  if (libre < pesa * 1.3) { toast(`En este aparato no queda sitio: hacen falta unos ${Math.round(pesa)} MB. Borre algo de la lista de lo guardado.`, 'err', 12000); return; }
+  if (!confirm(`Salida al campo: ${b.nombre}.\n\nSe guardan en este aparato el mapa (${urls.length.toLocaleString('es-ES')} imágenes, unos ${Math.round(pesa)} MB) y los datos de las parcelas, de la base y de 1 km alrededor.${menos ? ' Es mucho terreno: el máximo detalle, solo hasta 300 m de la base.' : ''}\n\nMejor con wifi, y sin cerrar el visor hasta que acabe. ¿Seguir?`)) return;
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
+  const prog = $('#offProg'), t = Date.now(), todo = cajas.reduce((a, x) => a.extend(x), L.latLngBounds([])), suyas = [...new Map(b.items.map(it => [clave(it), it])).values()];
+  const z = { id: uid(), nombre: b.nombre, fecha: t, b: [todo.getSouth(), todo.getWest(), todo.getNorth(), todo.getEast()], urls, bytes: 0, fallos: 0, salida: b.id, claves: [], propias: suyas.length, faltan: [] };
+  descargando = { parar: false }; let hechas = 0, lleno = false, luz = null; botonesOff(true);
+  try { luz = await navigator.wakeLock.request('screen'); } catch (e) {  }
+  prog.innerHTML = '<div class="txt"></div><div class="barra"><i></i></div><button class="btn" id="offParar" type="button">Parar</button>'; $('#offParar').onclick = () => { descargando.parar = true; };
+  const dice = (x, f) => { prog.querySelector('.txt').textContent = x; prog.querySelector('.barra i').style.width = (f * 100).toFixed(1) + '%'; SAL.va = { id: b.id, f }; pintarSalida(); };
+  const act = () => dice(`Mapa: ${hechas} de ${urls.length} imágenes (${mb(z.bytes)})…`, hechas / urls.length * 0.9);
+  const baja = async (us, otra) => { const lim = limitador(6), mal = []; await Promise.all(us.map(u => lim(async () => {
+    if (descargando.parar) { mal.push(u); return; }
+    try {
+      const mvt = u.includes('/mvt/'); let bl = mvt ? null : await idb('teselas', 'readonly', s => s.get(u));
+      if (!bl) { const r = await fetch(u, mvt ? { cache: 'no-cache' } : undefined); if (r.status !== 404) { if (!r.ok) throw new Error('HTTP ' + r.status); bl = await r.blob(); await idb('teselas', 'readwrite', s => s.put(bl, u)); } }
+      if (bl) z.bytes += bl.size; hechas++; act();
+    } catch (e) { if (e && e.name === 'QuotaExceededError') { lleno = true; descargando.parar = true; } mal.push(u); }
+  }))); return mal.length && !otra && !descargando.parar ? baja(mal, true) : mal; };
+  let acaba = ''; $('#offCerrar').click(); toast('Preparando la salida al campo: el resumen de la base, abajo en el mapa, se va llenando de verde. Cuando esté entero, está lista.', '', 6000);
+  try {
+    act(); const mal = await baja(urls); z.fallos = mal.length; cacheMVT.clear();
+    if (!descargando.parar) {
+      dice('Datos de las parcelas…', 0.9); for (const p of new Set(suyas.map(it => it.p))) await municipios(p).catch(() => {});
+      const r = await datosSalida(cajas, suyas, t, (n, de) => dice(`Datos de las parcelas: ${n} de ${de}…`, 0.9 + 0.1 * n / de));
+      await idb('teselas', 'readwrite', s => { for (const [k, v] of r.P) s.put(v, 'rec:' + k); });
+      z.claves = [...r.P.keys()]; z.bytes += new Blob([JSON.stringify([...r.P.values()])]).size;
+    }
+    const hay = new Set(z.claves); z.faltan = suyas.filter(it => !hay.has(clave(it))).map(it => it.pol + ':' + it.par); z.parada = descargando.parar;
+    const antes = ((await idb('zonas', 'readonly', s => s.getAll())) || []).filter(q => q.salida === b.id);
+    if (z.parada) { const si = new Set(mal); z.urls = urls.filter(u => !si.has(u)); }
+    await idb('zonas', 'readwrite', s => s.put(z)); if (!z.parada) for (const q of antes) await borrarZona(q.id);
+    await contarZonas();
+    const abre = await abreSinRed(), falta = [z.fallos ? `${z.fallos} imágenes del mapa` : '', z.faltan.length ? `los datos de ${z.faltan.slice(0, 5).join(', ')}${z.faltan.length > 5 ? '…' : ''}` : ''].filter(Boolean).join(' y ');
+    acaba = z.parada ? (lleno ? 'El aparato se ha quedado sin sitio. La salida no está completa: borre algo de la lista y prepárela otra vez.' : 'Parado. La salida no está completa: cuando la prepare otra vez, sigue con lo que falta.')
+      : falta ? `Casi: no se han podido guardar ${falta}. Pulse otra vez «Preparar salida al campo» y se pide lo que falta.`
+      : `Lista para salir: el mapa y los datos de ${z.claves.length.toLocaleString('es-ES')} parcelas, ${mb(z.bytes)}. Se borra sola el ${diaBorra(z)}.`;
+    if (!abre) acaba += /^http/.test(location.protocol) ? ' Ojo: la página aún no está guardada para abrirla sin cobertura; recárguela una vez ahora, con conexión.' : ' Ojo: abierto como archivo, el visor necesita Internet para arrancar. Para el campo, prepárelo en la página web.';
+    prog.textContent = acaba; if (!$('#dlgOff').open) toast(acaba, falta || z.parada || !abre ? 'warn' : 'ok', 12000);
+  } catch (e) { prog.textContent = acaba = 'No se ha podido preparar la salida: ' + (e && e.message || e); if (!$('#dlgOff').open) toast(acaba, 'err', 12000); }
+  finally { descargando = null; SAL.va = null; botonesOff(false); pintarSalida(); try { if (luz) await luz.release(); } catch (e) { } pintarZonas(); }
+}
+const diaBorra = z => new Date(z.fecha + SAL_DIAS * 864e5).toLocaleDateString('es-ES');
+async function abreSinRed() {
+  if (!/^http/.test(location.protocol)) return false;
+  try { const c = await caches.open('bts-pagina-v1'); return !!(await c.match('./')); } catch (e) { return false; }
+}
+async function contarZonas() {
+  const zs = (await idb('zonas', 'readonly', s => s.getAll())) || []; OFF.n = zs.length; try { localStorage.setItem('bts.off.v1', OFF.n); } catch (e) { }
+  SAL.l = new Map(zs.filter(z => z.salida).sort((a, c) => a.fecha - c.fecha).map(z => [z.salida, { ok: !z.parada && !z.fallos && !z.faltan.length, claves: new Set(z.claves) }])); pintarSalida();
+}
+async function limpiarSalidas() {
+  if (!OFF.n || descargando || navigator.onLine === false) return 0;
+  const viejas = ((await idb('zonas', 'readonly', s => s.getAll())) || []).filter(z => z.salida && Date.now() - z.fecha > SAL_DIAS * 864e5); if (!viejas.length) return 0;
+  if (!await sigpacContesta()) return 0;
+  for (const z of viejas) await borrarZona(z.id);
+  toast(`Se ha borrado del aparato ${viejas.length === 1 ? `la salida al campo ${cq(viejas[0].nombre)}, de hace más de ${SAL_DIAS} días` : `${viejas.length} salidas al campo de hace más de ${SAL_DIAS} días`}. Las bases siguen en su sitio.`, '', 9000);
+  return viejas.length;
+}
+setTimeout(() => { limpiarSalidas().catch(() => {}); }, 9000);
+if (OFF.n) contarZonas().catch(() => {});
 async function pintarZonas() {
   const ul = $('#offLista');
   try {
     const zs = ((await idb('zonas', 'readonly', s => s.getAll())) || []).sort((a, c) => c.fecha - a.fecha);
-    ul.innerHTML = zs.length ? zs.map(z => `<li data-id="${z.id}"><span><b>${esc(z.nombre)}</b><br>${fechaHora(z.fecha)} · ${(z.urls.length - z.fallos).toLocaleString('es-ES')} imágenes · ${mb(z.bytes)}</span><button data-a="ver" type="button">Ver</button><button data-a="del" class="del" type="button">Borrar</button></li>`).join('')
+    ul.innerHTML = zs.length ? zs.map(z => `<li data-id="${z.id}"><span><b>${z.salida ? 'Salida: ' : ''}${esc(z.nombre)}</b><br>${fechaHora(z.fecha)} · ${z.salida ? `${(z.claves || []).length.toLocaleString('es-ES')} parcelas` : `${(z.urls.length - z.fallos).toLocaleString('es-ES')} imágenes`} · ${mb(z.bytes)}${z.salida ? `<br>${z.parada || z.fallos || (z.faltan || []).length ? '<b class="inc">Sin completar</b> · ' : ''}se borra sola el ${diaBorra(z)}` : ''}</span><button data-a="ver" type="button">Ver</button><button data-a="del" class="del" type="button">Borrar</button></li>`).join('')
       : '<li><span class="hint">Ninguna.</span></li>';
   } catch (e) { ul.innerHTML = '<li><span class="hint">El almacenamiento del aparato no está disponible en este navegador.</span></li>'; }
 }
 async function borrarZona(id) {
   const zs = (await idb('zonas', 'readonly', s => s.getAll())) || [], z = zs.find(q => q.id === id); if (!z) return;
-  const otras = new Set(zs.filter(q => q.id !== id).flatMap(q => q.urls));
-  await idb('teselas', 'readwrite', s => { for (const u of z.urls) if (!otras.has(u)) s.delete(u); });
+  const otras = new Set(zs.filter(q => q.id !== id).flatMap(q => q.urls)), otrasC = new Set(zs.filter(q => q.id !== id).flatMap(q => q.claves || []));
+  await idb('teselas', 'readwrite', s => { for (const u of z.urls) if (!otras.has(u)) s.delete(u); for (const k of z.claves || []) if (!otrasC.has(k)) s.delete('rec:' + k); });
   await idb('zonas', 'readwrite', s => s.delete(id));
-  OFF.n = zs.length - 1; try { localStorage.setItem('bts.off.v1', OFF.n); } catch (e) { }
+  await contarZonas();
 }
 function abrirOffline() {
   if (!HAY_MAPA) { toast('Sin la librería del mapa no se puede guardar el mapa. Compruebe la conexión y recargue la página.', 'err'); return; }
@@ -5273,6 +5407,7 @@ function abrirOffline() {
   const d = $('#dlgOff'); if (d.showModal) d.showModal(); else d.setAttribute('open', '');
 }
 $('#offCerrar').onclick = () => { const d = $('#dlgOff'); if (d.close) d.close(); else d.removeAttribute('open'); };
+$('#offSalida').onclick = () => prepararSalida();
 $('#offVista').onclick = () => descargarZona(vistaVisible(), 'Vista del mapa');
 $('#offParc').onclick = () => { const bb = limites(true); descargarZona(bb.isValid() ? margenBB(bb) : null, `Parcelas de ${cq(base().nombre)}`); };
 $('#offLista').addEventListener('click', async e => {
@@ -5454,9 +5589,14 @@ async function anadirEnPunto(lat, lon) {
 }
 const limpiaPunto = q => { for (const k of ['provincia', 'municipio', 'agregado', 'zona', 'poligono', 'parcela', 'recinto']) if (q && q[k] != null) q[k] = +q[k] || 0; return q; };
 async function consultaPunto(lat, lon) {
-  if (navigator.onLine === false) { const q = await puntoGuardado(lat, lon); if (q !== undefined) return q; throw new Error('Sin conexión: no se puede consultar el SIGPAC, y aquí no hay parcelas SIGPAC guardadas en el aparato («Mapa sin cobertura»).'); }
+  if (navigator.onLine === false) { const q = await puntoGuardado(lat, lon); if (q !== undefined) return q; throw new Error('Sin conexión: no se puede consultar el SIGPAC, y aquí no hay parcelas SIGPAC guardadas en el aparato («Opciones» → «Este aparato» → «Salida al campo»).'); }
   try {
-    const j = await getJSON(urlPunto(lat, lon), 30000);
+    const red = getJSON(urlPunto(lat, lon), 30000);
+    if (OFF.n) {
+      red.catch(() => {}); const tarda = await Promise.race([red.then(() => false, () => false), new Promise(ok => setTimeout(ok, 4000, true))]);
+      if (tarda) { const q = await puntoGuardado(lat, lon).catch(() => undefined); if (q) return q; }
+    }
+    const j = await red;
     const f = j && j.features && j.features[0];
     return f ? limpiaPunto(f.properties) : null;
   } catch (e) { const q = await puntoGuardado(lat, lon).catch(() => undefined); if (q !== undefined) return q; throw e; }
@@ -5479,6 +5619,7 @@ async function puntoGuardado(lat, lon) {
 async function supParcela(q, lat, lon) {
   const it = base().items.find(i => !i.rec && i.p == q.provincia && i.m == q.municipio && i.a == (q.agregado || 0) && i.z == (q.zona || 0) && i.pol == q.poligono && i.par == q.parcela);
   const d = it && datos(it); if (d && d.st === 'ok') return resumen(d.rec).sup;
+  { const s = await recGuardada(clave({ p: +q.provincia, m: +q.municipio, a: +q.agregado || 0, z: +q.zona || 0, pol: +q.poligono, par: +q.parcela })); if (s) return resumen(s.rec).sup; }
   const g = await geoParcelaMVT(q, lat, lon);
   if (!g.sups.size) return null;
   let t = 0; for (const v of g.sups.values()) t += v; return t / 10000;
@@ -5512,6 +5653,7 @@ async function recintosToque(q, lat, lon, rec) {
   const par = { p: +q.provincia, m: +q.municipio, a: +q.agregado || 0, z: +q.zona || 0, pol: +q.poligono, par: +q.parcela };
   const d = DATA.get(clave(par));
   if (d && d.st === 'ok') { const rs = d.rec.filter(r => !rec || r.r === rec); if (rs.length) return rs; }
+  { const s = await recGuardada(clave(par)), rs = s ? s.rec.filter(r => !rec || r.r === rec) : []; if (rs.length) return rs; }
   const g = await geoParcelaMVT(q, lat, lon), out = [];
   for (const [rk, coords] of g.polis) if (!rec || rk === String(rec)) out.push({ r: +rk, g: { type: 'Polygon', coordinates: coords } });
   return out;
@@ -6516,7 +6658,18 @@ async function leerHash() {
   return r;
 }
 window.addEventListener('hashchange', () => leerHash());
-window.addEventListener('online', () => setTimeout(() => { if (navigator.onLine === false) return; for (const it of base().items) { const d = DATA.get(clave(it)); if (d && (d.st === 'error' || d.aviso)) cargarParcela(it, true); } resolverNotas(); }, 1500));
+const sinCompletar = () => base().items.filter(it => { const d = DATA.get(clave(it)); return d && (d.st === 'error' || d.aviso); });
+const completar = () => { for (const it of sinCompletar()) cargarParcela(it, true); resolverNotas(); };
+window.addEventListener('online', () => setTimeout(() => { if (navigator.onLine !== false) completar(); }, 1500));
+async function sigpacContesta() {
+  const ct = new AbortController(), t = setTimeout(() => ct.abort(), 10000);
+  try { return (await fetch(`${SIGPAC}/codigossigpac/municipio6.json`, { cache: 'no-store', signal: ct.signal })).ok; } catch (e) { return false; } finally { clearTimeout(t); }
+}
+async function repetirRed() {
+  if (document.hidden || navigator.onLine === false || !sinCompletar().some(it => DATA.get(clave(it)).red)) return false;
+  if (!await sigpacContesta()) return false; completar(); return true;
+}
+setInterval(() => { repetirRed(); }, 60000);
 setTimeout(() => { if (navigator.onLine !== false) resolverNotas(); }, 4000);
 if (ESTADO_ROTO) toast('Lo que había guardado en este navegador está dañado y no se puede leer. Se ha apartado una copia sin borrar nada. Si tenía las bases en SharePoint, ábralas desde la app.', 'err', 30000);
 try { if (/^https/.test(location.protocol) && !/Firefox/.test(navigator.userAgent) && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {  }
@@ -6991,7 +7144,7 @@ if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
 window.__bts = { coordDeTexto: t => coordDeTexto(t), quitarResaltes: a => quitarResaltes(a), PUNT, PVM, metrosDib: (P, c) => metrosDib(P, c), finLin: z => finLin(z), recintoAqui: (a, o) => recintoAqui(a, o), juntarPestanas: () => juntarPestanas(), clave: x => clave(x), PEST, escribirNota: (a, o, n) => escribirNota(a, o, n), trozoEn: (a, o) => trozoEn(a, o), txtVa: p => txtVa(p), dibApretado, dibDeApretado, conBorde: () => conBorde(), urlGuardarSP: (b, n) => urlGuardarSP(b, n), guardarEnSP: b => guardarEnSP(b), tablaPegada: t => tablaPegada(t), leerSolicitud: f => leerSolicitud(f), zonasBase: b => zonasBase(b), subBase: (b, Z, i) => subBase(b, Z, i), txtDist: m => txtDist(m), tocarEncuadre: () => tocarEncuadre(), ENC, ZON, PMS, practicar: (r, w) => practicar(r, w), pasoDib: a => pasoDib(a), tarjetaDib: e => tarjetaDib(e), marcarDib: (e, x) => marcarDib(e, x), sumaDib: (b, f) => sumaDib(b, f), limpiarDib: a => limpiarDib(a), LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIAS() { return GUIAS; }, crearJuntos: () => crearJuntos(), esconderMsj: s => esconderMsj(s), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
-  empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS, VOZ, SIM, geoVoz, mirarLindes, pasoVoz, vozACero, vozAdelanto, simularVoz, ponerVoz };
+  empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, SAL, salidaLista, prepararSalida, limpiarSalidas, repetirRed, recGuardada, cajasSalida, datosDe: it => datos(it), GPS, VOZ, SIM, geoVoz, mirarLindes, pasoVoz, vozACero, vozAdelanto, simularVoz, ponerVoz };
 const numVersion = v => +(/[(]([0-9]+)[)]/.exec(v || '') || [])[1] || 0;
 function avisarVersion() {
   const n = numVersion(VERSION); if (!n) return;

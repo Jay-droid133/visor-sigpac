@@ -852,6 +852,8 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
         <hr>
         <details class="gr" data-g="base"><summary>Esta base</summary><div class="gd">
           <div class="marg desc" id="descBase"><b>Descarga para el campo</b><p class="hint" id="descBaseT"></p><span class="seg"><button type="button" data-d="bajar" id="descBajar">Descargar</button><button type="button" data-d="borrar" id="descBorrar" class="del">Borrar la descarga</button></span></div>
+          <div class="marg desc" id="aspBase"><span><b>Aspecto del mapa en esta base</b> <button type="button" class="q" data-ayuda="ayAsp" aria-label="Ayuda" aria-expanded="false">?</button></span><p class="hint" id="aspT"></p><span class="seg"><button type="button" data-d="aspSi" id="aspSi"></button><button type="button" data-d="aspNo" id="aspNo" class="del">Quitar lo guardado</button></span></div>
+          <p class="hint ay" id="ayAsp" hidden>Ponga el mapa como quiera verlo en esta base y guárdelo: el fondo, la capa (Parcelas, Recintos, Catastro…), parcelas o recintos, polígono:parcela bajo el número, cómo se dibujan las lindes y desde qué zoom se ven. Cada vez que la abra saldrá así, y las demás bases siguen como estaban. Con esta base abierta, lo que cambie vale hasta que pase a otra, salvo que lo guarde otra vez. Se queda en este aparato: no va a SharePoint.</p>
           <button data-m="renombrar">Etiqueta del nombre…</button>
           <button data-m="duplicar">Duplicar</button>
           <button data-m="borrar" class="del">Borrar esta base…</button>
@@ -866,6 +868,7 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
           <p class="hint ay" id="ayPref" hidden>Para tener el visor igual en otro navegador: la posición de los botones del mapa, la mano, el fondo y la capa, y lo elegido en «Opciones», al imprimir y al dibujar. Al guardarlas puede ponerles un nombre, por ejemplo «Oficina»: cada nombre es un perfil, con su ficha, «Preferencias · Oficina», en la misma lista que las bases. Con el mismo nombre se sustituye la que hubiera; sin nombre, la ficha es «Preferencias del visor». En el otro navegador, abra la app y pulse «Abrir en el visor» en la que quiera. Los botones van por separado para el móvil de pie, el móvil de lado y el ordenador: lo colocado en uno no cambia los otros. Las bases no se tocan. No viaja lo propio de cada aparato: el agujero de la cámara, el mapa ligero, si dibuja el dedo y la conexión con Power Apps. Si luego cambia algo, hay que guardarlas otra vez.</p>
         </div></details>
         <details class="gr" data-g="aspecto"><summary>Aspecto del mapa</summary><div class="gd">
+          <p class="hint" id="aspAviso" hidden>Esta base tiene su propio aspecto: lo que cambie aquí no pasa a las demás. Para que se quede en ella, guárdelo en «Esta base».</p>
           <button data-m="etqPP" id="btEtqPP"></button>
           <div class="marg"><span>Lados compartidos de la base <button type="button" class="q" data-ayuda="ayLadosC" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segLadosC"><button data-m="ladosC" data-v="fino">Finos</button><button data-m="ladosC" data-v="puntos">De puntos</button></span></div>
           <p class="hint ay" id="ayLadosC" hidden>Cómo se dibuja el lado que comparten dos parcelas de la base, para que destaque el contorno de fuera: más fino o de puntos, del color de la parcela (si una es nueva o quitada, de su color). En la pantalla y en el plano impreso.</p>
@@ -1225,7 +1228,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '19/12/2026 (221)';
+const VERSION = '19/12/2026 (222)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1292,12 +1295,24 @@ let ESTADO_ROTO = false;
 try { const t = localStorage.getItem(LS.estado); if (t && (!S || typeof S !== 'object')) { ESTADO_ROTO = true; localStorage.setItem('bts.estado.roto', t); } } catch (e) {  }
 function limpiarZl(z) { if (!z || typeof z !== 'object') return null; const r = {}; for (const [k, v] of Object.entries(z)) if (/^\d+(-\d+){5}$/.test(k) && Number.isInteger(v) && v >= 0 && v < 1000) r[k] = v; return Object.keys(r).length ? r : null; }
 function ponerNot(b, t) { t = typeof t === 'string' ? t.slice(0, 5000) : ''; if (t.trim()) b.not = t; else delete b.not; }
+const ASP = { fondo: ['pnoa', 'sigpac', 'mtn', 'ign'], capa: ['no', 'sigpac', 'parc', 'parcn', 'cat'], modo: ['parcela', 'recinto'], halo: ['si', 'no'], ladosC: ['fino', 'puntos'], etqPP: [true, false], zLin: null, zNum: null };
+function aspLimpio(v) { const o = {}; for (const [k, l] of Object.entries(ASP)) o[k] = l ? (l.includes(v[k]) ? v[k] : l[0]) : typeof v[k] === 'number' && v[k] >= 1 && v[k] <= 22 ? v[k] : null; return o; }
+const aspPon = v => { v = aspLimpio(v); for (const k of Object.keys(ASP)) if (v[k] === null) delete S.ajustes[k]; else S.ajustes[k] = v[k]; };
+const ASP_INI = { id: null, v: null };
+function aspectoDeBase(otraVez) {
+  const A = S.ajustes, b = S.bases[S.cur], v = b.asp && b.asp.v, g = A.aspGen, antes = JSON.stringify(aspLimpio(A)); if (g && g.id === b.id && v && !otraVez) return false;
+  if (g) { aspPon(g.v || {}); delete A.aspGen; }
+  if (g || ASP_INI.id !== b.id) Object.assign(ASP_INI, { id: b.id, v: aspLimpio(A) });
+  if (v) { A.aspGen = { id: b.id, v: aspLimpio(A) }; aspPon(v); }
+  return JSON.stringify(aspLimpio(A)) !== antes;
+}
 function sanearBase(b) {
   b.items = (Array.isArray(b.items) ? b.items : []).filter(x => x && typeof x === 'object' && +x.pol && +x.par);
   b.puntos = (Array.isArray(b.puntos) ? b.puntos : []).filter(p => p && typeof p === 'object' && p.lat != null && p.lon != null && isFinite(p.lat) && isFinite(p.lon));
   if (b.dib) { b.dib = (Array.isArray(b.dib) ? b.dib : []).filter(t => t && Array.isArray(t.p) && t.p.length); if (!b.dib.length) delete b.dib; }
   if (b.zl) { const z = limpiarZl(b.zl); if (z) b.zl = z; else delete b.zl; }
   ponerNot(b, b.not);
+  if (b.asp) { const q = b.asp; if (q && typeof q === 'object' && +q.t > 0) b.asp = { t: +q.t, v: q.v && typeof q.v === 'object' ? aspLimpio(q.v) : null }; else delete b.asp; }
   return b;
 }
 const YA_USADO = !!S;
@@ -1320,6 +1335,7 @@ for (const b of Object.values(S.bases)) { limpiarEtq(b); b.nombre = nombreAuto(b
 if (!S.bases[S.cur]) S.cur = Object.keys(S.bases)[0];
 for (const b of Object.values(S.bases)) if (!b.fij && b.items.some(x => x.est)) b.fij = b.modificada || Date.now();
 const base = () => S.bases[S.cur];
+aspectoDeBase(true);
 let tGuardar = null;
 const huella = b => JSON.stringify([b.nombre, b.titulo, b.sol || '', b.tit || '', b.rega || '', b.fin || '', b.etq || '', b.fij || 0, b.items.map(x => [x.ord, x.p, x.m, x.a, x.z, x.pol, x.par, x.rec || 0, x.est || '']), b.puntos, b.dib || 0].concat(b.dib && b.dibSb ? [1] : [], b.zl ? [b.zl] : [], b.not ? ['n' + b.not] : []));
 const HUELLAS = {};
@@ -1333,6 +1349,7 @@ function juntarPestanas() {
   PEST.txt = t; if (!o || !o.bases) return; const cur = S.cur; let otra = false;
   const pon = (id, b) => { S.bases[id] = sanearBase(b); HUELLAS[id] = huella(b); delete HIST[id]; delete DIB.H[id]; if (id === cur) otra = true; };
   for (const [id, b] of Object.entries(o.bases)) { if (!b || typeof b !== 'object') continue; const m = S.bases[id], u = PEST.mod[id];
+    if (m) { const a = (b.asp && +b.asp.t || 0) > (m.asp && m.asp.t || 0) ? b.asp : m.asp; if (a) b.asp = m.asp = a; }
     if (!m) { if (u === undefined || b.modificada !== u) pon(id, b); }
     else if (b.modificada === m.modificada && huella(b) === huella(m)) { if (b.sp === b.modificada && m.sp !== m.modificada) { m.sp = b.sp; m.anc = b.anc; } }
     else if ((m.modificada === u && b.modificada !== u) || huella(b) === huella(m)) pon(id, b);
@@ -6729,7 +6746,7 @@ document.addEventListener('pointerdown', e => { const d = $('#listaBases'); if (
 function cambiarBase(nueva) {
   if (map) map.closePopup();
   ponerDibujo(false);
-  histDe(base()); candadoDeBase();
+  histDe(base()); candadoDeBase(); if (aspectoDeBase()) { verAspecto(); guardar(); } pintarAspecto();
   pintarBases(); pintarTitulo(); pintarDatos(); pintar();
   base().items.forEach(it => cargarParcela(it));
   panoLuego(); setTimeout(() => { retomarSalida().catch(() => {}); }, 2500);
@@ -6792,10 +6809,35 @@ $$('#menuBase .gr').forEach(g => g.addEventListener('toggle', () => {
   const dd = $('#menuBase .dd'), a = g.getBoundingClientRect(), q = dd.getBoundingClientRect();
   if (a.top < q.top + 6) dd.scrollTop += a.top - q.top - 6; else if (a.bottom > q.bottom - 6) dd.scrollTop += Math.min(a.bottom - q.bottom + 6, a.top - q.top - 6);
 }));
-$$('#menuBase .gr').forEach(g => g.addEventListener('toggle', descargasAlDia));
+$$('#menuBase .gr').forEach(g => g.addEventListener('toggle', () => { descargasAlDia(); pintarAspecto(); }));
+function txtAspecto(v) {
+  const n = (s, x) => $(`${s} option[value="${x}"]`).textContent.replace(/[:(].*/, '').trim();
+  return [n('#selFondo', v.fondo), v.capa === 'no' ? 'sin capa' : n('#selCapa', v.capa), v.modo === 'recinto' ? 'recintos' : 'parcelas enteras', v.etqPP ? '' : 'sin polígono:parcela', v.halo === 'no' ? 'lindes sin borde' : '', v.ladosC === 'puntos' ? 'lados compartidos de puntos' : '',
+    v.zLin ? `lindes desde el zoom ${zTxt(v.zLin)}` : '', v.zNum ? `números desde el zoom ${zTxt(v.zNum)}` : ''].filter(Boolean).join(', ');
+}
+function pintarAspecto() {
+  const b = base(), v = b.asp && b.asp.v, ya = aspLimpio(S.ajustes), igual = !!v && JSON.stringify(v) === JSON.stringify(ya);
+  $('#aspT').innerHTML = !v ? 'El general, como las demás bases.' : `<b>Guardado:</b> ${esc(txtAspecto(v))}.${igual ? '' : `<br>Ahora se ve distinto: ${esc(txtAspecto(ya))}.`}`;
+  $('#aspSi').textContent = v ? 'Guardar como se ve ahora' : 'Guardar como se ve'; $('#aspSi').hidden = igual; $('#aspNo').hidden = !v; $('#aspAviso').hidden = !v; $('#aspBase').hidden = !!b.prac;
+}
+function guardarAspecto() {
+  const b = base(), A = S.ajustes; if (b.prac || GUIA.on) return;
+  b.asp = { t: Date.now(), v: aspLimpio(A) }; if (A.aspGen) A.aspGen.id = b.id; else A.aspGen = { id: b.id, v: ASP_INI.id === b.id ? ASP_INI.v : aspLimpio(A) };
+  guardar(); pintarAspecto(); toast('Guardado: esta base se abrirá así en este aparato. Las demás siguen como estaban.', 'ok', 7000);
+}
+function quitarAspecto() {
+  const b = base(); if (!b.asp || GUIA.on) return; b.asp = { t: Date.now(), v: null };
+  if (aspectoDeBase(true)) { verAspecto(); pintar(); } guardar(); pintarAspecto(); toast('Quitado: esta base se ve como las demás.', '', 6000);
+}
+function verAspecto() {
+  $('#selFondo').value = S.ajustes.fondo; $('#selModo').value = S.ajustes.modo; estadoBtModo(); ponerFondo(); aplicarCapa(); cargarIman();
+  rotuloHalo(); rotuloLadosC(); rotuloEtqPP(); rotuloZParc(); if (!map) return;
+  for (const c of [sigpacP, sigpacPN]) if (c && c._map) c.redraw(); verZoomParc(); programarCortadas();
+}
 $('#menuBase').addEventListener('click', async e => {
   const bt = e.target.closest('button[data-d]'); if (!bt) return; const mb = $('#menuBase'), g = bt.closest('.gr'), li = bt.closest('li[data-id]');
   if (bt.dataset.d === 'bajar') { mb.open = false; salidaDesdeMapa(); return; }
+  if (bt.dataset.d === 'aspSi') { guardarAspecto(); return; } if (bt.dataset.d === 'aspNo') { quitarAspecto(); return; }
   await borrarDescarga(li ? li.dataset.id : base().id, !li); setTimeout(() => { mb.open = true; g.open = true; pintarDescargas(); }, 60);
 });
 window.addEventListener('resize', altoMenu);
@@ -6950,7 +6992,7 @@ async function recibirBase(nb) {
   if (ya && ((ya.modificada || 0) > nb.modificada || ya.sp !== ya.modificada || falta) && await preguntarSP(ya, nb, falta) !== 'cargar') {
     S.cur = ya.id; guardar(); cambiarBase(); toast(`Se mantiene la base de este aparato; SharePoint no cambia. Para subirla, use «Guardar en SharePoint».`, 'warn', 9000); return 'conservada';
   }
-  nb.anc = nb.anc || []; alDiaSP(nb); delete HIST[nb.id]; delete DIB.H[nb.id];  S.bases[nb.id] = nb; HUELLAS[nb.id] = huella(nb);
+  nb.anc = nb.anc || []; alDiaSP(nb); delete HIST[nb.id]; delete DIB.H[nb.id];  if (ya && ya.asp) nb.asp = ya.asp; S.bases[nb.id] = nb; HUELLAS[nb.id] = huella(nb);
   S.cur = nb.id; guardarYa(); cambiarBase(!ya);
   toast(`${ya ? 'Cargada' : 'Abierta'} ${cq(nb.nombre)} desde SharePoint: ${nb.items.length} parcelas y ${nb.puntos.length} puntos.`);
   return ya ? 'actualizada' : 'nueva';
@@ -7001,7 +7043,7 @@ const BOT_OK = { rejBot: o => { const r = {}; for (const k of clavesBot()) if (A
   despBot: o => { const r = {}; if (objeto(o)) for (const [k, v] of Object.entries(o)) if (/^-?\d{1,2}$/.test(k) && typeof v === 'number' && Math.abs(v) < 5000) r[k] = v; return Object.keys(r).length ? r : null; },
   ordenBot: o => Array.isArray(o) ? clavesBot().filter(k => o.includes(k)).sort((a, b) => o.indexOf(a) - o.indexOf(b)) : null };
 function datosPref() {
-  const A = S.ajustes, aj = {}, bot = {}; for (const k of Object.keys(PREF)) aj[k] = A[k] !== undefined && PREF[k](A[k]) ? A[k] : null;
+  const A = S.ajustes.aspGen ? { ...S.ajustes, ...S.ajustes.aspGen.v } : S.ajustes , aj = {}, bot = {}; for (const k of Object.keys(PREF)) aj[k] = A[k] !== undefined && PREF[k](A[k]) ? A[k] : null;
   for (const p of Object.keys(PERF_BOT)) { const q = {}; for (const k of Object.keys(BOT_OK)) { const v = A[k] && A[k][p]; q[k] = v ? BOT_OK[k](v) : null; }
     if (p === perfilBot() || Object.values(q).some(Boolean)) bot[p] = q; }
   return { f: 'btspref', v: 1, mod: Date.now(), aj, bot };
@@ -7026,7 +7068,7 @@ function recibirPref(o) {
   if (+o.v > 1) { toast('Estas preferencias se guardaron con una versión más nueva del visor. Actualice este («Opciones» → «Buscar una versión nueva») y ábralas otra vez.', 'err', 12000); return 'error'; }
   const nom = typeof o.n === 'string' ? nomPerfil(o.n) : '', A = S.ajustes, bot = objeto(o.bot) ? o.bot : {}, pf = Object.keys(PERF_BOT).filter(p => objeto(bot[p])), t = +o.mod > 0 && +o.mod < 8e15 ? ' el ' + new Date(+o.mod).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : '';
   if (!confirm(`¿Poner en este navegador las preferencias ${nom ? '«' + nom + '» ' : ''}guardadas${t}?\n\nCambian las opciones${pf.length ? ' y la posición de los botones (' + pf.map(p => PERF_BOT[p]).join(', ') + ')' : ''}. Lo que tenga puesto aquí se pierde. Las bases no se tocan.`)) { toast('No se ha cambiado nada: siguen las preferencias de este navegador.'); return 'conservada'; }
-  if (objeto(o.aj)) for (const [k, ok] of Object.entries(PREF)) if (Object.hasOwn(o.aj, k)) { if (o.aj[k] === null) delete A[k]; else if (ok(o.aj[k])) A[k] = o.aj[k]; }
+  if (objeto(o.aj)) for (const [k, ok] of Object.entries(PREF)) if (Object.hasOwn(o.aj, k)) { if (o.aj[k] === null) delete A[k]; else if (ok(o.aj[k])) A[k] = o.aj[k]; if (A.aspGen && A.aspGen.v && k in ASP) A.aspGen.v[k] = A[k]; }
   for (const p of pf) for (const k of Object.keys(BOT_OK)) { const v = bot[p][k] ? BOT_OK[k](bot[p][k]) : null; if (!objeto(A[k])) A[k] = {}; if (v) A[k][p] = v; else delete A[k][p]; }
   if (nom) A.prefNom = nom; else delete A.prefNom;
   if (!guardarYa()) { toast('No se han podido guardar las preferencias en este navegador.', 'err'); return 'error'; }
@@ -7177,9 +7219,9 @@ async function elegirMun(p, ni) {
 pintarDatos();
 $('#selFondo').value = S.ajustes.fondo;
 $('#selFondo').onchange = e => {
-  S.ajustes.fondo = e.target.value; guardar();
-  if (map) for (const k of Object.keys(fondos)) { if (k === S.ajustes.fondo) { if (!map.hasLayer(fondos[k])) fondos[k].addTo(map); } else if (map.hasLayer(fondos[k])) map.removeLayer(fondos[k]); }
+  S.ajustes.fondo = e.target.value; guardar(); ponerFondo();
 };
+function ponerFondo() { const f = S.ajustes.fondo; if (map) for (const k of Object.keys(fondos)) { if (k === f) { if (!map.hasLayer(fondos[k])) fondos[k].addTo(map); } else if (map.hasLayer(fondos[k])) map.removeLayer(fondos[k]); } }
 $('#selCapa').onchange = e => cambiarCapa(e.target.value);
 aplicarCapa();
 $('#selModo').value = S.ajustes.modo;
@@ -7998,7 +8040,7 @@ const crearJuntos = () => practicar('basico');
 function practicar(r, vista) {
   if (!map || GUIA.on || !GUIAS[r]) return; if (REP.on) cerrarRepaso();
   cerrarTodo(); if (ORD.on) salirOrden(); ponerDibujo(false); if (modoCampo) ponerModoCampo(modoCampo);
-  const C = map.getContainer(), a = S.ajustes, movil = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches), antes = { cur: S.cur, ids: new Set(Object.keys(S.bases)), candado: !!a.candado, capa: a.capa, fondo: a.fondo, modo: a.modo, dedo: a.dibDedo, iman: a.dibIman, ojo: SOLO.on ? 'fondo' : SOLO.etq ? 'etq' : 'todo', texto: $('#dTexto').open, prov: a.prov, c: map.getCenter(), z: map.getZoom(), ...vista, abierto: $('#side').classList.contains('open'), tab: ($('.tabs button[aria-selected=true]') || {}).dataset, barra: !!a.sinBarra, mun: { ...a.mun }, giro: GIRO.b, chin: chincheta && map.hasLayer(chincheta) ? chincheta.getLatLng() : null };
+  const C = map.getContainer(), a = S.ajustes, movil = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches), antes = { cur: S.cur, ids: new Set(Object.keys(S.bases)), candado: !!a.candado, gen: a.aspGen && a.aspGen.v, capa: a.capa, fondo: a.fondo, modo: a.modo, dedo: a.dibDedo, iman: a.dibIman, ojo: SOLO.on ? 'fondo' : SOLO.etq ? 'etq' : 'todo', texto: $('#dTexto').open, prov: a.prov, c: map.getCenter(), z: map.getZoom(), ...vista, abierto: $('#side').classList.contains('open'), tab: ($('.tabs button[aria-selected=true]') || {}).dataset, barra: !!a.sinBarra, mun: { ...a.mun }, giro: GIRO.b, chin: chincheta && map.hasLayer(chincheta) ? chincheta.getLatLng() : null };
   Object.assign(GUIA, { on: true, r, pasos: GUIAS[r].pasos.filter(q => !q.solo || q.solo === (movil ? 'movil' : 'pc')), id: null, piso: 0, vistos: new Set(), clics: {}, i: -2, pinta: -9, prep: -1, clave: '', fin: '', llevado: false, antes, movil, dedo: 0 });
   if (C.classList.contains('sin-botones')) ponerBotonesOcultos(false, true); if (C.classList.contains('sin-botones-der')) ponerBotonesDerOcultos(false, true);
   document.body.insertAdjacentHTML('beforeend', `<div id="repaso" class="guia" role="dialog" aria-labelledby="rpT" aria-describedby="rpX"><div class="tapa"></div><div class="tapa"></div><div class="tapa"></div><div class="tapa"></div><div class="foco"></div><div class="dedo"><i></i>${SVG_DEDO}</div><div class="tj" tabindex="-1" style="outline:0" aria-live="polite"><h2 id="rpT"></h2><div class="rp-mu" hidden></div><p id="rpX"></p><div class="bt"><button type="button" data-g="no">Quedármela</button><button type="button" data-g="sig" hidden></button><button type="button" class="ok" data-g="ok"></button></div><div class="rp-pts${GUIA.pasos.length > 14 ? ' muchos' : ''}" aria-hidden="true">${GUIA.pasos.map(() => '<i></i>').join('')}</div><button type="button" class="esc" data-oc="si" title="Esconder este mensaje un momento" aria-label="Esconder este mensaje un momento">–</button><button type="button" class="salta" data-g="x" title="Salir" aria-label="Salir">×</button></div><button type="button" class="trae" data-oc="no">Ver el mensaje</button></div>`);
@@ -8071,6 +8113,7 @@ function acabarGuia(borrar, quieta) {
   if (b) delete b.prac; a.mun = q.mun; a.prov = q.prov;
   if (GUIA.r !== 'basico') { quitarResaltes(); a.dibDedo = q.dedo; a.dibIman = q.iman; DIB.iman = !!q.iman; ponerModoSel(q.modo); ponerOjo(q.ojo); $('#dTexto').open = q.texto; $('#inPares').value = ''; $('#parseMsg').innerHTML = '';
     if (a.fondo !== q.fondo) { $('#selFondo').value = q.fondo; $('#selFondo').onchange({ target: $('#selFondo') }); } }
+  if (q.gen && !a.aspGen) q.capa = aspLimpio(q.gen).capa;
   if (a.capa !== q.capa && GUIA.llevado) { a.capa = q.capa; aplicarCapa(); } GUIA.llevado = false;
   if (b && borrar) { const nom = b.nombre; delete S.bases[b.id]; if (!quieta) { S.cur = S.bases[q.cur] ? q.cur : Object.keys(S.bases)[0]; guardar(); cambiarBase(); setTimeout(() => { if (!GUIA.on || GUIA.i === -1) map.setView(q.c, q.z, { animate: false }); }, 380); if (!/^Base sin datos/.test(nom)) toast('Base de práctica borrada.', 'ok'); } }
   else if (b) toast(`La base ${cq(b.nombre)} se queda en la lista.`, 'ok');

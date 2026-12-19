@@ -357,6 +357,9 @@ body.sin-cab #map.dibujando #rotuloMapa{display:none}
 #chipCampo button{border:0;border-radius:12px;background:rgba(255,255,255,.85);color:var(--ink);font-weight:700;font-size:12px;padding:4px 9px}
 #chipCampo .des,#chipCampo .reh{font-size:17px;line-height:1;padding:2px 10px 4px;min-width:34px}
 .tot .campo-tot{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;margin:2px 0 6px}
+#totZonas .zl{border:0;background:none;padding:3px 0;margin:-3px 0;font:inherit;color:var(--acc);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#totZonas .zls{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}
+#totZonas .zls .btn{min-width:40px;min-height:36px;font-weight:700}
 #reglaZ{flex-basis:100%;margin-top:4px;line-height:1.45}
 #reglaZ .si::before{content:'✓ ';color:var(--ok);font-weight:700}
 #reglaZ .no{color:#b00400}
@@ -509,6 +512,9 @@ body.candado #lista .fila input{background:transparent;border-color:transparent;
 #btLoc.gira .ico-gira{display:block}
 #btLoc,#btResaltar{position:relative}
 .ctl button svg.mk{position:absolute;right:1px;bottom:1px;width:15px;height:15px;pointer-events:none;color:var(--acc);background:#fff;border-radius:4px}
+.ctl.conzn{overflow:visible}.ctl.conzn button{border-radius:6px}
+#btEncuadre .zn{position:absolute;right:-6px;top:-6px;min-width:19px;height:19px;box-sizing:border-box;border-radius:10px;border:1.5px solid #fff;background:var(--acc);color:#fff;font:700 12px/16px Arial,sans-serif;text-align:center;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+#btEncuadre .zn:empty{display:none}
 .ctl button#btResaltar.on svg.mk{background:#e8ff3a;color:#2a2f00}
 #btResaltar.dib svg.mk,#btLoc svg.mk,#btLoc svg.mk .on{display:none}
 #btLoc.gira svg.mk{display:block;color:#fff;background:#0d3f86}
@@ -1193,7 +1199,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '19/12/2026 (195)';
+const VERSION = '19/12/2026 (196)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1258,10 +1264,12 @@ const datosTxt = b => CAMPOS.filter(([k]) => String(b[k] || '').trim()).map(([k,
 let S = lsGet(LS.estado);
 let ESTADO_ROTO = false;
 try { const t = localStorage.getItem(LS.estado); if (t && (!S || typeof S !== 'object')) { ESTADO_ROTO = true; localStorage.setItem('bts.estado.roto', t); } } catch (e) {  }
+function limpiarZl(z) { if (!z || typeof z !== 'object') return null; const r = {}; for (const [k, v] of Object.entries(z)) if (/^\d+(-\d+){5}$/.test(k) && Number.isInteger(v) && v >= 0 && v < 1000) r[k] = v; return Object.keys(r).length ? r : null; }
 function sanearBase(b) {
   b.items = (Array.isArray(b.items) ? b.items : []).filter(x => x && typeof x === 'object' && +x.pol && +x.par);
   b.puntos = (Array.isArray(b.puntos) ? b.puntos : []).filter(p => p && typeof p === 'object' && p.lat != null && p.lon != null && isFinite(p.lat) && isFinite(p.lon));
   if (b.dib) { b.dib = (Array.isArray(b.dib) ? b.dib : []).filter(t => t && Array.isArray(t.p) && t.p.length); if (!b.dib.length) delete b.dib; }
+  if (b.zl) { const z = limpiarZl(b.zl); if (z) b.zl = z; else delete b.zl; }
   return b;
 }
 const YA_USADO = !!S;
@@ -1285,7 +1293,7 @@ if (!S.bases[S.cur]) S.cur = Object.keys(S.bases)[0];
 for (const b of Object.values(S.bases)) if (!b.fij && b.items.some(x => x.est)) b.fij = b.modificada || Date.now();
 const base = () => S.bases[S.cur];
 let tGuardar = null;
-const huella = b => JSON.stringify([b.nombre, b.titulo, b.sol || '', b.tit || '', b.rega || '', b.fin || '', b.etq || '', b.fij || 0, b.items.map(x => [x.ord, x.p, x.m, x.a, x.z, x.pol, x.par, x.rec || 0, x.est || '']), b.puntos, b.dib || 0].concat(b.dib && b.dibSb ? [1] : []));
+const huella = b => JSON.stringify([b.nombre, b.titulo, b.sol || '', b.tit || '', b.rega || '', b.fin || '', b.etq || '', b.fij || 0, b.items.map(x => [x.ord, x.p, x.m, x.a, x.z, x.pol, x.par, x.rec || 0, x.est || '']), b.puntos, b.dib || 0].concat(b.dib && b.dibSb ? [1] : [], b.zl ? [b.zl] : []));
 const HUELLAS = {};
 for (const b of Object.values(S.bases)) { if (!b.modificada) b.modificada = b.creada || Date.now(); HUELLAS[b.id] = huella(b); }
 if (!S.ajustes.dibSbYa) { S.ajustes.dibSbYa = true; if (S.ajustes.dibHalo === false) { for (const b of Object.values(S.bases)) if (b.dib && b.dib.length) b.dibSb = 1; setTimeout(() => guardar(), 0); } }
@@ -2613,8 +2621,9 @@ function colocarResumen() {
 function txtZonas(b) {
   let Z = null; try { Z = zonasBase(b); } catch (e) { console.warn('zonasBase', e); }
   const n = Z ? Z.z.length : 0; $('#fldZonas').hidden = n < 2; if (n < 2) return '';
-  const G = reglaZonas(b, Z), pares = []; if (!G || n === 2) Z.z.forEach((_, i) => Z.cerca(i).slice(0, n < 4 ? n : 1).forEach(q => { const k = [i, q.j].sort((a, c) => a - c).map(x => x + 1).join(' y '); if (!pares.some(p => p[0] === k)) pares.push([k, q.m]); }));
-  return `<div class="campo-tot" id="totZonas">${Z.z.map((_, i) => { const t = totales(subBase(b, Z, i)); return `<span>Zona ${i + 1} <b>${ha(t.sup)} ha${t.dib ? '*' : ''}</b></span>`; }).join('')}${pares.length ? `<span>Distancia mínima${n === 2 ? ' entre las dos' : ''} ${pares.map(([k, m]) => `${n > 2 ? `(${k}) ` : ''}<b>${txtDist(m)}</b>`).join(' · ')}</span>` : ''}${G ? htmlRegla(G) : ''}</div>`;
+  const G = reglaZonas(b, Z), pares = []; if (!G || n === 2) Z.z.forEach((_, i) => Z.cerca(i).slice(0, n < 4 ? n : 1).forEach(q => { const k = [i, q.j].sort((a, c) => a - c).map(letraZ).join(' y '); if (!pares.some(p => p[0] === k)) pares.push([k, q.m]); }));
+  const con = Z.z.filter(z => z.its.length).length, le = ZON.letra && ZON.letra.id === b.id && ZON.letra.i < con ? ZON.letra : null;
+  return `<div class="campo-tot" id="totZonas">${Z.z.map((_, i) => { const t = totales(subBase(b, Z, i)); return `<span>${Z.z[i].its.length && con > 1 ? `<button type="button" class="zl" data-zl="${i}" title="Cambiar su letra" aria-expanded="${!!le && le.i === i}">Zona ${letraZ(i)}</button>` : `Zona ${letraZ(i)}`} <b>${ha(t.sup)} ha${t.dib ? '*' : ''}</b></span>`; }).join('')}${le ? `<div class="zls">Ponerle a la zona ${letraZ(le.i)} la letra ${Array.from({ length: con }, (_, k) => k === le.i ? '' : `<button type="button" class="btn" data-zp="${k}">${letraZ(k)}</button>`).join('')}<button type="button" class="btn" data-zp="no">Dejarla</button></div>` : ''}${pares.length ? `<span>Distancia mínima${n === 2 ? ' entre las dos' : ''} ${pares.map(([k, m]) => `${n > 2 ? `(${k}) ` : ''}<b>${txtDist(m)}</b>`).join(' · ')}</span>` : ''}${G ? htmlRegla(G) : ''}</div>`;
 }
 const REGLA_Z = { km: 3000, kmAmp: 5000, pct: 0.1 };
 function reglaZonas(b, Z) {
@@ -2629,8 +2638,9 @@ function txtRegla(q) {
   const pc = num(q.pct * 100, 1) + ' %', l = q.lim / 1000 + ' km', d = q.m > q.lim ? `; el máximo es ${l}${q.lim === REGLA_Z.km ? `, porque pasa del 10 % de su superficie (${pc})` : ''}` : q.m > REGLA_Z.km ? `; pasa de 3 km, pero puede ampliarse a 5 porque es el ${pc} de la principal` : '';
   return `a ${txtDist(q.m)} de la principal${d}${q.otros.length ? `; tiene parcelas en otro término municipal (${q.otros.join(', ')})` : ''}`;
 }
-const htmlRegla = G => `<div id="reglaZ"><div><b>Principal: zona ${G.p + 1}</b>, la de más superficie<button type="button" class="q" data-ayuda="ayReglaZ" aria-label="Ayuda" aria-expanded="false">?</button></div><div class="hint ay" id="ayReglaZ" hidden><p class="hint">Lo comprueba con el Decreto 163/2022 de Extremadura (art. 2 d): una base secundaria no puede estar a más de 3 km de la principal, en línea recta y entre sus puntos más próximos. Puede ampliarse a 5 km si no pasa del 10 % de la superficie de la principal. Se mide siempre desde la principal, no de una secundaria a otra. Además, no puede ser mayor que ella y tiene que estar en el mismo término municipal.</p><p class="hint">El visor no sabe si la explotación es extensiva, si tienen la misma catalogación sanitaria ni si están autorizadas: eso lo tiene que mirar usted. Las parcelas separadas menos de 500 m cuentan como una sola zona.</p></div>${G.z.map(q => `<div class="${q.ok ? 'si' : 'no'}">Zona ${q.i + 1}: ${esc(txtRegla(q))}</div>`).join('')}${G.faltan ? `<div>Falta la superficie de ${G.faltan} parcela${G.faltan === 1 ? '' : 's'}: con ella puede cambiar</div>` : ''}</div>`;
+const htmlRegla = G => `<div id="reglaZ"><div><b>Principal: zona ${letraZ(G.p)}</b>, la de más superficie<button type="button" class="q" data-ayuda="ayReglaZ" aria-label="Ayuda" aria-expanded="false">?</button></div><div class="hint ay" id="ayReglaZ" hidden><p class="hint">Lo comprueba con el Decreto 163/2022 de Extremadura (art. 2 d): una base secundaria no puede estar a más de 3 km de la principal, en línea recta y entre sus puntos más próximos. Puede ampliarse a 5 km si no pasa del 10 % de la superficie de la principal. Se mide siempre desde la principal, no de una secundaria a otra. Además, no puede ser mayor que ella y tiene que estar en el mismo término municipal.</p><p class="hint">El visor no sabe si la explotación es extensiva, si tienen la misma catalogación sanitaria ni si están autorizadas: eso lo tiene que mirar usted. Las parcelas separadas menos de 500 m cuentan como una sola zona.</p><p class="hint">Las letras se ponen solas. Para cambiar la de una zona, toque su nombre.</p></div>${G.z.map(q => `<div class="${q.ok ? 'si' : 'no'}">Zona ${letraZ(q.i)}: ${esc(txtRegla(q))}</div>`).join('')}${G.faltan ? `<div>Falta la superficie de ${G.faltan} parcela${G.faltan === 1 ? '' : 's'}: con ella puede cambiar</div>` : ''}</div>`;
 function pintarTotales() {
+  if (map && ENC.zona !== undefined) pintarZonaBot();
   const t = totales(), el = $('#totales'), b = base(); $('#btRetry').hidden = !b.items.some(fallida);
   if (!b.items.length && !t.dib) { el.innerHTML = ''; pintarResumenMapa(t); return; }
   const filas = Object.entries(t.usos).sort((a, c) => c[1] - a[1]).map(([u, s]) =>
@@ -4430,10 +4440,10 @@ if (HAY_MAPA) {
   else { ponerCandado(true, true); const b0 = base(); if (b0 && b0.items.length && !b0.fij) { b0.fij = Date.now(); delete HIST[b0.id]; histDe(b0); guardar(); botonesHist(); } candadoDeBase(); }
   const Enc = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
     const d = L.DomUtil.create('div', 'ctl leaflet-bar');
-    d.innerHTML = '<button id="btEncuadre" title="Encuadrar las parcelas y los puntos de la base" aria-label="Encuadrar las parcelas y los puntos de la base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg></button>';
+    d.innerHTML = '<button id="btEncuadre" title="Encuadrar las parcelas y los puntos de la base" aria-label="Encuadrar las parcelas y los puntos de la base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg><span class="zn" aria-hidden="true"></span></button>';
     L.DomEvent.disableClickPropagation(d); return d; } });
   map.addControl(new Enc());
-  $('#btEncuadre').onclick = () => { if (!limites(true).isValid()) { toast('No hay parcelas ni puntos que encuadrar en esta base.', 'warn'); return; } tocarEncuadre(); };
+  $('#btEncuadre').closest('.ctl').classList.add('conzn'); map.on('moveend', pintarZonaBot); $('#btEncuadre').onclick = () => { if (!limites(true).isValid()) { toast('No hay parcelas ni puntos que encuadrar en esta base.', 'warn'); return; } tocarEncuadre(); };
   map.on('dragstart', () => dejarDeSeguir('mover'));
   gestoMaps();
   prepararGiro();
@@ -5512,7 +5522,7 @@ const anilloUTM = (pts, h) => { const P = pts.map(([la, lo]) => { const u = GEO.
 const unirCajas = l => l.reduce((a, c) => [Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[2], c[2]), Math.max(a[3], c[3])], [Infinity, Infinity, -Infinity, -Infinity]);
 function zonasBase(b) {
   const figs = trazosDe(b).filter(t => t.e === 'n' && t.p.length > 2);
-  const clv = b.id + claveBaseDib(b) + b.items.map(it => it.ord) + JSON.stringify(figs) + b.puntos.map(p => p.id + p.lat + p.lon);
+  const clv = b.id + claveBaseDib(b) + b.items.map(it => it.ord) + JSON.stringify(figs) + JSON.stringify(b.zl || 0) + b.puntos.map(p => p.id + p.lat + p.lon);
   if (ZON.clv === clv) return ZON.r;
   let h = null; const E = [];
   for (const it of b.items) { const d = datos(it); if (!d || d.st !== 'ok') continue; const R = [];
@@ -5523,7 +5533,7 @@ function zonasBase(b) {
   const dentroR = (a, b) => { const q = a.R[0].P[0]; return b.R.some(x => q[0] >= x.c[0] && q[0] <= x.c[2] && q[1] >= x.c[1] && q[1] <= x.c[3] && dentroDe(x.P, q[0], q[1])); };
   for (let i = 0; i < E.length; i++) for (let j = 0; j < i; j++) { const a = raiz(i), c = raiz(j); if (a === c || dCajas(E[i].c, E[j].c) >= ZONA_SEP) continue; if (dentroR(E[i], E[j]) || dentroR(E[j], E[i]) || distAnillos(E[i].R, E[j].R, ZONA_SEP, true)) g[a] = c; }
   const G = new Map(); E.forEach((e, i) => { const k = raiz(i); if (!G.has(k)) G.set(k, []); G.get(k).push(e); });
-  const z = [...G.values()].sort((a, c) => Math.min(...a.map(e => e.o)) - Math.min(...c.map(e => e.o))).map(es => {
+  const pl = es => Math.min(...es.map(e => e.it && b.zl && b.zl[clave(e.it)] != null ? b.zl[clave(e.it)] : Infinity)), z = [...G.values()].sort((a, c) => pl(a) - pl(c) || Math.min(...a.map(e => e.o)) - Math.min(...c.map(e => e.o))).map(es => {
     const vivas = es.filter(e => !e.it || e.it.est !== 'quitada'), R = (vivas.length ? vivas : es).flatMap(e => e.R);
     return { its: es.filter(e => e.it).map(e => e.it), todo: es.flatMap(e => e.R), R, c: unirCajas(es.map(e => e.c)), puntos: [] }; });
   const r = { z, h, dist: {} };
@@ -5532,6 +5542,23 @@ function zonasBase(b) {
   r.d = (i, j) => { const k = Math.min(i, j), l = Math.max(i, j), q = k + '-' + l; if (!r.dist[q]) { const d = distAnillos(z[k].R, z[l].R, Infinity); const x = (d.a[0] + d.b[0]) / 2 - 500000; d.m /= 0.9996 * (1 + x * x / (2 * 6380000 ** 2)); r.dist[q] = d; } return r.dist[q]; };
   r.cerca = i => z.map((_, j) => j).filter(j => j !== i).map(j => ({ j, m: r.d(i, j).m })).sort((a, c) => a.m - c.m);
   ZON.clv = clv; ZON.r = r; return r;
+}
+const letraZ = i => i < 26 ? String.fromCharCode(65 + i) : String(i + 1);
+function cambiarLetra(i, j) {
+  const b = base(), l = zonasBase(b).z.filter(z => z.its.length); if (conCandado() || i === j || !l[i] || !l[j]) return;
+  [l[i], l[j]] = [l[j], l[i]]; b.zl = {}; l.forEach((z, n) => { for (const it of z.its) b.zl[clave(it)] = n; });
+  if (ENC.zona === i + 1) ENC.zona = j + 1; else if (ENC.zona === j + 1) ENC.zona = i + 1;
+  ZON.letra = null; guardar(); pintarTotales(); pintarZonaBot(); toast(`La zona ${letraZ(i)} es ahora la ${letraZ(j)}, y la ${letraZ(j)}, la ${letraZ(i)}.`, 'ok');
+}
+$('#totales').addEventListener('click', e => {
+  const z = e.target.closest('[data-zl]'), p = e.target.closest('[data-zp]'); if (p) { if (p.dataset.zp === 'no') { ZON.letra = null; pintarTotales(); } else if (ZON.letra) cambiarLetra(ZON.letra.i, +p.dataset.zp); return; }
+  if (!z || conCandado()) return; const i = +z.dataset.zl; ZON.letra = ZON.letra && ZON.letra.i === i ? null : { i, id: base().id }; pintarTotales();
+});
+function pintarZonaBot() {
+  const bt = $('#btEncuadre'); if (!bt) return; const s = bt.querySelector('.zn'); let x = '', n = 0;
+  if (ENC.zona && (enEncuadre() || Date.now() - ENC.t < 700 || Date.now() < (ENC.vuela || 0))) { n = zonasBase(base()).z.length; if (n > 1 && ENC.zona <= n) x = letraZ(ENC.zona - 1); }
+  if (s.textContent === x) return; s.textContent = x;
+  bt.title = 'Encuadrar las parcelas y los puntos de la base' + (x ? `. Ahora, la zona ${x} de ${n}` : ''); bt.setAttribute('aria-label', bt.title);
 }
 const txtDist = m => m < 1000 ? Math.round(m) + ' m' : num(m / 1000, 2) + ' km';
 const centroZona = z => [(z.c[0] + z.c[2]) / 2, (z.c[1] + z.c[3]) / 2];
@@ -5562,8 +5589,8 @@ function tocarEncuadre() {
   const b = base(), Z = zonasBase(b), n = Z.z.length, seguia = enEncuadre() || Date.now() - ENC.t < 700 || Date.now() < (ENC.vuela || 0), va = n > 1 && seguia ? ((ENC.zona || 0) + 1) % (n + 1) : 0;
   dejarDeSeguir('encuadrar'); encuadrar(va, n > 1 && seguia && S.ajustes.vueloZona === 'si'); if (ZON.aviso) ZON.aviso.remove(); ZON.aviso = null; quitarSepZonas(); if (n < 2) return;
   let x; const G = reglaZonas(b, Z), mia = G && G.z.find(q => q.i === va - 1), mal = G ? G.z.filter(q => !q.ok) : [];
-  if (!va) { verSepZonas(Z); let m = Infinity; Z.z.forEach((_, i) => { m = Math.min(m, Z.cerca(i)[0].m); }); x = `Toda la base: ${n} zonas separadas. ${G ? `La principal es la ${G.p + 1}; ${n === 2 ? `la otra está a ${txtDist(m)}` : `la más lejana está a ${txtDist(Math.max(...G.z.map(q => q.m)))}`}` : `Distancia mínima: ${txtDist(m)}`}.${mal.length ? ` No cumple${mal.length > 1 ? 'n' : ''} el decreto la${mal.length > 1 ? 's zonas' : ' zona'} ${mal.map(q => q.i + 1).join(', ').replace(/, (\d+)$/, ' y $1')}: mire el total, en el panel.` : ''} Otro toque: zona 1.`; }
-  else { const s = subBase(b, Z, va - 1), t = totales(s), q = Z.cerca(va - 1)[0]; x = `Zona ${va} de ${n}: ${ha(t.sup)} ha${t.dib ? '*' : ''} · ${nomCuenta(t.ok, s.items)}. ${mia ? `${mia.ok ? 'Está' : 'No cumple el decreto: está'} ${txtRegla(mia)}` : `${G && G.p === va - 1 ? 'Es la principal. ' : ''}La zona ${q.j + 1} está a ${txtDist(q.m)}, ${rumboZona(Z.z[va - 1], Z.z[q.j])}`}. Otro toque: ${va < n ? 'zona ' + (va + 1) : 'toda la base'}.`; }
+  if (!va) { verSepZonas(Z); let m = Infinity; Z.z.forEach((_, i) => { m = Math.min(m, Z.cerca(i)[0].m); }); x = `Toda la base: ${n} zonas separadas. ${G ? `La principal es la ${letraZ(G.p)}; ${n === 2 ? `la otra está a ${txtDist(m)}` : `la más lejana está a ${txtDist(Math.max(...G.z.map(q => q.m)))}`}` : `Distancia mínima: ${txtDist(m)}`}.${mal.length ? ` No cumple${mal.length > 1 ? 'n' : ''} el decreto la${mal.length > 1 ? 's zonas' : ' zona'} ${mal.map(q => letraZ(q.i)).join(', ').replace(/, (\w+)$/, ' y $1')}: mire el total, en el panel.` : ''} Otro toque: zona A.`; }
+  else { const s = subBase(b, Z, va - 1), t = totales(s), q = Z.cerca(va - 1)[0]; x = `Zona ${letraZ(va - 1)} de ${n}: ${ha(t.sup)} ha${t.dib ? '*' : ''} · ${nomCuenta(t.ok, s.items)}. ${mia ? `${mia.ok ? 'Está' : 'No cumple el decreto: está'} ${txtRegla(mia)}` : `${G && G.p === va - 1 ? 'Es la principal. ' : ''}La zona ${letraZ(q.j)} está a ${txtDist(q.m)}, ${rumboZona(Z.z[va - 1], Z.z[q.j])}`}. Otro toque: ${va < n ? 'zona ' + letraZ(va) : 'toda la base'}.`; }
   ZON.aviso = toast(x, '', 8000).parentNode;
 }
 function padEncuadre(m) {
@@ -5592,7 +5619,7 @@ function padEncuadre(m) {
 const VUELO_S = 0.9;
 function encuadrar(zona = 0, vuela) {
   if (!map) return; let bb = null; if (zona) { const Z = zonasBase(base()); if (Z.z.length > 1 && Z.z[zona - 1]) bb = limitesZona(Z, zona - 1, base()); else zona = 0; }
-  bb = bb || limites(true); if (!bb.isValid()) return; ENC.zona = zona; ENC.t = Date.now(); ENC.vid = (ENC.vid || 0) + 1;
+  bb = bb || limites(true); if (!bb.isValid()) return; ENC.zona = zona; ENC.t = Date.now(); ENC.vid = (ENC.vid || 0) + 1; setTimeout(pintarZonaBot, 0);
   const m = margenBB(bb), op = Object.assign({ maxZoom: 18 }, padEncuadre(m));
   try { const t = map._getBoundsCenterZoom(m, op); ENC.c = t.center; ENC.z = t.zoom; } catch (e) { ENC.c = null; }
   if (vuela && ENC.c) {
@@ -6539,7 +6566,7 @@ $('#fileImp').onchange = async e => {
       .map(x => Object.assign({ id: uid(), ord: ent(x.ord), p: ent(x.p), m: ent(x.m), mn: String(x.mn || ''), a: ent(x.a), z: ent(x.z), pol: ent(x.pol), par: ent(x.par) }, ent(x.rec) ? { rec: ent(x.rec) } : {}, EST.includes(x.est) ? { est: x.est } : {}));
     nb.puntos = (Array.isArray(src.puntos) ? src.puntos : []).filter(p => p && isFinite(p.lat) && isFinite(p.lon))
       .map(p => Object.assign({ id: uid(), tipo: TIPOS[p.tipo] ? p.tipo : 'otro', desc: String(p.desc || ''), lat: +p.lat, lon: +p.lon, prec: p.prec == null ? null : +p.prec, origen: ['gps', 'mapa', 'utm'].includes(p.origen) ? p.origen : 'mapa', fecha: +p.fecha || Date.now() }, p.tipo === 'nota' ? leerVa(p.va) : null));
-    { const d = limpiarDib(src.dib); if (d.length) { nb.dib = d; if (src.dibSb) nb.dibSb = 1; } }
+    { const d = limpiarDib(src.dib); if (d.length) { nb.dib = d; if (src.dibSb) nb.dibSb = 1; } } { const z = limpiarZl(src.zl); if (z) nb.zl = z; }
     if (+src.fij) nb.fij = +src.fij; else if (nb.items.some(x => x.est)) nb.fij = Date.now();
     ponerDibujo(false); S.bases[nb.id] = nb; S.cur = nb.id; guardar(); cambiarBase(true);
     toast(`Abierta ${cq(nb.nombre)}: ${nb.items.length} parcelas y ${nb.puntos.length} puntos${conDib(nb)}.`);
@@ -6550,11 +6577,11 @@ const MAX_URL = 4000;
 const MAX_PEGAR = 60000;
 const b64url = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const deB64url = t => { const s = atob(t.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((t.length + 3) % 4)); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
-const V_PAQ = 2;
+const V_PAQ = 3;
 async function flujo(u8, Cls, modo) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new Cls(modo))).arrayBuffer()); }
 async function empaquetar(b, nivel = 0) {
   const anc = [...new Set([b.sp].concat(b.anc || []))].filter(x => x > 0 && x !== b.modificada).map(x => (+x).toString(36)).join('.');
-  const o = { f: 'bts', v: V_PAQ, an: anc || undefined, id: b.id, n: b.nombre, e: b.etq || undefined, t: b.titulo && b.titulo !== b.nombre ? b.titulo : undefined, mod: b.modificada || Date.now(), c: b.creada,
+  const zl = b.zl ? b.items.map(it => b.zl[clave(it)] == null ? '' : b.zl[clave(it)]).join() : '', o = { f: 'bts', v: /\d/.test(zl) ? V_PAQ : 2, zl: /\d/.test(zl) ? zl : undefined,  an: anc || undefined, id: b.id, n: b.nombre, e: b.etq || undefined, t: b.titulo && b.titulo !== b.nombre ? b.titulo : undefined, mod: b.modificada || Date.now(), c: b.creada,
     s: b.sol || undefined, ti: b.tit || undefined, r: b.rega || undefined, fi: b.fin || undefined, fj: b.fij || undefined,
     it: b.items.map(x => [x.ord, x.p, x.m, x.a, x.z, x.pol, x.par, x.mn || ''].concat(x.rec || x.est ? [x.rec || 0] : [], x.est ? [x.est === 'nueva' ? 'n' : 'q'] : [])),
     pt: b.puntos.map(p => [p.tipo, p.desc || '', +(+p.lat).toFixed(7), +(+p.lon).toFixed(7), p.prec == null ? null : Math.round(p.prec * 10) / 10, p.origen, p.fecha].concat(p.tipo === 'nota' && p.va ? [p.va] : [])), di: b.dib && b.dib.length && !nivel ? dibAPaquete(b.dib) : undefined, dj: b.dib && b.dib.length && nivel ? dibApretado(b.dib, nivel) : undefined, ds: b.dib && b.dib.length && b.dibSb ? 1 : undefined };
@@ -6570,6 +6597,7 @@ async function desempaquetar(t) {
     sol: String(o.s || ''), tit: String(o.ti || ''), rega: String(o.r || ''), fin: String(o.fi || ''),
     items: o.it.filter(x => Array.isArray(x) && x[1] && x[2] && x[5] && x[6]).map(x => Object.assign({ id: uid(), ord: ent(x[0]), p: ent(x[1]), m: ent(x[2]), mn: String(x[7] || ''), a: ent(x[3]), z: ent(x[4]), pol: ent(x[5]), par: ent(x[6]) }, ent(x[8]) ? { rec: ent(x[8]) } : {}, x[9] === 'n' ? { est: 'nueva' } : x[9] === 'q' ? { est: 'quitada' } : {})),
     puntos: o.pt.filter(p => Array.isArray(p) && isFinite(p[2]) && isFinite(p[3])).map(p => Object.assign({ id: uid(), tipo: TIPOS[p[0]] ? p[0] : 'otro', desc: String(p[1] || ''), lat: +p[2], lon: +p[3], prec: p[4] == null ? null : +p[4], origen: ['gps', 'mapa', 'utm'].includes(p[5]) ? p[5] : 'mapa', fecha: +p[6] || Date.now() }, p[0] === 'nota' ? leerVa(p[7]) : null)) };
+  if (typeof o.zl === 'string') { const l = o.zl.split(','), k = {}; o.it.forEach((x, i) => { if (Array.isArray(x) && l[i] !== '' && l[i] != null) k[[1, 2, 3, 4, 5, 6].map(n => ent(x[n])).join('-')] = +l[i]; }); const z = limpiarZl(k); if (z) r.zl = z; }
   r.etq = o.e !== undefined ? String(o.e || '') : etqDeNombre(o.n, r); limpiarEtq(r);
   if (+o.v > 1) r.anc = String(o.an || '').split('.').map(x => parseInt(x, 36)).filter(x => x > 0);
   if (+o.fj) r.fij = +o.fj; else if (r.items.some(x => x.est)) r.fij = r.modificada || Date.now();
@@ -6941,23 +6969,23 @@ function croquisZonas(Z, i) {
   const otras = Z.cerca(i), lin = otras.slice(0, 4).map(q => { const d = Z.d(i, q.j); return `<line x1="${X(d.a)}" y1="${Y(d.a)}" x2="${X(d.b)}" y2="${Y(d.b)}" stroke="#000" stroke-width="1" stroke-dasharray="3 2.5"/>`; }).join('');
   return `<div class="croq"><svg viewBox="0 0 ${f(w)} ${f(h)}" width="${f(w)}" height="${f(h)}" aria-label="Croquis de las zonas">${lin}`
     + Z.z.map((z, n) => `<path d="${dib(z)}" fill="${n === i ? '#333' : '#fff'}" stroke="${n === i ? '#000' : '#555'}" stroke-width="1.2" stroke-linejoin="round"/>`).join('')
-    + Z.z.map((z, n) => { const q = centroZona(z), al = (z.c[3] - z.c[1]) * k, y = Math.min(al, (z.c[2] - z.c[0]) * k) < 17 ? Y(q) + (Y(q) > h / 2 ? -1 : 1) * (al / 2 + 8) : Y(q); return `<text x="${X(q)}" y="${f(Math.min(h - 7, Math.max(7, y)))}" text-anchor="middle" dominant-baseline="central" font-family="Arial" font-weight="700" font-size="13" fill="#000" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">${n + 1}</text>`; }).join('')
-    + `</svg>${otras.slice(0, 4).map(q => `<div>Zona ${q.j + 1}: a <b>${txtDist(q.m)}</b>, ${rumboZona(Z.z[i], Z.z[q.j])}</div>`).join('')}<div>Distancia mínima entre lindes, en línea recta</div></div>`;
+    + Z.z.map((z, n) => { const q = centroZona(z), al = (z.c[3] - z.c[1]) * k, y = Math.min(al, (z.c[2] - z.c[0]) * k) < 17 ? Y(q) + (Y(q) > h / 2 ? -1 : 1) * (al / 2 + 8) : Y(q); return `<text x="${X(q)}" y="${f(Math.min(h - 7, Math.max(7, y)))}" text-anchor="middle" dominant-baseline="central" font-family="Arial" font-weight="700" font-size="13" fill="#000" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">${letraZ(n)}</text>`; }).join('')
+    + `</svg>${otras.slice(0, 4).map(q => `<div>Zona ${letraZ(q.j)}: a <b>${txtDist(q.m)}</b>, ${rumboZona(Z.z[i], Z.z[q.j])}</div>`).join('')}<div>Distancia mínima entre lindes, en línea recta</div></div>`;
 }
 const textoZonaImp = (Z, i, b) => { const s = subBase(b, Z, i), t = totales(s); return { sup: ha(t.sup) + ' ha' + (t.dib ? '*' : ''), n: nomCuenta(t.ok, s.items) }; };
 function rotularZonas(pm, Z, b) {
   Z.z.forEach((z, i) => { const q = centroZona(z), o = centroZona(Z.z[Z.cerca(i)[0].j]), dy = o[1] - q[1], abajo = dy > 0 && dy > Math.abs(o[0] - q[0]) * 0.35, g = GEO.deUTM(q[0], abajo ? z.c[1] : z.c[3], Z.h);
-    L.marker([g.lat, g.lon], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'etq-zona' + (abajo ? ' ab' : ''), html: `<span>Zona ${i + 1} · ${textoZonaImp(Z, i, b).sup}</span>`, iconSize: [0, 0] }) }).addTo(pm); });
+    L.marker([g.lat, g.lon], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'etq-zona' + (abajo ? ' ab' : ''), html: `<span>Zona ${letraZ(i)} · ${textoZonaImp(Z, i, b).sup}</span>`, iconSize: [0, 0] }) }).addTo(pm); });
 }
 function htmlPlano(b, t, puntos, aparte, B, z) {
   const munis = [...new Set(B.items.map(it => it.mn || ('Mun. ' + it.m)))];
   const leyPts = puntos.filter(([p]) => p.tipo !== 'nota').map(([p, ref]) => { const u = !aparte && utmDe(p.lat, p.lon); return `<span><span class="bubl ${p.tipo}">${esc(ref)}</span>${esc(p.desc || TIPOS[p.tipo])}${u ? ` <small>(UTM ${Math.round(u.x)}, ${Math.round(u.y)}, huso ${u.h})</small>` : ''}</span>`; }).join('');
   const varias = new Set(b.items.map(it => +it.p)).size > 1;
-  const lista = z && z.sit ? `<b class="rt">Zonas separadas</b><div class="rz">${z.Z.z.map((_, i) => { const x = textoZonaImp(z.Z, i, b); return `<div><b>Zona ${i + 1}</b> (hoja ${i + 2}): ${x.sup} · ${x.n}</div>`; }).join('')}</div><small>La línea a trazos, la distancia mínima entre lindes.</small>` : aparte || !b.items.length ? '' : `<b class="rt">Parcelas <small>(municipio INE:polígono:parcela${b.items.some(it => it.rec) ? ':recinto' : ''})</small></b><div class="rl">${b.items.map(it => { const d = datos(it), sd = !d || d.st !== 'ok';
+  const lista = z && z.sit ? `<b class="rt">Zonas separadas</b><div class="rz">${z.Z.z.map((_, i) => { const x = textoZonaImp(z.Z, i, b); return `<div><b>Zona ${letraZ(i)}</b> (hoja ${i + 2}): ${x.sup} · ${x.n}</div>`; }).join('')}</div><small>La línea a trazos, la distancia mínima entre lindes.</small>` : aparte || !b.items.length ? '' : `<b class="rt">Parcelas <small>(municipio INE:polígono:parcela${b.items.some(it => it.rec) ? ':recinto' : ''})</small></b><div class="rl">${b.items.map(it => { const d = datos(it), sd = !d || d.st !== 'ok';
     return `<span${it.est === 'quitada' ? ' class="qui"' : ''}><b>${it.ord}</b>${varias ? String(it.p).padStart(2, '0') : ''}${codIne(it)}:${it.pol}:${it.par}${it.rec ? ':' + it.rec : ''}${it.est === 'nueva' ? ' (nueva)' : ''}${sd ? ' (sin datos)' : ''}</span>`; }).join('')}</div>`;
   const ley = (t.campo && b.items.some(it => !it.rec && !it.est) ? '<span><i></i>Parcela SIGPAC declarada (nº de orden)</span>' : '') + (b.items.some(it => it.rec && !it.est) ? '<span><i class="mor"></i>Recinto suelto (nº de orden)</span>' : '') + (b.items.some(it => it.est === 'nueva') ? '<span><i class="azu"></i>Parcela nueva</span>' : '') + (b.items.some(it => it.est === 'quitada') ? '<span><i class="ama"></i>Parcela quitada</span>' : '') + (t.dan ? '<span><i class="azu dib"></i>Dibujo añadido a la base *</span>' : '') + (t.dqu ? '<span><i class="ama"></i>Dibujo quitado de la base *</span>' : '') + leyPts + (t.dib || (ajImp().dib && medidasDib(b).length) ? '<span>* Superficie de lo dibujado: calculada, no oficial</span>' : '');
   const desg = [t.campo ? `declarada ${ha(t.dec)} − quitadas ${ha(t.qui)} + nuevas ${ha(t.nue)}` : `parcelas ${ha(t.par)}`, t.dan ? `+ dibujo añadido ${ha(t.dan)}*` : '', t.dqu ? `− dibujo quitado ${ha(t.dqu)}*` : ''].filter(Boolean).join(' ') + ' ha';
-  const tot = b.items.length || t.dib ? `<div class="tot2">${z && !z.sit ? `Zona ${z.i + 1}` : `Superficie ${t.campo || t.dib ? 'resultante' : 'total'}`}: ${ha(t.sup)} ha${t.dib ? '*' : ''} · ${nomCuenta(t.ok, b.items)}${t.campo || t.dib ? `<small>${desg}</small>` : ''}${z && !z.sit ? `<small>Toda la base: ${ha(z.tot.sup)} ha${z.tot.dib ? '*' : ''} en ${z.Z.z.length} zonas</small>` : ''}</div>` : '';
+  const tot = b.items.length || t.dib ? `<div class="tot2">${z && !z.sit ? `Zona ${letraZ(z.i)}` : `Superficie ${t.campo || t.dib ? 'resultante' : 'total'}`}: ${ha(t.sup)} ha${t.dib ? '*' : ''} · ${nomCuenta(t.ok, b.items)}${t.campo || t.dib ? `<small>${desg}</small>` : ''}${z && !z.sit ? `<small>Toda la base: ${ha(z.tot.sup)} ha${z.tot.dib ? '*' : ''} en ${z.Z.z.length} zonas</small>` : ''}</div>` : '';
   const caja = `${lista}${ley ? `<div class="leg">${ley}</div>` : ''}${tot}`;
   const nh = z && z.n ? z.n + 1 : '', rmin = z && !z.sit ? `<div class="rmin zon" id="rmin${nh}"><div class="rm1">${caja}</div>${croquisZonas(z.Z, z.i)}</div>` : caja ? `<div class="rmin" id="rmin">${caja}</div>` : '';
   const lineaPlano = esc(B.titulo || [String(B.tit || '').trim(), String(B.rega || '').trim(), finQ(B.fin), munis.join(', ')].filter(Boolean).join(' · ') || B.nombre);
@@ -6965,7 +6993,7 @@ function htmlPlano(b, t, puntos, aparte, B, z) {
   const rayas = (id, a) => `<pattern id="${id}" patternUnits="userSpaceOnUse" width="${RAYA.sep}" height="${RAYA.sep}" patternTransform="rotate(${a})"><line x1="${RAYA.sep / 2}" y1="0" x2="${RAYA.sep / 2}" y2="${RAYA.sep}" stroke="#000" stroke-width="${RAYA.grueso}"/></pattern>`;
   return `<section class="pg pg-map${orientPlano(b, puntos) === 'v' ? ' vert' : ''}${bn ? ' bn' : ''}${tam !== 'n' ? ' tam-' + tam : ''}">
     ${bn && !nh ? `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${rayas('bnPar', 45)}${rayas('bnRec', -45)}</defs></svg>` : ''}
-    <div class="ph ph1"><h1>${lineaPlano}</h1><div class="dt">Fecha: ${hoy()} ${z ? z.sit ? ` · Las ${z.Z.z.length} zonas` : ` · Zona ${z.i + 1} de ${z.Z.z.length}` : ''} · Hoja ${nh || 1}</div></div>
+    <div class="ph ph1"><h1>${lineaPlano}</h1><div class="dt">Fecha: ${hoy()} ${z ? z.sit ? ` · Las ${z.Z.z.length} zonas` : ` · Zona ${letraZ(z.i)} de ${z.Z.z.length}` : ''} · Hoja ${nh || 1}</div></div>
     <div class="pmapbox"><div class="pmapa" id="pmap${nh}"></div>${rmin}
       <svg class="north" viewBox="0 0 40 54" aria-label="Norte"><polygon points="20,5 30,38 20,31 10,38" fill="#000"/><polygon points="20,5 20,31 10,38" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="20" y="51" text-anchor="middle" font-family="Arial" font-weight="700" font-size="13">N</text></svg>
     </div>
@@ -7002,7 +7030,7 @@ function htmlPaginas(b, t, puntos, aparte = S.ajustes.relacion === 'aparte', hoj
       ${totRel}</tbody></table>
     ${usos ? `<h3>Desglose por uso SIGPAC</h3><table class="rel" style="width:60%"><thead><tr><th>Uso</th><th class="n">Superficie (ha)</th><th class="n">%</th></tr></thead><tbody>${usos}<tr class="tt"><td>Total${t.dib ? ' de las parcelas' : ''}</td><td class="n">${ha(t.par)}</td><td class="n">100 %</td></tr></tbody></table>` : ''}
     ${ptsHtml}
-    <p class="nota">Superficies oficiales del SIGPAC en hectáreas, suma de las superficies de los recintos de cada parcela.${t.calc ? ' <b>* Superficie calculada a partir de la geometría porque el SIGPAC no devolvió la cifra oficial; no es la oficial.</b>' : ''}${(t.mal || t.err) ? ' Las parcelas marcadas en rojo no se suman en el total.' : ''}${enZonas ? ` La base tiene ${hz.length} zonas separadas: ${hz.map((h, i) => `zona ${i + 1}, ${ha(h.t.sup)} ha (nº ${h.b.items.map(it => it.ord).join(', ')})`).join('; ')}. Distancia mínima${hz.length > 2 ? ' entre las más cercanas' : ''}: ${txtDist(Math.min(...hz.map((_, i) => Z.cerca(i)[0].m)))}.` : ''}</p>
+    <p class="nota">Superficies oficiales del SIGPAC en hectáreas, suma de las superficies de los recintos de cada parcela.${t.calc ? ' <b>* Superficie calculada a partir de la geometría porque el SIGPAC no devolvió la cifra oficial; no es la oficial.</b>' : ''}${(t.mal || t.err) ? ' Las parcelas marcadas en rojo no se suman en el total.' : ''}${enZonas ? ` La base tiene ${hz.length} zonas separadas: ${hz.map((h, i) => `zona ${letraZ(i)}, ${ha(h.t.sup)} ha (nº ${h.b.items.map(it => it.ord).join(', ')})`).join('; ')}. Distancia mínima${hz.length > 2 ? ' entre las más cercanas' : ''}: ${txtDist(Math.min(...hz.map((_, i) => Z.cerca(i)[0].m)))}.` : ''}</p>
   </section>` : ''}`;
 }
 function ajustarVista() {
@@ -7208,7 +7236,7 @@ base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { retomarSalida: () => retomarSalida(), borrarZona: id => borrarZona(id), reglaZonas: (b, Z) => reglaZonas(b, Z), txtRegla: q => txtRegla(q), coordDeTexto: t => coordDeTexto(t), quitarResaltes: a => quitarResaltes(a), PUNT, PVM, metrosDib: (P, c) => metrosDib(P, c), finLin: z => finLin(z), recintoAqui: (a, o) => recintoAqui(a, o), juntarPestanas: () => juntarPestanas(), clave: x => clave(x), PEST, escribirNota: (a, o, n) => escribirNota(a, o, n), trozoEn: (a, o) => trozoEn(a, o), txtVa: p => txtVa(p), dibApretado, dibDeApretado, conBorde: () => conBorde(), urlGuardarSP: (b, n) => urlGuardarSP(b, n), guardarEnSP: b => guardarEnSP(b), tablaPegada: t => tablaPegada(t), leerSolicitud: f => leerSolicitud(f), zonasBase: b => zonasBase(b), subBase: (b, Z, i) => subBase(b, Z, i), txtDist: m => txtDist(m), tocarEncuadre: () => tocarEncuadre(), ENC, ZON, PMS, practicar: (r, w) => practicar(r, w), pasoDib: a => pasoDib(a), tarjetaDib: e => tarjetaDib(e), marcarDib: (e, x) => marcarDib(e, x), sumaDib: (b, f) => sumaDib(b, f), limpiarDib: a => limpiarDib(a), LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIAS() { return GUIAS; }, crearJuntos: () => crearJuntos(), esconderMsj: s => esconderMsj(s), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { cambiarLetra: (i, j) => cambiarLetra(i, j), retomarSalida: () => retomarSalida(), borrarZona: id => borrarZona(id), reglaZonas: (b, Z) => reglaZonas(b, Z), txtRegla: q => txtRegla(q), coordDeTexto: t => coordDeTexto(t), quitarResaltes: a => quitarResaltes(a), PUNT, PVM, metrosDib: (P, c) => metrosDib(P, c), finLin: z => finLin(z), recintoAqui: (a, o) => recintoAqui(a, o), juntarPestanas: () => juntarPestanas(), clave: x => clave(x), PEST, escribirNota: (a, o, n) => escribirNota(a, o, n), trozoEn: (a, o) => trozoEn(a, o), txtVa: p => txtVa(p), dibApretado, dibDeApretado, conBorde: () => conBorde(), urlGuardarSP: (b, n) => urlGuardarSP(b, n), guardarEnSP: b => guardarEnSP(b), tablaPegada: t => tablaPegada(t), leerSolicitud: f => leerSolicitud(f), zonasBase: b => zonasBase(b), subBase: (b, Z, i) => subBase(b, Z, i), txtDist: m => txtDist(m), tocarEncuadre: () => tocarEncuadre(), ENC, ZON, PMS, practicar: (r, w) => practicar(r, w), pasoDib: a => pasoDib(a), tarjetaDib: e => tarjetaDib(e), marcarDib: (e, x) => marcarDib(e, x), sumaDib: (b, f) => sumaDib(b, f), limpiarDib: a => limpiarDib(a), LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIAS() { return GUIAS; }, crearJuntos: () => crearJuntos(), esconderMsj: s => esconderMsj(s), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, SAL, salidaLista, prepararSalida, limpiarSalidas, repetirRed, recGuardada, cajasSalida, datosDe: it => datos(it), GPS, VOZ, SIM, geoVoz, mirarLindes, pasoVoz, vozACero, vozAdelanto, simularVoz, ponerVoz };
 const numVersion = v => +(/[(]([0-9]+)[)]/.exec(v || '') || [])[1] || 0;
 function avisarVersion() {
@@ -7343,7 +7371,7 @@ const REPASOS = {
     { en: ['#selBase', '#asaCab'], g: 'toque', t: 'Elegir la base', x: { movil: 'Arriba está el nombre de la base: tóquelo para cambiar a otra. A su lado, «Opciones»: base nueva, guardar y abrir. Si la barra está escondida, sale tocando la esquina de arriba a la derecha.', pc: 'Arriba está el nombre de la base: púlselo para cambiar a otra. A su lado, «Opciones»: base nueva, guardar y abrir.' } },
     { en: '#btCandado', g: 'toque', t: 'Quitar el candado', x: 'Una base que ya tiene algo se abre con el candado echado, en blanco, para no cambiar nada sin querer; abierto, se pone verde. Antes de añadir o quitar parcelas, quítelo con un toque.' },
     { en: '#btElegir', g: 'toque', t: 'Añadir y quitar parcelas', x: { movil: 'Un toque y cada parcela que toque en el mapa se añade; otro toque y se quitan; otro más y termina.', pc: 'Con este botón, cada parcela que pulse en el mapa se añade; con el de debajo, se quita. Se termina pulsándolo otra vez.' } },
-    { en: '#btEncuadre', g: 'toque', t: 'Ver la base entera', x: 'Un toque y el mapa se ajusta a todas las parcelas de la base. Si tiene zonas separadas, cada toque pasa a la siguiente.' },
+    { en: '#btEncuadre', g: 'toque', t: 'Ver la base entera', x: 'Un toque y el mapa se ajusta a todas las parcelas de la base. Si tiene zonas separadas, cada toque pasa a la siguiente, y un circulito dice cuál es: A, B, C…' },
     { en: ['#resumenMapa', '.leaflet-control-scale'], solo: 'movil', g: 'toque', t: 'Parcelas, ubicaciones e imprimir', x: 'Toque el resumen de la base, abajo (o la escala del mapa), y sale la barra con sus parcelas, sus ubicaciones e imprimir. Toque un icono, o tire de él hacia arriba, y se abre. Otro toque en el resumen la esconde.', lado: { en: '#asaPanel', x: 'Toque esta pestaña, en el borde, y sale el panel con sus parcelas, sus ubicaciones e imprimir. Deslizándolo a la izquierda se esconde.' } },
     { en: ['.tabs button[data-t="imp"]', '.leaflet-control-scale'], pan: true, g: 'toque', t: 'Imprimir el plano', lado: { x: 'En el panel, la pestaña «Imprimir»: plano y relación de parcelas.' }, x: { movil: 'En esa barra, la impresora: plano y relación de parcelas.', pc: 'En la pestaña «Imprimir»: plano y relación de parcelas.' } }
   ],
@@ -7602,9 +7630,9 @@ const GUIAS = {
     PASO_BASE,
     { entra: () => { TOQUE_MAPA = Date.now(); ENC.c = null; irEjemplo(); }, h: () => ENC.zona === 0 && !!ZON.capa, una: true, en: () => '#btEncuadre', g: 'toque', t: 'Véala entera', prep: verMapa, x: () => 'Aquí solo se ven dos de las cuatro parcelas; las otras dos están lejos. Toque este botón y salen todas.' },
     { lee: true, en: () => 'mapa', g: '', t: 'La distancia', prep: () => { verMapa(); ladoG(); verSepZonas(gZonas()); clearTimeout(ZON.t); }, x: () => `La línea a trazos va de una zona a otra por donde están más cerca: ${txtDist(gZonas().d(0, 1).m)}, de linde a linde y en línea recta.` },
-    { h: () => ENC.zona === 1, una: true, en: () => '#btEncuadre', g: 'toque', t: 'A la zona 1', prep: verMapa, x: () => 'Otro toque en el mismo botón y el mapa va a la primera zona.' },
-    { h: () => ENC.zona === 2, una: true, en: () => '#btEncuadre', g: 'toque', t: 'A la zona 2', prep: verMapa, x: () => ENC.zona === 1 ? `Esta es la zona 1: ${txtZonaG(0)}. Otro toque y pasa a la 2.` : 'Toque otra vez, hasta llegar a la zona 2.' },
-    { entra: () => { GUIA.n0 = gItems().length; }, h: () => modoCampo === 'elegir' || gItems().length > GUIA.n0, en: btAnadirG, g: 'toque', t: 'Añada una parcela aquí', prep: verMapa, x: () => modoCampo === 'quitar' ? 'Ahora está puesto «quitar». Toque otra vez, hasta que arriba diga «Toque para añadir».' : `Esta es la zona 2: ${txtZonaG(1)}. Vamos a añadirle otra parcela: toque el botón de añadir.` },
+    { h: () => ENC.zona === 1, una: true, en: () => '#btEncuadre', g: 'toque', t: 'A la zona A', prep: verMapa, x: () => 'Otro toque en el mismo botón y el mapa va a la primera zona. El circulito del botón dice cuál es.' },
+    { h: () => ENC.zona === 2, una: true, en: () => '#btEncuadre', g: 'toque', t: 'A la zona B', prep: verMapa, x: () => ENC.zona === 1 ? `Esta es la zona A, como dice el circulito del botón: ${txtZonaG(0)}. Otro toque y pasa a la B.` : 'Toque otra vez, hasta llegar a la zona B.' },
+    { entra: () => { GUIA.n0 = gItems().length; }, h: () => modoCampo === 'elegir' || gItems().length > GUIA.n0, en: btAnadirG, g: 'toque', t: 'Añada una parcela aquí', prep: verMapa, x: () => modoCampo === 'quitar' ? 'Ahora está puesto «quitar». Toque otra vez, hasta que arriba diga «Toque para añadir».' : `Esta es la zona B: ${txtZonaG(1)}. Vamos a añadirle otra parcela: toque el botón de añadir.` },
     { h: () => gItems().length > GUIA.n0 && !esperaG(gItems()), una: true, en: () => 'mapa', g: 'toque', t: 'Toque una de al lado', prep: verMapa, x: () => sinRedG() || (gItems().length > GUIA.n0 ? esperaG(gItems()) : '') || zoomG('Una que esté junto a las rojas. No hay que decir de qué zona es: lo sabe el visor.') },
     { lee: true, pan: true, en: () => gZonas().z.length > 1 ? '#totZonas' : '#totales', g: '', t: 'Cada zona, con su superficie', prep: () => { sinModo(); verPanel(gZonas().z.length > 1 ? '#totZonas' : '#totales')(); }, x: () => gZonas().z.length < 2 ? 'Con lo que ha añadido quedan menos de 500 metros entre unas parcelas y otras, así que ahora cuentan como una sola zona.' : `En el panel salen las hectáreas de cada zona, la distancia y si cumple la del decreto, medida desde la principal. La que ha añadido ya cuenta${gZonas().z.length === 2 ? ' en la suya' : ''}, y en total son ${ha(totales().sup)} ha.` },
     { lee: true, pan: true, en: () => '#fldZonas', g: '', t: 'Al imprimir, una hoja por zona', prep: verPanel('#fldZonas', '', 'imp'), x: () => gZonas().z.length < 2 ? 'Cuando hay zonas separadas, cada una sale grande en su hoja, y aquí aparece la opción de ponerlas todas en la misma.' : 'Así cada zona sale grande en su hoja. Aquí se puede añadir delante una hoja con todas, o ponerlas en una sola.' },

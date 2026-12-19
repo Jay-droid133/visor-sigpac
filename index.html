@@ -1038,7 +1038,7 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
 </div>
 <dialog id="dlgOff" aria-labelledby="offTit">
   <h3 id="offTit">Salida al campo, sin cobertura<button type="button" class="q" data-ayuda="ayOff" aria-label="Ayuda" aria-expanded="false">?</button></h3>
-  <div class="hint ay" id="ayOff" hidden><p class="hint"><b>Preparar salida al campo</b> guarda en este aparato lo necesario para trabajar sin cobertura en la base abierta: el mapa y los datos oficiales de los recintos, de la base y de 1 km alrededor. Allí podrá añadir parcelas o recintos, quitarlos y partir parcelas, con su superficie. Al rellenar una fila salen las listas de polígonos y parcelas; la nubecita tachada marca lo que no está guardado y necesita cobertura; en la esquina del número de una parcela de la lista, que esa no está en la salida preparada o se ha quedado sin datos. Al volver la cobertura se comprueban con el SIGPAC. Hágalo con wifi. Mientras se prepara, el resumen de la base (abajo, en el mapa) se llena de verde; si está entero en verde, la salida está lista. Cada salida se borra sola a los 30 días, siempre con cobertura; si la prepara otra vez, se pone al día.</p>
+  <div class="hint ay" id="ayOff" hidden><p class="hint"><b>Panorámica:</b> para ver las zonas desde lejos, el visor guarda solo, sin pedirlo, el mapa cartográfico de toda Extremadura, con más detalle alrededor de cada base que se abre con conexión. No se borra. Sin cobertura, sale donde no hay otra cosa guardada.</p><p class="hint"><b>Preparar salida al campo</b> guarda en este aparato lo necesario para trabajar sin cobertura en la base abierta: el mapa y los datos oficiales de los recintos, de la base y de 1 km alrededor. Si la base tiene zonas separadas, guarda también, con menos detalle y sin datos, el mapa de lo que queda entre ellas. Allí podrá añadir parcelas o recintos, quitarlos y partir parcelas, con su superficie. Al rellenar una fila salen las listas de polígonos y parcelas; la nubecita tachada marca lo que no está guardado y necesita cobertura; en la esquina del número de una parcela de la lista, que esa no está en la salida preparada o se ha quedado sin datos. Al volver la cobertura se comprueban con el SIGPAC. Hágalo con wifi. Mientras se prepara, el resumen de la base (abajo, en el mapa) se llena de verde; si está entero en verde, la salida está lista. Cada salida se borra sola a los 30 días, siempre con cobertura; si la prepara otra vez, se pone al día.</p>
   <p class="hint">Los otros dos botones guardan solo el mapa, sin los datos de alrededor, y no se borran solos. El mapa lleva, del zoom 13 al 18, la ortofoto PNOA, el mapa topográfico y la cartografía del IGN, y los recintos y parcelas SIGPAC (lindes y números).</p>
   <p class="hint">El parcelario de Catastro no se guarda: sus condiciones de uso prohíben descargarlo con peticiones sucesivas.</p></div>
   <div class="btns"><button class="btn pri" id="offSalida" type="button">Preparar salida al campo</button></div>
@@ -1202,7 +1202,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '19/12/2026 (198)';
+const VERSION = '19/12/2026 (199)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1320,9 +1320,10 @@ function juntarPestanas() {
 }
 function escribirEstado() { juntarPestanas(); const ok = lsSet(LS.estado, S); notarPest(); return ok; }
 window.addEventListener('storage', e => { if (e.key === LS.estado && e.newValue && !tGuardar) juntarPestanas(); });
+const YA = {};
 function guardar() {
   for (const b of Object.values(S.bases)) { b.nombre = nombreAuto(b); const h = huella(b); if (HUELLAS[b.id] !== h) { HUELLAS[b.id] = h; b.modificada = Date.now(); } }
-  notarHist(); marcarSinGrabar();
+  notarHist(); marcarSinGrabar(); if (YA.pano) YA.pano();
   clearTimeout(tGuardar); tGuardar = setTimeout(() => { tGuardar = null; escribirEstado(); }, 150);
 }
 const HIST = {};
@@ -2663,7 +2664,8 @@ function pintarTotales() {
 }
 
 const HAY_MAPA = typeof window.L !== 'undefined';
-const OFF = { db: null, n: 0 };
+const OFF = { db: null, n: 0, p: 0 };
+try { OFF.p = +localStorage.getItem('bts.pano.v1') || 0; } catch (e) { }
 var SAL = { l: new Map(), va: null };
 try { OFF.n = +localStorage.getItem('bts.off.v1') || 0; } catch (e) { }
 function dbOff() {
@@ -2690,7 +2692,7 @@ if (HAY_MAPA) {
 if (HAY_MAPA) {
   const crearTesela = L.TileLayer.prototype.createTile;
   L.TileLayer.include({ createTile(coords, done) {
-    if (!OFF.n || this.options.sinOffline) return crearTesela.call(this, coords, done);
+    if ((!OFF.n && !OFF.p) || this.options.sinOffline) return crearTesela.call(this, coords, done);
     const tile = document.createElement('img');
     L.DomEvent.on(tile, 'load', L.Util.bind(this._tileOnLoad, this, done, tile));
     let ampliar = true;
@@ -2698,10 +2700,11 @@ if (HAY_MAPA) {
     L.DomEvent.on(tile, 'error', e => {
       if (!ampliar) return fallo(e);
       ampliar = false;
-      teselaAmpliada(this, coords).then(u => { if (!u) return fallo(e); verBlob(tile, u); }, () => fallo(e));
+      teselaAmpliada(this, coords).then(u => u || teselaCarto(this, coords)).then(u => { if (!u) return fallo(e); verBlob(tile, u); }, () => fallo(e));
     });
     tile.alt = ''; tile.setAttribute('role', 'presentation');
     const url = this.getTileUrl(coords);
+    if (!OFF.n) { tile.src = url; return tile; }
     buscarGuardada(urlsTesela(this, coords, url)).then(bl => {
       if (!bl) { tile.src = url; return; }
       verBlob(tile, URL.createObjectURL(bl));
@@ -2717,6 +2720,11 @@ function urlsTesela(capa, c, url) {
 }
 const buscarGuardada = cand => { const b = i => i >= cand.length ? Promise.resolve(null) : idb('teselas', 'readonly', s => s.get(cand[i])).then(bl => bl || b(i + 1)); return b(0); };
 function verBlob(tile, u) { tile.dataset.off = '1'; tile.addEventListener('load', () => URL.revokeObjectURL(u), { once: true }); tile.src = u; }
+let CARTO = null;
+async function teselaCarto(capa, c) {
+  if (capa instanceof L.TileLayer.WMS || !capa.options.urlsOff) return null; if (!CARTO) CARTO = capaIGN();
+  const bl = await buscarGuardada(urlsTesela(CARTO, c)); return bl ? URL.createObjectURL(bl) : teselaAmpliada(CARTO, c);
+}
 async function teselaAmpliada(capa, c) {
   for (let dz = 1; dz <= 6 && c.z - dz >= 0; dz++) {
     const k = 2 ** dz, p = L.point(Math.floor(c.x / k), Math.floor(c.y / k)); p.z = c.z - dz;
@@ -5342,7 +5350,7 @@ async function descargarZona(bb, nombre) {
     })));
     if (descargando.parar) z.urls = urls.slice(0, hechas);
     await idb('zonas', 'readwrite', s => s.put(z));
-    OFF.n = (await idb('zonas', 'readonly', s => s.count())) || 0; try { localStorage.setItem('bts.off.v1', OFF.n); } catch (e) { }
+    OFF.n = ((await idb('zonas', 'readonly', s => s.getAllKeys())) || []).filter(k => k !== 'pano').length; try { localStorage.setItem('bts.off.v1', OFF.n); } catch (e) { }
     prog.textContent = `${descargando.parar ? 'Parado. ' : ''}Guardada ${cq(nombre)}: ${hechas - z.fallos} imágenes, ${mb(z.bytes)}.${z.fallos ? ` ${z.fallos} no se han podido descargar; puede repetirlo más tarde (lo ya guardado no se vuelve a bajar).` : ''}`;
   } catch (e) { prog.textContent = 'No se ha podido guardar la zona: ' + (e && e.message || e) + '. Puede que el aparato no tenga espacio.'; }
   finally { descargando = null; apagar(); botonesOff(false); pintarZonas(); }
@@ -5355,6 +5363,18 @@ function cajasSalida(b) {
   for (const p of b.puntos) if (!l.some(x => ampliarM(x, SAL_CERCA).contains([p.lat, p.lon]))) l.push(L.latLngBounds([[p.lat, p.lon], [p.lat, p.lon]]));
   return l;
 }
+const SAL_ENTRE = 1500;
+function urlsEntre(cajas, urls) {
+  if (cajas.length < 2) return []; const ya = new Set(urls), todo = cajas.reduce((a, x) => a.extend(x), L.latLngBounds([])), no = todo.getNorthWest(), lado = Math.max(no.distanceTo(todo.getNorthEast()), no.distanceTo(todo.getSouthWest())); if (lado > 40000) return [];
+  for (const z of [15, 14, 13]) {
+    const a = map.project(no, z), d = map.project(todo.getSouthEast(), z); if ((d.x - a.x) * (d.y - a.y) / 65536 * 5 > 2 * SAL_ENTRE) continue;
+    const l = [...new Set([...urlsZona(todo, [13, z]), ...urlsZona(ampliarM(todo, lado * 0.7), [11, 13]).filter(u => !u.includes('/mvt/'))])].filter(u => !ya.has(u)); if (l.length <= SAL_ENTRE) return l;
+  }
+  return [];
+}
+const PANORAMICA = [[60000, 6, 11], [30000, 12, 12], [15000, 13, 13]];
+const urlsCarto = (bb, a, z) => { const l = []; for (; a <= z; a++) { const p = map.project(bb.getNorthWest(), a).divideBy(256).floor(), q = map.project(bb.getSouthEast(), a).divideBy(256).floor(); for (let x = p.x; x <= q.x; x++) for (let y = p.y; y <= q.y; y++) l.push(`https://tms-ign-base.idee.es/1.0.0/IGNBaseTodo/${a}/${x}/${2 ** a - 1 - y}.jpeg`); } return l; };
+function urlsPanoramica(cajas, urls) { const ya = new Set(urls); return [...new Set(cajas.flatMap(x => PANORAMICA.flatMap(([m, a, z]) => urlsCarto(ampliarM(x, m), a, z))))].filter(u => !ya.has(u)); }
 async function datosSalida(cajas, suyas, t, paso) {
   const K = q => [q.provincia, q.municipio, q.agregado || 0, q.zona || 0, q.poligono, q.parcela].map(Number), F = new Map(), M = new Map(), P = new Map(), fuera = [];
   const mete = (k, v, f) => { let x = F.get(k); if (!x) F.set(k, x = { v, r: new Map() }); x.r.set(+f.properties.recinto, f); };
@@ -5404,9 +5424,10 @@ async function prepararSalida(sigue) {
   const cajas = l.map(x => ampliarM(x, SAL_M)), junta = fs => [...new Set(fs.flat())]; let urls = junta(cajas.map(x => urlsZona(x))), menos = false;
   if (urls.length > 8000) { menos = true; urls = junta([...cajas.map(x => urlsZona(x, [13, 17])), ...l.map(x => urlsZona(ampliarM(x, SAL_CERCA), [18, 18]))]); }
   if (urls.length > SAL_MAX) { toast(`La base abarca demasiado terreno para guardarlo entero (${urls.length.toLocaleString('es-ES')} imágenes). Guarde solo el mapa de la parte a la que va, con «la vista actual».`, 'warn', 12000); return; }
+  const entre = urlsEntre(cajas, urls); urls = urls.concat(entre); urls = urls.concat(urlsPanoramica(cajas, urls));
   const pesa = urls.length * 0.012 + 3; let libre = Infinity; try { const e = await navigator.storage.estimate(); libre = (e.quota - e.usage) / 1048576; } catch (e) {  }
   if (libre < pesa * 1.3 && sigue !== true) { toast(`En este aparato no queda sitio: hacen falta unos ${Math.round(pesa)} MB. Borre algo de la lista de lo guardado.`, 'err', 12000); return; }
-  if (sigue !== true && !confirm(`Salida al campo: ${b.nombre}.\n\nSe guardan en este aparato el mapa (${urls.length.toLocaleString('es-ES')} imágenes, unos ${Math.round(pesa)} MB) y los datos de las parcelas, de la base y de 1 km alrededor.${menos ? ' Es mucho terreno: el máximo detalle, solo hasta 300 m de la base.' : ''}\n\nMejor con wifi. Mientras tanto la pantalla se queda encendida; si la bloquea o cambia de aplicación, sigue al volver al visor. ¿Seguir?`)) return;
+  if (sigue !== true && !confirm(`Salida al campo: ${b.nombre}.\n\nSe guardan en este aparato el mapa (${urls.length.toLocaleString('es-ES')} imágenes, unos ${Math.round(pesa)} MB) y los datos de las parcelas, de la base y de 1 km alrededor, y una panorámica de la comarca en el mapa cartográfico.${entre.length ? ' También, con menos detalle, el mapa del terreno que queda entre las zonas.' : ''}${menos ? ' Es mucho terreno: el máximo detalle, solo hasta 300 m de la base.' : ''}\n\nMejor con wifi. Mientras tanto la pantalla se queda encendida; si la bloquea o cambia de aplicación, sigue al volver al visor. ¿Seguir?`)) return;
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
   const prog = $('#offProg'), t = Date.now(), todo = cajas.reduce((a, x) => a.extend(x), L.latLngBounds([])), suyas = [...new Map(b.items.map(it => [clave(it), it])).values()];
   const z = { id: uid(), nombre: b.nombre, fecha: t, b: [todo.getSouth(), todo.getWest(), todo.getNorth(), todo.getEast()], urls, bytes: 0, fallos: 0, salida: b.id, claves: [], propias: suyas.length, faltan: [] };
@@ -5451,7 +5472,7 @@ async function abreSinRed() {
   try { const c = await caches.open('bts-pagina-v1'); return !!(await c.match('./')); } catch (e) { return false; }
 }
 async function contarZonas() {
-  const zs = (await idb('zonas', 'readonly', s => s.getAll())) || []; OFF.n = zs.length; try { localStorage.setItem('bts.off.v1', OFF.n); } catch (e) { }
+  const zs = ((await idb('zonas', 'readonly', s => s.getAll())) || []).filter(z => z.id !== 'pano'); OFF.n = zs.length; try { localStorage.setItem('bts.off.v1', OFF.n); } catch (e) { }
   SAL.l = new Map(zs.filter(z => z.salida).sort((a, c) => a.fecha - c.fecha).map(z => [z.salida, { ok: !z.parada && !z.fallos && !z.faltan.length, claves: new Set(z.claves) }])); pintarSalida();
 }
 async function limpiarSalidas() {
@@ -5465,11 +5486,31 @@ async function limpiarSalidas() {
 setTimeout(() => { limpiarSalidas().catch(() => {}); }, 9000);
 setTimeout(() => { retomarSalida().catch(() => {}); }, 2500);
 if (OFF.n) contarZonas().catch(() => {});
+const EXTREMADURA = [[37.94, -7.55], [40.49, -4.65]];
+const PANO = { t: null, ms: 15000, va: false, k: '' };
+function panoLuego() { if (!map || window.__btsAbrirLibre) return; clearTimeout(PANO.t); PANO.t = setTimeout(() => { guardarPanoramica().catch(() => {}); }, PANO.ms); }
+async function guardarPanoramica() {
+  const b = base(), red = navigator.connection; if (PANO.va || navigator.onLine === false || document.hidden || b.prac || (red && red.saveData)) return 0;
+  if (descargando || MED.on || totales(b).carg) { panoLuego(); return 0; }
+  const cajas = cajasSalida(b), k = JSON.stringify(cajas.map(x => [x.getSouth(), x.getWest(), x.getNorth(), x.getEast()].map(v => Math.round(v * 50)))); if (k === PANO.k) return 0;
+  const lee = async () => (await idb('zonas', 'readonly', s => s.get('pano'))) || { id: 'pano', nombre: 'Panorámica', fecha: Date.now(), b: [0, 0, 0, 0], urls: [], bytes: 0, fallos: 0 };
+  PANO.va = true; const si = []; let bytes = 0, mal = 0;
+  try {
+    const ya = new Set((await lee()).urls), us = [...new Set([...urlsCarto(L.latLngBounds(EXTREMADURA), 6, 11), ...urlsPanoramica(cajas, [])])].filter(u => !ya.has(u)); if (!us.length) { PANO.k = k; return 0; }
+    try { const e = await navigator.storage.estimate(); if (e.quota - e.usage < 100 * 1048576) return 0; } catch (e) {  }
+    const lim = limitador(2); await Promise.all(us.map(u => lim(async () => { if (mal > 8 || descargando || document.hidden) { mal++; return; }
+      try { let bl = await idb('teselas', 'readonly', s => s.get(u)); if (!bl) { const r = await fetch(u, { priority: 'low' }); if (!r.ok) throw new Error('HTTP ' + r.status); bl = await r.blob(); await idb('teselas', 'readwrite', s => s.put(bl, u)); } si.push(u); bytes += bl.size; } catch (e) { mal++; } })));
+    if (si.length) { const z = await lee(); z.urls = [...new Set([...z.urls, ...si])]; z.bytes += bytes; z.fecha = Date.now(); await idb('zonas', 'readwrite', s => s.put(z)); OFF.p = z.urls.length; try { localStorage.setItem('bts.pano.v1', OFF.p); } catch (e) { } }
+    if (!mal) PANO.k = k; return si.length;
+  } finally { PANO.va = false; }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) panoLuego(); });
+setTimeout(() => { YA.pano = panoLuego; panoLuego(); }, 0);
 async function pintarZonas() {
   const ul = $('#offLista');
   try {
     const zs = ((await idb('zonas', 'readonly', s => s.getAll())) || []).sort((a, c) => c.fecha - a.fecha);
-    ul.innerHTML = zs.length ? zs.map(z => `<li data-id="${z.id}"><span><b>${z.salida ? 'Salida: ' : ''}${esc(z.nombre)}</b><br>${fechaHora(z.fecha)} · ${z.salida ? `${(z.claves || []).length.toLocaleString('es-ES')} parcelas` : `${(z.urls.length - z.fallos).toLocaleString('es-ES')} imágenes`} · ${mb(z.bytes)}${z.salida ? `<br>${z.parada || z.fallos || (z.faltan || []).length ? '<b class="inc">Sin completar</b> · ' : ''}se borra sola el ${diaBorra(z)}` : ''}</span><button data-a="ver" type="button">Ver</button><button data-a="del" class="del" type="button">Borrar</button></li>`).join('')
+    ul.innerHTML = zs.length ? zs.map(z => z.id === 'pano' ? `<li><span><b>Panorámica de Extremadura</b><br>Mapa cartográfico · ${z.urls.length.toLocaleString('es-ES')} imágenes · ${mb(z.bytes)}<br>Se guarda sola, con más detalle alrededor de cada base que abre</span></li>` : `<li data-id="${z.id}"><span><b>${z.salida ? 'Salida: ' : ''}${esc(z.nombre)}</b><br>${fechaHora(z.fecha)} · ${z.salida ? `${(z.claves || []).length.toLocaleString('es-ES')} parcelas` : `${(z.urls.length - z.fallos).toLocaleString('es-ES')} imágenes`} · ${mb(z.bytes)}${z.salida ? `<br>${z.parada || z.fallos || (z.faltan || []).length ? '<b class="inc">Sin completar</b> · ' : ''}se borra sola el ${diaBorra(z)}` : ''}</span><button data-a="ver" type="button">Ver</button><button data-a="del" class="del" type="button">Borrar</button></li>`).join('')
       : '<li><span class="hint">Ninguna.</span></li>';
   } catch (e) { ul.innerHTML = '<li><span class="hint">El almacenamiento del aparato no está disponible en este navegador.</span></li>'; }
 }
@@ -6512,7 +6553,7 @@ function cambiarBase(nueva) {
   histDe(base()); candadoDeBase();
   pintarBases(); pintarTitulo(); pintarDatos(); pintar();
   base().items.forEach(it => cargarParcela(it));
-  setTimeout(() => { retomarSalida().catch(() => {}); }, 2500);
+  panoLuego(); setTimeout(() => { retomarSalida().catch(() => {}); }, 2500);
   if (nueva) encuadrarAlLlegar(S.cur); else setTimeout(encuadrar, 300);
 }
 $('#menuBase').addEventListener('click', e => {
@@ -7255,7 +7296,7 @@ base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { cambiarLetra: (i, j) => cambiarLetra(i, j), retomarSalida: () => retomarSalida(), borrarZona: id => borrarZona(id), reglaZonas: (b, Z) => reglaZonas(b, Z), txtRegla: q => txtRegla(q), coordDeTexto: t => coordDeTexto(t), quitarResaltes: a => quitarResaltes(a), PUNT, PVM, metrosDib: (P, c) => metrosDib(P, c), finLin: z => finLin(z), recintoAqui: (a, o) => recintoAqui(a, o), juntarPestanas: () => juntarPestanas(), clave: x => clave(x), PEST, escribirNota: (a, o, n) => escribirNota(a, o, n), trozoEn: (a, o) => trozoEn(a, o), txtVa: p => txtVa(p), dibApretado, dibDeApretado, conBorde: () => conBorde(), urlGuardarSP: (b, n) => urlGuardarSP(b, n), guardarEnSP: b => guardarEnSP(b), tablaPegada: t => tablaPegada(t), leerSolicitud: f => leerSolicitud(f), zonasBase: b => zonasBase(b), subBase: (b, Z, i) => subBase(b, Z, i), txtDist: m => txtDist(m), tocarEncuadre: pasa => tocarEncuadre(pasa), encuadrar: z => encuadrar(z), pintarTotales: () => pintarTotales(), ENC, ZON, PMS, practicar: (r, w) => practicar(r, w), pasoDib: a => pasoDib(a), tarjetaDib: e => tarjetaDib(e), marcarDib: (e, x) => marcarDib(e, x), sumaDib: (b, f) => sumaDib(b, f), limpiarDib: a => limpiarDib(a), LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIAS() { return GUIAS; }, crearJuntos: () => crearJuntos(), esconderMsj: s => esconderMsj(s), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { PANO, salidaUrls: () => { const c = cajasSalida(base()).map(x => ampliarM(x, SAL_M)), u = [...new Set(c.flatMap(x => urlsZona(x)))]; return { u, e: urlsEntre(c, u), p: urlsPanoramica(c, u) }; }, cambiarLetra: (i, j) => cambiarLetra(i, j), retomarSalida: () => retomarSalida(), borrarZona: id => borrarZona(id), reglaZonas: (b, Z) => reglaZonas(b, Z), txtRegla: q => txtRegla(q), coordDeTexto: t => coordDeTexto(t), quitarResaltes: a => quitarResaltes(a), PUNT, PVM, metrosDib: (P, c) => metrosDib(P, c), finLin: z => finLin(z), recintoAqui: (a, o) => recintoAqui(a, o), juntarPestanas: () => juntarPestanas(), clave: x => clave(x), PEST, escribirNota: (a, o, n) => escribirNota(a, o, n), trozoEn: (a, o) => trozoEn(a, o), txtVa: p => txtVa(p), dibApretado, dibDeApretado, conBorde: () => conBorde(), urlGuardarSP: (b, n) => urlGuardarSP(b, n), guardarEnSP: b => guardarEnSP(b), tablaPegada: t => tablaPegada(t), leerSolicitud: f => leerSolicitud(f), zonasBase: b => zonasBase(b), subBase: (b, Z, i) => subBase(b, Z, i), txtDist: m => txtDist(m), tocarEncuadre: pasa => tocarEncuadre(pasa), encuadrar: z => encuadrar(z), pintarTotales: () => pintarTotales(), ENC, ZON, PMS, practicar: (r, w) => practicar(r, w), pasoDib: a => pasoDib(a), tarjetaDib: e => tarjetaDib(e), marcarDib: (e, x) => marcarDib(e, x), sumaDib: (b, f) => sumaDib(b, f), limpiarDib: a => limpiarDib(a), LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIAS() { return GUIAS; }, crearJuntos: () => crearJuntos(), esconderMsj: s => esconderMsj(s), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, SAL, salidaLista, prepararSalida, limpiarSalidas, repetirRed, recGuardada, cajasSalida, datosDe: it => datos(it), GPS, VOZ, SIM, geoVoz, mirarLindes, pasoVoz, vozACero, vozAdelanto, simularVoz, ponerVoz };
 const numVersion = v => +(/[(]([0-9]+)[)]/.exec(v || '') || [])[1] || 0;
 function avisarVersion() {

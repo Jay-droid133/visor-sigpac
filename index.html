@@ -103,6 +103,7 @@ h2:first-child{margin-top:2px}
 .fld>span{font-size:12.5px;color:var(--mut)}
 input[type=text],input[type=number],select,textarea{border:1px solid #b9c1c8;border-radius:6px;padding:8px 9px;background:#fff;font-size:16px;width:100%}
 textarea{resize:vertical;min-height:84px;font-family:Consolas,"Cascadia Mono",ui-monospace,monospace}
+#inNotas{font-family:inherit;line-height:1.4;field-sizing:content;max-height:60vh;box-sizing:border-box}
 details.adv{margin:8px 0;font-size:14px}
 details.adv summary{cursor:pointer;color:var(--mut)}
 .btn{border:1px solid #b9c1c8;background:#fff;border-radius:6px;padding:8px 12px;min-height:40px;font-weight:600;font-size:14px}
@@ -955,6 +956,9 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
         <button class="btn del" id="btVaciar">Vaciar lista</button>
       </div>
       <div id="totales"></div>
+      <h2>Notas<button type="button" class="q" data-ayuda="ayNotas" aria-label="Ayuda" aria-expanded="false">?</button></h2>
+      <p class="hint ay" id="ayNotas" hidden>Lo que quiera recordar de esta base. Cada base tiene las suyas: se guardan solas en este navegador y van con ella a SharePoint y al archivo (.json). No salen en el plano ni en la relación. Se puede escribir también con el candado echado.</p>
+      <textarea id="inNotas" maxlength="5000" aria-label="Notas de esta base" placeholder="Notas de esta base"></textarea>
     </section>
 
     <section class="pane" id="p-pts">
@@ -1204,7 +1208,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '19/12/2026 (201)';
+const VERSION = '19/12/2026 (202)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1270,11 +1274,13 @@ let S = lsGet(LS.estado);
 let ESTADO_ROTO = false;
 try { const t = localStorage.getItem(LS.estado); if (t && (!S || typeof S !== 'object')) { ESTADO_ROTO = true; localStorage.setItem('bts.estado.roto', t); } } catch (e) {  }
 function limpiarZl(z) { if (!z || typeof z !== 'object') return null; const r = {}; for (const [k, v] of Object.entries(z)) if (/^\d+(-\d+){5}$/.test(k) && Number.isInteger(v) && v >= 0 && v < 1000) r[k] = v; return Object.keys(r).length ? r : null; }
+function ponerNot(b, t) { t = typeof t === 'string' ? t.slice(0, 5000) : ''; if (t.trim()) b.not = t; else delete b.not; }
 function sanearBase(b) {
   b.items = (Array.isArray(b.items) ? b.items : []).filter(x => x && typeof x === 'object' && +x.pol && +x.par);
   b.puntos = (Array.isArray(b.puntos) ? b.puntos : []).filter(p => p && typeof p === 'object' && p.lat != null && p.lon != null && isFinite(p.lat) && isFinite(p.lon));
   if (b.dib) { b.dib = (Array.isArray(b.dib) ? b.dib : []).filter(t => t && Array.isArray(t.p) && t.p.length); if (!b.dib.length) delete b.dib; }
   if (b.zl) { const z = limpiarZl(b.zl); if (z) b.zl = z; else delete b.zl; }
+  ponerNot(b, b.not);
   return b;
 }
 const YA_USADO = !!S;
@@ -1298,7 +1304,7 @@ if (!S.bases[S.cur]) S.cur = Object.keys(S.bases)[0];
 for (const b of Object.values(S.bases)) if (!b.fij && b.items.some(x => x.est)) b.fij = b.modificada || Date.now();
 const base = () => S.bases[S.cur];
 let tGuardar = null;
-const huella = b => JSON.stringify([b.nombre, b.titulo, b.sol || '', b.tit || '', b.rega || '', b.fin || '', b.etq || '', b.fij || 0, b.items.map(x => [x.ord, x.p, x.m, x.a, x.z, x.pol, x.par, x.rec || 0, x.est || '']), b.puntos, b.dib || 0].concat(b.dib && b.dibSb ? [1] : [], b.zl ? [b.zl] : []));
+const huella = b => JSON.stringify([b.nombre, b.titulo, b.sol || '', b.tit || '', b.rega || '', b.fin || '', b.etq || '', b.fij || 0, b.items.map(x => [x.ord, x.p, x.m, x.a, x.z, x.pol, x.par, x.rec || 0, x.est || '']), b.puntos, b.dib || 0].concat(b.dib && b.dibSb ? [1] : [], b.zl ? [b.zl] : [], b.not ? ['n' + b.not] : []));
 const HUELLAS = {};
 for (const b of Object.values(S.bases)) { if (!b.modificada) b.modificada = b.creada || Date.now(); HUELLAS[b.id] = huella(b); }
 if (!S.ajustes.dibSbYa) { S.ajustes.dibSbYa = true; if (S.ajustes.dibHalo === false) { for (const b of Object.values(S.bases)) if (b.dib && b.dib.length) b.dibSb = 1; setTimeout(() => guardar(), 0); } }
@@ -1357,8 +1363,8 @@ function botonesHist() {
   for (const [s, v] of [['#btDeshacer', H.pila.length], ['#btRehacer', H.rehacer.length], ['#chipCampo .des', H.pila.length], ['#chipCampo .reh', H.rehacer.length]]) { const e = document.querySelector(s); if (e) e.disabled = !v; }
 }
 function guardarYa() { guardar(); clearTimeout(tGuardar); tGuardar = null; return escribirEstado(); }
-const baseVacia = b => !b.items.length && !b.puntos.length && !(b.dib && b.dib.length) && !b.sol && !b.tit && !b.rega && !b.fin;
-const conDib = b => b.dib && b.dib.length ? ' y un dibujo' : '';
+const baseVacia = b => !b.items.length && !b.puntos.length && !(b.dib && b.dib.length) && !b.sol && !b.tit && !b.rega && !b.fin && !b.not;
+const conDib = b => (b.dib && b.dib.length ? ' y un dibujo' : '') + (b.not ? ', con notas' : '');
 const sinGrabar = b => !!S.ajustes.paUrl && !b.prac && !baseVacia(b) && b.sp !== b.modificada;
 function marcarSinGrabar() {
   const bt = $('#btSinGrabar'), sel = $('#selBase'); if (!bt || !sel) return;
@@ -6571,7 +6577,7 @@ $('#menuBase').addEventListener('click', e => {
     S.cur = Object.keys(S.bases)[0]; guardar(); cambiarBase();
   }
   if (m === 'exportar') {
-    const out = { formato: 'base-territorial-sigpac', version: 1, guardado: new Date().toISOString(), base: { nombre: b.nombre, etq: b.etq || '', titulo: b.titulo, sol: b.sol || '', tit: b.tit || '', rega: b.rega || '', fin: b.fin || '', fij: b.fij, creada: b.creada, items: b.items, puntos: b.puntos, dib: b.dib, dibSb: b.dibSb } };
+    const out = { formato: 'base-territorial-sigpac', version: 1, guardado: new Date().toISOString(), base: { nombre: b.nombre, etq: b.etq || '', titulo: b.titulo, sol: b.sol || '', tit: b.tit || '', rega: b.rega || '', fin: b.fin || '', fij: b.fij, creada: b.creada, items: b.items, puntos: b.puntos, dib: b.dib, dibSb: b.dibSb, zl: b.zl, not: b.not } };
     descargar(`${nombreArchivo(b.nombre)}_${sello()}.json`, JSON.stringify(out, null, 1), 'application/json');
   }
   if (m === 'importar') $('#fileImp').click();
@@ -6630,7 +6636,7 @@ $('#fileImp').onchange = async e => {
       .map(x => Object.assign({ id: uid(), ord: ent(x.ord), p: ent(x.p), m: ent(x.m), mn: String(x.mn || ''), a: ent(x.a), z: ent(x.z), pol: ent(x.pol), par: ent(x.par) }, ent(x.rec) ? { rec: ent(x.rec) } : {}, EST.includes(x.est) ? { est: x.est } : {}));
     nb.puntos = (Array.isArray(src.puntos) ? src.puntos : []).filter(p => p && isFinite(p.lat) && isFinite(p.lon))
       .map(p => Object.assign({ id: uid(), tipo: TIPOS[p.tipo] ? p.tipo : 'otro', desc: String(p.desc || ''), lat: +p.lat, lon: +p.lon, prec: p.prec == null ? null : +p.prec, origen: ['gps', 'mapa', 'utm'].includes(p.origen) ? p.origen : 'mapa', fecha: +p.fecha || Date.now() }, p.tipo === 'nota' ? leerVa(p.va) : null));
-    { const d = limpiarDib(src.dib); if (d.length) { nb.dib = d; if (src.dibSb) nb.dibSb = 1; } } { const z = limpiarZl(src.zl); if (z) nb.zl = z; }
+    { const d = limpiarDib(src.dib); if (d.length) { nb.dib = d; if (src.dibSb) nb.dibSb = 1; } } { const z = limpiarZl(src.zl); if (z) nb.zl = z; } ponerNot(nb, src.not);
     if (+src.fij) nb.fij = +src.fij; else if (nb.items.some(x => x.est)) nb.fij = Date.now();
     ponerDibujo(false); S.bases[nb.id] = nb; S.cur = nb.id; guardar(); cambiarBase(true);
     toast(`Abierta ${cq(nb.nombre)}: ${nb.items.length} parcelas y ${nb.puntos.length} puntos${conDib(nb)}.`);
@@ -6641,11 +6647,11 @@ const MAX_URL = 4000;
 const MAX_PEGAR = 60000;
 const b64url = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const deB64url = t => { const s = atob(t.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((t.length + 3) % 4)); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
-const V_PAQ = 3;
+const V_PAQ = 4;
 async function flujo(u8, Cls, modo) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new Cls(modo))).arrayBuffer()); }
 async function empaquetar(b, nivel = 0) {
   const anc = [...new Set([b.sp].concat(b.anc || []))].filter(x => x > 0 && x !== b.modificada).map(x => (+x).toString(36)).join('.');
-  const zl = b.zl ? b.items.map(it => b.zl[clave(it)] == null ? '' : b.zl[clave(it)]).join() : '', o = { f: 'bts', v: /\d/.test(zl) ? V_PAQ : 2, zl: /\d/.test(zl) ? zl : undefined,  an: anc || undefined, id: b.id, n: b.nombre, e: b.etq || undefined, t: b.titulo && b.titulo !== b.nombre ? b.titulo : undefined, mod: b.modificada || Date.now(), c: b.creada,
+  const zl = b.zl ? b.items.map(it => b.zl[clave(it)] == null ? '' : b.zl[clave(it)]).join() : '', o = { f: 'bts', v: b.not ? 4 : /\d/.test(zl) ? 3 : 2, nt: b.not || undefined, zl: /\d/.test(zl) ? zl : undefined,  an: anc || undefined, id: b.id, n: b.nombre, e: b.etq || undefined, t: b.titulo && b.titulo !== b.nombre ? b.titulo : undefined, mod: b.modificada || Date.now(), c: b.creada,
     s: b.sol || undefined, ti: b.tit || undefined, r: b.rega || undefined, fi: b.fin || undefined, fj: b.fij || undefined,
     it: b.items.map(x => [x.ord, x.p, x.m, x.a, x.z, x.pol, x.par, x.mn || ''].concat(x.rec || x.est ? [x.rec || 0] : [], x.est ? [x.est === 'nueva' ? 'n' : 'q'] : [])),
     pt: b.puntos.map(p => [p.tipo, p.desc || '', +(+p.lat).toFixed(7), +(+p.lon).toFixed(7), p.prec == null ? null : Math.round(p.prec * 10) / 10, p.origen, p.fecha].concat(p.tipo === 'nota' && p.va ? [p.va] : [])), di: b.dib && b.dib.length && !nivel ? dibAPaquete(b.dib) : undefined, dj: b.dib && b.dib.length && nivel ? dibApretado(b.dib, nivel) : undefined, ds: b.dib && b.dib.length && b.dibSb ? 1 : undefined };
@@ -6667,7 +6673,7 @@ async function desempaquetar(t) {
   if (+o.v > 1) r.anc = String(o.an || '').split('.').map(x => parseInt(x, 36)).filter(x => x > 0);
   if (+o.fj) r.fij = +o.fj; else if (r.items.some(x => x.est)) r.fij = r.modificada || Date.now();
   { const d = o.dj ? dibDeApretado(String(o.dj)) : dibDePaquete(o.di); if (d.length) { r.dib = d; if (o.ds) r.dibSb = 1; } }
-  if (NOMBRE_VIEJO.test(r.titulo)) r.titulo = '';
+  ponerNot(r, o.nt); if (NOMBRE_VIEJO.test(r.titulo)) r.titulo = '';
   r.nombre = nombreAuto(r); return r;
 }
 function resumenSP(b) {
@@ -6934,7 +6940,8 @@ pintarTitulo();
 $('#inTitulo').oninput = e => { base().titulo = e.target.value.trim() ? e.target.value : ''; guardar(); };
 function nombreCambiado() { guardar(); pintarBases(); pintarTitulo(); $('#hListaTxt').textContent = `Parcelas de ${cq(base().nombre)} (${base().items.length})`; }
 function irADatos() { cambiarBase(); const t = $('.tabs button[data-t=parc]'); if (t) t.click(); if (esMovil()) abrirPanel(true); setTimeout(() => $('#inSol').focus(), 350); }
-function pintarDatos() { CAMPOS.forEach(([k]) => { $('#in' + k[0].toUpperCase() + k.slice(1)).value = base()[k] || ''; }); pintarRega(); }
+function pintarDatos() { CAMPOS.forEach(([k]) => { $('#in' + k[0].toUpperCase() + k.slice(1)).value = base()[k] || ''; }); const n = $('#inNotas'); if (n.value !== (base().not || '')) n.value = base().not || ''; pintarRega(); }
+$('#inNotas').oninput = e => { ponerNot(base(), e.target.value); guardar(); };
 CAMPOS.forEach(([k]) => { if (k !== 'rega') $('#in' + k[0].toUpperCase() + k.slice(1)).oninput = e => {
   const i = e.target;
   if (MAYUS.includes(k)) { const s = i.selectionStart, f = i.selectionEnd, v = i.value.toLocaleUpperCase('es'); if (v !== i.value) { i.value = v; try { i.setSelectionRange(s, f); } catch (er) { } } }

@@ -951,8 +951,9 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
           <label class="fld"><span>Y (m)</span><input type="number" id="utmY" inputmode="decimal" placeholder="4345678"></label>
           <label class="fld" style="flex:0 0 72px"><span>Huso</span><select id="utmH"><option>29</option><option>30</option><option>31</option></select></label>
         </div>
-        <div class="btns" style="align-items:center"><button class="btn pri" id="utmOk">Guardar punto</button><button class="btn" id="utmNo">Cancelar</button><button type="button" class="q" data-ayuda="ayUtm" aria-label="Ayuda" aria-expanded="false">?</button></div>
-        <p class="hint ay" id="ayUtm" hidden>Coordenadas UTM en ETRS89 (las del SIGPAC y el Catastro).</p>
+        <div id="utmMsg" role="status"></div>
+        <div class="btns" style="align-items:center"><button class="btn dark" id="utmPegar">Pegar</button><button class="btn pri" id="utmOk">Guardar punto</button><button class="btn" id="utmNo">Cancelar</button><button type="button" class="q" data-ayuda="ayUtm" aria-label="Ayuda" aria-expanded="false">?</button></div>
+        <p class="hint ay" id="ayUtm" hidden>Coordenadas UTM en ETRS89 (las del SIGPAC y el Catastro). <b>Pegar:</b> copie la coordenada en el otro programa y pulse «Pegar», o péguela en la casilla X o en la Y: se rellenan X, Y y huso para que los revise antes de guardar. Vale en UTM, con huso o sin él, y en latitud y longitud, con decimales o con grados, minutos y segundos. El tipo y la descripción son los de arriba.</p>
       </div>
       <p class="hint ay" id="ayPunto" hidden>También puede mantener pulsado el mapa (en el ordenador, botón derecho): se clava una chincheta, que puede arrastrar para afinar, y en su menú «Guardar ubicación» pregunta el tipo. Y si ya está en el sitio, con la ubicación encendida, toque su posición en el mapa o la cajita de las coordenadas: «Guardar ubicación».</p>
       <h2>Puntos de esta base territorial</h2>
@@ -1177,7 +1178,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '18/12/2026 (191)';
+const VERSION = '19/12/2026 (192)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -5753,11 +5754,59 @@ function finMarcar() { marcando = null; document.body.classList.remove('pick'); 
 $('#bannerNo').onclick = finMarcar;
 const nuevoPt = () => ({ tipo: $('#ptTipo').value, desc: $('#ptDesc').value.trim() });
 $('#ptMapa').onclick = () => { empezarMarcar(nuevoPt()); $('#ptDesc').value = ''; };
-$('#ptUtm').onclick = () => { const f = $('#utmForm'); f.hidden = !f.hidden; if (!f.hidden) { $('#utmH').value = S.ajustes.huso === 'auto' ? '29' : S.ajustes.huso; $('#utmX').focus(); } };
+$('#ptUtm').onclick = () => { const f = $('#utmForm'); f.hidden = !f.hidden; msjUtm(''); if (!f.hidden) { $('#utmH').value = S.ajustes.huso === 'auto' ? '29' : S.ajustes.huso; $('#utmX').focus(); } };
 $('#utmNo').onclick = () => { $('#utmForm').hidden = true; };
+const enX = x => x > 100000 && x < 900000, enY = y => y > 3000000 && y < 5000000;
+function numCoord(t, utm) {
+  const miles = /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t) ? t.replace(/,/g, '') : null, dec = /^\d+([.,]\d+)?$/.test(t) ? t.replace(',', '.') : null;
+  const v = utm ? miles || dec : dec; return v === null ? NaN : +v;
+}
+function coordDeTexto(txt) {
+  const s = String(txt || '').slice(0, 20000).replace(/[−–]/g, '-').replace(/[\u00a0\u202f]/g, ' '), hs = new Set();
+  const pares = (v, esA, esB) => { const o = []; for (let i = 0; i + 1 < v.length; i++) if (esA(v[i]) && esB(v[i + 1])) o.push([v[i], v[++i]]); else if (esB(v[i]) && esA(v[i + 1])) o.push([v[i + 1], v[i++]]); return o; };
+  for (const t of [s, s.replace(/,/g, ' ')]) {
+    const p = pares((t.match(/\d[\d.,]*\d/g) || []).map(q => numCoord(q, true)).filter(v => enX(v) || enY(v)), enX, enY);
+    if (!p.length) continue;
+    if (/\bED[\s-]?(19)?50\b|european datum|EPSG\D{0,3}230\d\d/i.test(s)) return { err: 'Esas coordenadas están en ED50, no en ETRS89: quedarían a unos 200 m de su sitio. Cópielas en ETRS89.' };
+    for (const re of [/\b(?:huso|zona|zone|utm)\D{0,12}?(\d{2})(?!\d)/gi, /EPSG\D{0,3}(?:258|326)(\d\d)/gi, /(?:^|[^\d.,])(\d{2})\s?[STN](?![a-z\d])/gi]) for (const m of s.matchAll(re)) hs.add(+m[1]);
+    const [x, y] = p[0], h = [...hs];
+    if (h.length > 1) return { x, y, h: null, n: p.length };
+    if (h.length) return h[0] >= 29 && h[0] <= 31 ? { x, y, h: h[0], n: p.length } : { err: 'El texto dice huso ' + h[0] + ', y aquí solo valen el 29, el 30 y el 31.' };
+    const cae = [29, 30].filter(k => { const g = GEO.deUTM(x, y, k); return g.lon > -7.7 && g.lon < -4.5 && g.lat > 37.8 && g.lat < 40.6; });
+    return cae.length === 1 ? { x, y, h: cae[0], n: p.length, de: 'ded' } : { x, y, h: null, n: p.length };
+  }
+  const oeste = /\d[\s°º"'’′”″]*[WO](?![a-z])|(?:^|[^a-z])[WO]\s*\d/i.test(s), esLat = v => v > 35 && v < 44.5, esLon = v => v > -10 && v < 4.5;
+  const val = (sg, v) => sg || (oeste && v < 20) ? -v : v;
+  const gms = [...s.matchAll(/(-?)(\d{1,3})\s*[°º]\s*(\d{1,2}(?:[.,]\d+)?)\s*['’′´](?!['’′´])\s*(?:(\d{1,2}(?:[.,]\d+)?)\s*(?:["”″]|['’′´]{2}))?/g)].map(m => val(m[1], +m[2] + numCoord(m[3]) / 60 + (m[4] ? numCoord(m[4]) / 3600 : 0)));
+  const dec = t => [...t.matchAll(/(-?)(\d{1,2}[.,]\d{3,})(?![.,]?\d)/g)].map(m => val(m[1], numCoord(m[2])));
+  for (const v of [gms, dec(s), dec(s.replace(/,/g, ' '))]) {
+    const p = pares(v, esLat, esLon); if (!p.length) continue;
+    let u = utmDe(p[0][0], p[0][1]); if (!enX(u.x)) u = GEO.aUTM(p[0][0], p[0][1]);
+    return { x: u.x, y: u.y, h: u.h, n: p.length, de: 'geo' };
+  }
+  return null;
+}
+function msjUtm(t, k) { const m = $('#utmMsg'); m.className = t ? 'msg ' + k : ''; m.textContent = t || ''; }
+function ponerPegado(txt) {
+  const c = coordDeTexto(txt);
+  if (!c || c.err) { msjUtm(c ? c.err : 'En lo copiado no hay coordenadas que se entiendan. Valen UTM (X de 6 cifras e Y de 7) o latitud y longitud.', 'err'); return false; }
+  const dos = v => String(+v.toFixed(2)); $('#utmX').value = dos(c.x); $('#utmY').value = dos(c.y); if (c.h) $('#utmH').value = String(c.h);
+  msjUtm((c.n > 1 ? `Hay ${c.n} puntos en lo copiado: se ha puesto el primero. ` : '') + (c.de === 'geo' ? 'Latitud y longitud pasadas a UTM. ' : '')
+    + (!c.h ? 'El huso no está claro: elíjalo antes de guardar.' : (c.de === 'ded' ? `El texto no trae huso: por la zona es el ${c.h}. ` : '') + 'Revise X, Y y huso, y pulse «Guardar punto».'), c.h && c.n === 1 ? 'ok' : 'warn');
+  return true;
+}
+$('#utmPegar').onclick = async () => {
+  let t; try { t = await navigator.clipboard.readText(); } catch (e) { msjUtm('El navegador no deja leer lo copiado. Péguelo en la casilla X: manteniendo pulsado y «Pegar» o, en el ordenador, con Ctrl+V.', 'warn'); $('#utmX').focus(); return; }
+  if (!t.trim()) { msjUtm('No hay ningún texto copiado.', 'err'); return; }
+  ponerPegado(t);
+};
+$('#utmForm').addEventListener('paste', e => {
+  const t = e.clipboardData ? e.clipboardData.getData('text') : ''; if (!t || (t.match(/\d[\d.,]*/g) || []).length < 2) return;
+  e.preventDefault(); ponerPegado(t);
+});
 $('#utmOk').onclick = () => {
   const x = parseFloat(String($('#utmX').value).replace(',', '.')), y = parseFloat(String($('#utmY').value).replace(',', '.')), h = +$('#utmH').value;
-  if (!(x > 100000 && x < 900000) || !(y > 3000000 && y < 5000000)) { toast('Coordenadas no válidas: X debe tener 6 cifras (100000–900000) e Y 7 cifras (p. ej. 4345678).', 'err'); return; }
+  if (!enX(x) || !enY(y)) { toast('Coordenadas no válidas: X debe tener 6 cifras (100000–900000) e Y 7 cifras (p. ej. 4345678).', 'err'); return; }
   const g = GEO.deUTM(x, y, h);
   guardarPunto(nuevoPt(), g.lat, g.lon, null, 'utm'); $('#ptDesc').value = ''; $('#utmX').value = ''; $('#utmY').value = ''; $('#utmForm').hidden = true;
   if (map) map.setView([g.lat, g.lon], Math.max(map.getZoom(), 16));
@@ -6941,7 +6990,7 @@ base().items.forEach(it => cargarParcela(it));
 if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
 if (esMovil()) abrirPanel(!base().items.length);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { quitarResaltes: a => quitarResaltes(a), PUNT, PVM, metrosDib: (P, c) => metrosDib(P, c), finLin: z => finLin(z), recintoAqui: (a, o) => recintoAqui(a, o), juntarPestanas: () => juntarPestanas(), clave: x => clave(x), PEST, escribirNota: (a, o, n) => escribirNota(a, o, n), trozoEn: (a, o) => trozoEn(a, o), txtVa: p => txtVa(p), dibApretado, dibDeApretado, conBorde: () => conBorde(), urlGuardarSP: (b, n) => urlGuardarSP(b, n), guardarEnSP: b => guardarEnSP(b), tablaPegada: t => tablaPegada(t), leerSolicitud: f => leerSolicitud(f), zonasBase: b => zonasBase(b), subBase: (b, Z, i) => subBase(b, Z, i), txtDist: m => txtDist(m), tocarEncuadre: () => tocarEncuadre(), ENC, ZON, PMS, practicar: (r, w) => practicar(r, w), pasoDib: a => pasoDib(a), tarjetaDib: e => tarjetaDib(e), marcarDib: (e, x) => marcarDib(e, x), sumaDib: (b, f) => sumaDib(b, f), limpiarDib: a => limpiarDib(a), LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIAS() { return GUIAS; }, crearJuntos: () => crearJuntos(), esconderMsj: s => esconderMsj(s), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { coordDeTexto: t => coordDeTexto(t), quitarResaltes: a => quitarResaltes(a), PUNT, PVM, metrosDib: (P, c) => metrosDib(P, c), finLin: z => finLin(z), recintoAqui: (a, o) => recintoAqui(a, o), juntarPestanas: () => juntarPestanas(), clave: x => clave(x), PEST, escribirNota: (a, o, n) => escribirNota(a, o, n), trozoEn: (a, o) => trozoEn(a, o), txtVa: p => txtVa(p), dibApretado, dibDeApretado, conBorde: () => conBorde(), urlGuardarSP: (b, n) => urlGuardarSP(b, n), guardarEnSP: b => guardarEnSP(b), tablaPegada: t => tablaPegada(t), leerSolicitud: f => leerSolicitud(f), zonasBase: b => zonasBase(b), subBase: (b, Z, i) => subBase(b, Z, i), txtDist: m => txtDist(m), tocarEncuadre: () => tocarEncuadre(), ENC, ZON, PMS, practicar: (r, w) => practicar(r, w), pasoDib: a => pasoDib(a), tarjetaDib: e => tarjetaDib(e), marcarDib: (e, x) => marcarDib(e, x), sumaDib: (b, f) => sumaDib(b, f), limpiarDib: a => limpiarDib(a), LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIAS() { return GUIAS; }, crearJuntos: () => crearJuntos(), esconderMsj: s => esconderMsj(s), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, GPS, VOZ, SIM, geoVoz, mirarLindes, pasoVoz, vozACero, vozAdelanto, simularVoz, ponerVoz };
 const numVersion = v => +(/[(]([0-9]+)[)]/.exec(v || '') || [])[1] || 0;
 function avisarVersion() {

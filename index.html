@@ -1038,7 +1038,7 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
 </div>
 <dialog id="dlgOff" aria-labelledby="offTit">
   <h3 id="offTit">Salida al campo, sin cobertura<button type="button" class="q" data-ayuda="ayOff" aria-label="Ayuda" aria-expanded="false">?</button></h3>
-  <div class="hint ay" id="ayOff" hidden><p class="hint"><b>Panorámica:</b> para ver las zonas desde lejos, el visor guarda solo, sin pedirlo, el mapa cartográfico de toda Extremadura, con más detalle alrededor de cada base que se abre con conexión. No se borra. Sin cobertura, sale donde no hay otra cosa guardada.</p><p class="hint"><b>Preparar salida al campo</b> guarda en este aparato lo necesario para trabajar sin cobertura en la base abierta: el mapa y los datos oficiales de los recintos, de la base y de 1 km alrededor. Si la base tiene zonas separadas, guarda también, con menos detalle y sin datos, el mapa de lo que queda entre ellas. Allí podrá añadir parcelas o recintos, quitarlos y partir parcelas, con su superficie. Al rellenar una fila salen las listas de polígonos y parcelas; la nubecita tachada marca lo que no está guardado y necesita cobertura; en la esquina del número de una parcela de la lista, que esa no está en la salida preparada o se ha quedado sin datos. Al volver la cobertura se comprueban con el SIGPAC. Hágalo con wifi. Mientras se prepara, el resumen de la base (abajo, en el mapa) se llena de verde; si está entero en verde, la salida está lista. Cada salida se borra sola a los 30 días, siempre con cobertura; si la prepara otra vez, se pone al día.</p>
+  <div class="hint ay" id="ayOff" hidden><p class="hint"><b>Panorámica:</b> para ver las zonas desde lejos, el visor guarda solo, sin pedirlo, el mapa cartográfico de toda Extremadura, con más detalle alrededor de cada base que se abre con conexión. No se borra, y solo se vuelve a bajar si han pasado más de 2 meses. Sin cobertura, sale donde no hay otra cosa guardada.</p><p class="hint"><b>Preparar salida al campo</b> guarda en este aparato lo necesario para trabajar sin cobertura en la base abierta: el mapa y los datos oficiales de los recintos, de la base y de 1 km alrededor. Si la base tiene zonas separadas, guarda también, con menos detalle y sin datos, el mapa de lo que queda entre ellas. Allí podrá añadir parcelas o recintos, quitarlos y partir parcelas, con su superficie. Al rellenar una fila salen las listas de polígonos y parcelas; la nubecita tachada marca lo que no está guardado y necesita cobertura; en la esquina del número de una parcela de la lista, que esa no está en la salida preparada o se ha quedado sin datos. Al volver la cobertura se comprueban con el SIGPAC. Hágalo con wifi. Mientras se prepara, el resumen de la base (abajo, en el mapa) se llena de verde; si está entero en verde, la salida está lista. Cada salida se borra sola a los 30 días, siempre con cobertura; si la prepara otra vez, se pone al día.</p>
   <p class="hint">Los otros dos botones guardan solo el mapa, sin los datos de alrededor, y no se borran solos. El mapa lleva, del zoom 13 al 18, la ortofoto PNOA, el mapa topográfico y la cartografía del IGN, y los recintos y parcelas SIGPAC (lindes y números).</p>
   <p class="hint">El parcelario de Catastro no se guarda: sus condiciones de uso prohíben descargarlo con peticiones sucesivas.</p></div>
   <div class="btns"><button class="btn pri" id="offSalida" type="button">Preparar salida al campo</button></div>
@@ -1202,7 +1202,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '19/12/2026 (199)';
+const VERSION = '19/12/2026 (200)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -5487,7 +5487,7 @@ setTimeout(() => { limpiarSalidas().catch(() => {}); }, 9000);
 setTimeout(() => { retomarSalida().catch(() => {}); }, 2500);
 if (OFF.n) contarZonas().catch(() => {});
 const EXTREMADURA = [[37.94, -7.55], [40.49, -4.65]];
-const PANO = { t: null, ms: 15000, va: false, k: '' };
+const PANO = { dias: 60, t: null, ms: 15000, va: false, k: '' };
 function panoLuego() { if (!map || window.__btsAbrirLibre) return; clearTimeout(PANO.t); PANO.t = setTimeout(() => { guardarPanoramica().catch(() => {}); }, PANO.ms); }
 async function guardarPanoramica() {
   const b = base(), red = navigator.connection; if (PANO.va || navigator.onLine === false || document.hidden || b.prac || (red && red.saveData)) return 0;
@@ -5496,11 +5496,12 @@ async function guardarPanoramica() {
   const lee = async () => (await idb('zonas', 'readonly', s => s.get('pano'))) || { id: 'pano', nombre: 'Panorámica', fecha: Date.now(), b: [0, 0, 0, 0], urls: [], bytes: 0, fallos: 0 };
   PANO.va = true; const si = []; let bytes = 0, mal = 0;
   try {
-    const ya = new Set((await lee()).urls), us = [...new Set([...urlsCarto(L.latLngBounds(EXTREMADURA), 6, 11), ...urlsPanoramica(cajas, [])])].filter(u => !ya.has(u)); if (!us.length) { PANO.k = k; return 0; }
+    const z0 = await lee(), ya = new Set(z0.urls), vieja = ya.size > 0 && Date.now() - z0.fecha > PANO.dias * 864e5, ren = new Set(z0.ren || []), us = [...new Set([...urlsCarto(L.latLngBounds(EXTREMADURA), 6, 11), ...urlsPanoramica(cajas, [])])].filter(u => !ya.has(u)); if (vieja) for (const u of ya) if (!ren.has(u)) us.push(u); if (!us.length) { PANO.k = k; return 0; }
     try { const e = await navigator.storage.estimate(); if (e.quota - e.usage < 100 * 1048576) return 0; } catch (e) {  }
     const lim = limitador(2); await Promise.all(us.map(u => lim(async () => { if (mal > 8 || descargando || document.hidden) { mal++; return; }
-      try { let bl = await idb('teselas', 'readonly', s => s.get(u)); if (!bl) { const r = await fetch(u, { priority: 'low' }); if (!r.ok) throw new Error('HTTP ' + r.status); bl = await r.blob(); await idb('teselas', 'readwrite', s => s.put(bl, u)); } si.push(u); bytes += bl.size; } catch (e) { mal++; } })));
-    if (si.length) { const z = await lee(); z.urls = [...new Set([...z.urls, ...si])]; z.bytes += bytes; z.fecha = Date.now(); await idb('zonas', 'readwrite', s => s.put(z)); OFF.p = z.urls.length; try { localStorage.setItem('bts.pano.v1', OFF.p); } catch (e) { } }
+      try { const an = await idb('teselas', 'readonly', s => s.get(u)), otra = ya.has(u); let bl = an; if (!bl || otra) { const r = await fetch(u, { priority: 'low', cache: otra ? 'no-cache' : 'default' });
+        if (!r.ok) throw new Error('HTTP ' + r.status); bl = await r.blob(); await idb('teselas', 'readwrite', s => s.put(bl, u)); } si.push(u); bytes += bl.size - (otra && an ? an.size : 0); } catch (e) { mal++; } })));
+    if (si.length) { const z = await lee(); z.urls = [...new Set([...z.urls, ...si])]; z.bytes += bytes; if (vieja) { if (mal) z.ren = [...new Set([...(z.ren || []), ...si])]; else { z.fecha = Date.now(); delete z.ren; } } await idb('zonas', 'readwrite', s => s.put(z)); OFF.p = z.urls.length; try { localStorage.setItem('bts.pano.v1', OFF.p); } catch (e) { } }
     if (!mal) PANO.k = k; return si.length;
   } finally { PANO.va = false; }
 }
@@ -5510,7 +5511,7 @@ async function pintarZonas() {
   const ul = $('#offLista');
   try {
     const zs = ((await idb('zonas', 'readonly', s => s.getAll())) || []).sort((a, c) => c.fecha - a.fecha);
-    ul.innerHTML = zs.length ? zs.map(z => z.id === 'pano' ? `<li><span><b>Panorámica de Extremadura</b><br>Mapa cartográfico · ${z.urls.length.toLocaleString('es-ES')} imágenes · ${mb(z.bytes)}<br>Se guarda sola, con más detalle alrededor de cada base que abre</span></li>` : `<li data-id="${z.id}"><span><b>${z.salida ? 'Salida: ' : ''}${esc(z.nombre)}</b><br>${fechaHora(z.fecha)} · ${z.salida ? `${(z.claves || []).length.toLocaleString('es-ES')} parcelas` : `${(z.urls.length - z.fallos).toLocaleString('es-ES')} imágenes`} · ${mb(z.bytes)}${z.salida ? `<br>${z.parada || z.fallos || (z.faltan || []).length ? '<b class="inc">Sin completar</b> · ' : ''}se borra sola el ${diaBorra(z)}` : ''}</span><button data-a="ver" type="button">Ver</button><button data-a="del" class="del" type="button">Borrar</button></li>`).join('')
+    ul.innerHTML = zs.length ? zs.map(z => z.id === 'pano' ? `<li><span><b>Panorámica de Extremadura</b><br>Mapa cartográfico · ${z.urls.length.toLocaleString('es-ES')} imágenes · ${mb(z.bytes)}<br>Se guarda sola, con más detalle alrededor de cada base que abre, y se renueva a los 2 meses (${new Date(z.fecha).toLocaleDateString('es-ES')})</span></li>` : `<li data-id="${z.id}"><span><b>${z.salida ? 'Salida: ' : ''}${esc(z.nombre)}</b><br>${fechaHora(z.fecha)} · ${z.salida ? `${(z.claves || []).length.toLocaleString('es-ES')} parcelas` : `${(z.urls.length - z.fallos).toLocaleString('es-ES')} imágenes`} · ${mb(z.bytes)}${z.salida ? `<br>${z.parada || z.fallos || (z.faltan || []).length ? '<b class="inc">Sin completar</b> · ' : ''}se borra sola el ${diaBorra(z)}` : ''}</span><button data-a="ver" type="button">Ver</button><button data-a="del" class="del" type="button">Borrar</button></li>`).join('')
       : '<li><span class="hint">Ninguna.</span></li>';
   } catch (e) { ul.innerHTML = '<li><span class="hint">El almacenamiento del aparato no está disponible en este navegador.</span></li>'; }
 }

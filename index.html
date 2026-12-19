@@ -879,6 +879,8 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
         <details class="gr" data-g="aparato"><summary>Este aparato</summary><div class="gd">
           <button data-m="actualizar" id="btActualizar" hidden>Buscar una versión nueva</button>
           <button data-m="offline">Salida al campo, sin cobertura…</button>
+          <div class="marg"><span>Pantalla mientras se descarga <button type="button" class="q" data-ayuda="ayEnc" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segEnc"><button data-m="encDesc" data-v="si">Encendida</button><button data-m="encDesc" data-v="no">Normal</button></span></div>
+          <p class="hint ay" id="ayEnc" hidden>«Encendida»: mientras se descarga una base para el campo, el móvil no apaga la pantalla solo, y la descarga no se para. «Normal»: se apaga cuando le toque, y la descarga sigue al volver al visor. Si la bloquea usted, o lo hace otra aplicación (por ejemplo, una que la apaga al dejar el móvil en la mesa), se apaga igual.</p>
           <button data-m="ignOtraVez" id="btIgnOtraVez" hidden>Volver a probar www.ign.es (mapa topográfico)</button>
           <div class="marg" id="opCamara" hidden><span>Agujero de la cámara <button type="button" class="q" data-ayuda="ayCam" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg"><button data-m="camara">Colocar…</button></span></div>
           <p class="hint ay" id="ayCam" hidden>En pantalla completa, las etiquetas del mapa y los avisos de arriba esquivan el agujero de la cámara del móvil. De fábrica se supone arriba, en el centro. Con «Colocar…» sale una marca: elija si es redondo o una isla alargada, arrástrela hasta que quede justo encima y ajuste su tamaño con + y −. Si la cámara no tapa nada del mapa, pulse «No tapa nada».</p>
@@ -1211,7 +1213,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '19/12/2026 (212)';
+const VERSION = '19/12/2026 (213)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1490,10 +1492,15 @@ let OCULTA = 0; document.addEventListener('visibilitychange', () => { if (docume
 const aLaVista = () => new Promise(ok => { const f = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', f); ok(); }; document.addEventListener('visibilitychange', f); f(); });
 const marcaOculta = () => document.hidden ? -1 : OCULTA, huboCorte = m => document.hidden || m !== OCULTA;
 function noApagar() {
-  let l = null, fin = false; const pide = async () => { if (fin || document.hidden || !navigator.wakeLock) return; try { const q = await navigator.wakeLock.request('screen'); if (fin) q.release(); else l = q; } catch (e) {  } };
-  document.addEventListener('visibilitychange', pide); pide();
-  return () => { fin = true; document.removeEventListener('visibilitychange', pide); if (l) l.release().catch(() => {}); };
+  let l = null, fin = false, dicho = false; const quita = () => { if (l) l.release().catch(() => {}); l = null; }, no = () => fin || S.ajustes.encDesc === 'no';
+  const pide = async () => { if (no()) { quita(); return; } if (document.hidden) { l = null; return; } if (l && !l.released) return;
+    try { if (!navigator.wakeLock) throw 0; const q = await navigator.wakeLock.request('screen'); if (no() || l && !l.released) q.release().catch(() => {}); else l = q; }
+    catch (e) { if (!dicho && !no() && !document.hidden && matchMedia('(pointer:coarse)').matches) { dicho = true; toast('El móvil no deja mantener la pantalla encendida; suele ser por el ahorro de batería. Si se apaga, la descarga sigue al volver.', 'warn', 9000); } } };
+  document.addEventListener('visibilitychange', pide); document.addEventListener('encdesc', pide); pide();
+  return () => { fin = true; document.removeEventListener('visibilitychange', pide); document.removeEventListener('encdesc', pide); quita(); };
 }
+function ponerEncDesc(si) { S.ajustes.encDesc = si ? 'si' : 'no'; guardar(); rotuloEncDesc(); document.dispatchEvent(new Event('encdesc')); }
+function rotuloEncDesc() { const v = S.ajustes.encDesc === 'no' ? 'no' : 'si'; for (const b of $$('#segEnc button')) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); } }
 async function getJSON(url, ms) {
   let ultimo, cortes = 0;
   for (let i = 0; i < 2; i++) {
@@ -5453,7 +5460,9 @@ async function preguntarSalida(b, pesa, tambien) {
       <h3 id="dlgSalT">¿Descargar para visita en campo?</h3><p class="dlg-nom">${esc(b.nombre)}</p>
       <div id="dlgSalX"><p class="dlg-txt">Se guardan en este aparato el mapa y los datos de las parcelas, de la base y de 1 km alrededor, para usarlos sin cobertura: unos ${Math.round(pesa)} MB.${tambien}</p>
       <p class="dlg-txt">Mejor con wifi. El resumen se va llenando de verde; entero, está lista.</p></div>
+      <label class="chk"><input type="checkbox" id="dlgEnc"${S.ajustes.encDesc === 'no' ? '' : ' checked'}> Pantalla encendida mientras se descarga</label>
       <div class="dlg-dos"><button type="button" class="btn pri" data-r="si">Descargar</button><button type="button" class="btn" data-r="no">Atrás</button></div></div>`;
+  d.querySelector('#dlgEnc').onchange = e => ponerEncDesc(e.target.checked);
   return await ventanaPropia(d, 'no', true) === 'si';
 }
 async function prepararSalida(sigue) {
@@ -5469,7 +5478,7 @@ async function prepararSalida(sigue) {
   const pesa = urls.length * 0.012 + 3; let libre = Infinity; try { const e = await navigator.storage.estimate(); libre = (e.quota - e.usage) / 1048576; } catch (e) {  }
   if (libre < pesa * 1.3 && sigue !== true) { toast(`En este aparato no queda sitio: hacen falta unos ${Math.round(pesa)} MB. Borre algo de la lista de lo guardado.`, 'err', 12000); return; }
   const tambien = (entre.length ? ' También, con menos detalle, el mapa del terreno que queda entre las zonas.' : '') + (menos ? ' Es mucho terreno: el máximo detalle, solo hasta 300 m de la base.' : '');
-  if (sigue !== true && sigue !== 'dicho' && !(sigue === 'mapa' ? await preguntarSalida(b, pesa, tambien) : confirm(`Salida al campo: ${b.nombre}.\n\nSe guardan en este aparato el mapa (${urls.length.toLocaleString('es-ES')} imágenes, unos ${Math.round(pesa)} MB) y los datos de las parcelas, de la base y de 1 km alrededor, y una panorámica de la comarca en el mapa cartográfico.${tambien}\n\nMejor con wifi. Mientras tanto la pantalla se queda encendida; si la bloquea o cambia de aplicación, sigue al volver al visor. ¿Seguir?`))) return;
+  if (sigue !== true && sigue !== 'dicho' && !(sigue === 'mapa' ? await preguntarSalida(b, pesa, tambien) : confirm(`Salida al campo: ${b.nombre}.\n\nSe guardan en este aparato el mapa (${urls.length.toLocaleString('es-ES')} imágenes, unos ${Math.round(pesa)} MB) y los datos de las parcelas, de la base y de 1 km alrededor, y una panorámica de la comarca en el mapa cartográfico.${tambien}\n\nMejor con wifi. ${S.ajustes.encDesc === 'no' ? 'Si la pantalla se apaga' : 'Mientras tanto la pantalla se queda encendida; si la bloquea'} o cambia de aplicación, sigue al volver al visor. ¿Seguir?`))) return;
   if (descargando) return;
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
   const prog = $('#offProg'), t = Date.now(), todo = cajas.reduce((a, x) => a.extend(x), L.latLngBounds([])), suyas = [...new Map(b.items.map(it => [clave(it), it])).values()];
@@ -6628,6 +6637,7 @@ $('#menuBase').addEventListener('click', e => {
   }
   if (m === 'spConectar') conectarApp();
   if (m === 'prefGuardar') guardarPref();
+  if (m === 'encDesc') { ponerEncDesc(bt.dataset.v === 'si'); toast(bt.dataset.v === 'si' ? 'Mientras se descarga una base, la pantalla se queda encendida.' : 'Mientras se descarga una base, la pantalla se apaga como siempre; la descarga sigue al volver.', ''); }
   if (m === 'vuelo') { S.ajustes.vueloZona = bt.dataset.v; guardar(); rotuloVuelo(); toast(bt.dataset.v === 'si' ? 'Al pasar de una zona a otra, el mapa se aleja hasta ver toda la base y se acerca a la nueva.' : 'Al pasar de una zona a otra, el mapa va directo.', ''); }
   if (m === 'encA') { S.ajustes.encAnadir = bt.dataset.v; guardar(); rotuloEncA(); toast(bt.dataset.v === 'todo' ? 'Al añadir parcelas, el mapa encuadra todas.' : 'Al añadir parcelas, el mapa solo se mueve si la nueva no se ve.', ''); }
   if (m === 'halo') { S.ajustes.halo = bt.dataset.v; guardar(); rotuloHalo(); for (const c of [sigpacP, sigpacPN]) if (c && c._map) c.redraw(); toast(bt.dataset.v === 'no' ? 'Lindes del SIGPAC sin borde.' : 'Lindes del SIGPAC con borde.', ''); }
@@ -6763,7 +6773,7 @@ $('#menuBase').addEventListener('toggle', rotuloZParc);
 function rotuloEncA() { const v = S.ajustes.encAnadir === 'todo' ? 'todo' : 'auto'; for (const b of $$('#segEncA button')) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); } }
 rotuloEncA();
 function rotuloVuelo() { const v = S.ajustes.vueloZona === 'si' ? 'si' : 'no'; for (const b of $$('#segVuelo button')) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); } }
-rotuloVuelo();
+rotuloVuelo(); rotuloEncDesc();
 function rotuloEtqPP() { $('#btEtqPP').textContent = (S.ajustes.etqPP !== false ? '☑' : '☐') + ' Polígono:parcela bajo el número'; }
 rotuloEtqPP();
 function rotuloInstalada() {

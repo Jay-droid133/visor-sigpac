@@ -1213,7 +1213,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '19/12/2026 (213)';
+const VERSION = '19/12/2026 (214)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -5328,6 +5328,7 @@ function urlsZona(bb, zs = Z_OFF) {
     const ts = c.getTileSize();
     for (let z = zs[0]; z <= zs[1]; z++) {
       if (z < (c.options.minZoom || 0) || z > c.options.maxZoom) continue;
+      if (c.options.claveIGN === 'ign' && z > ESPEJOS.ign.maxNativeZoom) continue;
       const a = map.project(bb.getNorthWest(), z).unscaleBy(ts).floor(), d = map.project(bb.getSouthEast(), z).unscaleBy(ts).floor();
       c._tileZoom = z; c._globalTileRange = c._pxBoundsToTileRange(map.getPixelWorldBounds(z));
       for (let x = a.x; x <= d.x; x++) for (let yy = a.y; yy <= d.y; yy++) { const co = L.point(x, yy); co.z = z; urls.add(c.getTileUrl(co)); }
@@ -5341,6 +5342,19 @@ function urlsZona(bb, zs = Z_OFF) {
 }
 const mb = n => num(n / 1048576, 1) + ' MB';
 let descargando = null;
+function fuenteRapida(u) {
+  const m = /^https:\/\/www\.ign\.es\/wmts\/(pnoa-ma|ign-base)\?.*&tilematrix=(\d+)&tilerow=(\d+)&tilecol=(\d+)$/.exec(u), e = m && ESPEJOS[m[1] === 'pnoa-ma' ? 'pnoa' : 'ign']; if (!e || +m[2] > e.maxNativeZoom) return u;
+  return L.Util.template(e.url, { z: m[2], x: m[4], '-y': 2 ** m[2] - 1 - m[3] });
+}
+async function pideImagen(u, o) { const de = fuenteRapida(u); if (de !== u) { const r = await fetch(de, o).catch(() => null); if (r && r.ok) return r; } return fetch(u, o); }
+const CUPO = { 'www.ign.es': 16, 'sigpac-hubcloud.es': 8 }, CUPO_N = 12, PINTA_MS = 200;
+function colasServidor(tope) { const l = {}; return (u, fn) => { const h = new URL(u).host; return (l[h] = l[h] || limitador(tope || CUPO[h] || CUPO_N))(fn); }; }
+function guardador() {
+  let q = [], va = false; const vacia = async () => { va = true; while (q.length) { const l = q; q = []; try { await idb('teselas', 'readwrite', s => { for (const x of l) s.put(x.bl, x.u); }); for (const x of l) x.ok(); } catch (e) { for (const x of l) x.ko(e); } } va = false; };
+  return (u, bl) => new Promise((ok, ko) => { q.push({ u, bl, ok, ko }); if (!va) vacia(); });
+}
+const guardadasYa = async () => new Set(await idb('teselas', 'readonly', s => s.getAllKeys()));
+function cadaPoco(f) { let t = -Infinity; return () => { const a = Date.now(); if (a - t < PINTA_MS && a >= t) return; t = a; f(); }; }
 async function descargarZona(bb, nombre) {
   if (!map || descargando) return;
   if (!bb || !bb.isValid()) { toast('No hay ninguna zona que guardar: la base no tiene parcelas con datos.', 'warn'); return; }
@@ -5352,23 +5366,24 @@ async function descargarZona(bb, nombre) {
   descargando = { parar: false }; let hechas = 0; const apagar = noApagar();
   prog.innerHTML = '<div class="txt"></div><div class="barra"><i></i></div><button class="btn" id="offParar" type="button">Parar</button>';
   $('#offParar').onclick = () => { descargando.parar = true; };
-  const act = () => { prog.querySelector('.txt').textContent = `Guardando ${cq(nombre)}: ${hechas} de ${urls.length} imágenes (${mb(z.bytes)})${z.fallos ? `, ${z.fallos} sin poder descargar` : ''}…`; prog.querySelector('.barra i').style.width = (hechas / urls.length * 100).toFixed(1) + '%'; };
+  const act = cadaPoco(() => { prog.querySelector('.txt').textContent = `Guardando ${cq(nombre)}: ${hechas} de ${urls.length} imágenes (${mb(z.bytes)})${z.fallos ? `, ${z.fallos} sin poder descargar` : ''}…`; prog.querySelector('.barra i').style.width = (hechas / urls.length * 100).toFixed(1) + '%'; });
   act(); botonesOff(true);
-  const lim = limitador(4);
+  const cola = colasServidor(), guarda = guardador(), sin = new Set(urls);
   try {
-    await Promise.all(urls.map(u => lim(async () => {
+    const ya = await guardadasYa();
+    await Promise.all(urls.map(u => cola(fuenteRapida(u), async () => {
      for (let cortes = 0; ;) {
       if (descargando.parar) return; const oc = marcaOculta();
       try {
-        let bl = await idb('teselas', 'readonly', s => s.get(u));
-        if (!bl) { const r = await fetch(u); if (r.status === 404) { hechas++; act(); return; } if (!r.ok) throw new Error('HTTP ' + r.status);
-          bl = await r.blob(); await idb('teselas', 'readwrite', s => s.put(bl, u)); }
-        z.bytes += bl.size;
+        let bl = ya.has(u) ? await idb('teselas', 'readonly', s => s.get(u)) : null;
+        if (!bl) { const r = await pideImagen(u); if (r.status === 404) { hechas++; sin.delete(u); act(); return; } if (!r.ok) throw new Error('HTTP ' + r.status);
+          bl = await r.blob(); await guarda(u, bl); }
+        z.bytes += bl.size; sin.delete(u);
       } catch (e) { if (huboCorte(oc) && cortes++ < 5) { await aLaVista(); await sleep(500); continue; } z.fallos++; }
       hechas++; act(); return;
      }
     })));
-    if (descargando.parar) z.urls = urls.slice(0, hechas);
+    if (descargando.parar) z.urls = urls.filter(u => !sin.has(u));
     await idb('zonas', 'readwrite', s => s.put(z));
     OFF.n = ((await idb('zonas', 'readonly', s => s.getAllKeys())) || []).filter(k => k !== 'pano').length; try { localStorage.setItem('bts.off.v1', OFF.n); } catch (e) { }
     prog.textContent = `${descargando.parar ? 'Parado. ' : ''}Guardada ${cq(nombre)}: ${hechas - z.fallos} imágenes, ${mb(z.bytes)}.${z.fallos ? ` ${z.fallos} no se han podido descargar; puede repetirlo más tarde (lo ya guardado no se vuelve a bajar).` : ''}`;
@@ -5486,12 +5501,12 @@ async function prepararSalida(sigue) {
   descargando = { parar: false }; let hechas = 0, lleno = false; const apagar = noApagar(); botonesOff(true); marcaSalida(b.id);
   prog.innerHTML = '<div class="txt"></div><div class="barra"><i></i></div><button class="btn" id="offParar" type="button">Parar</button>'; $('#offParar').onclick = () => { descargando.parar = true; };
   const dice = (x, f) => { prog.querySelector('.txt').textContent = x; prog.querySelector('.barra i').style.width = (f * 100).toFixed(1) + '%'; SAL.va = { id: b.id, f }; pintarSalida(); };
-  const act = () => dice(`Mapa: ${hechas} de ${urls.length} imágenes (${mb(z.bytes)})…`, hechas / urls.length * 0.9);
-  const baja = async (us, otra) => { const lim = limitador(6), mal = []; await Promise.all(us.map(u => lim(async () => { for (let cortes = 0; ;) {
+  const act = cadaPoco(() => dice(`Mapa: ${hechas} de ${urls.length} imágenes (${mb(z.bytes)})…`, hechas / urls.length * 0.9)), guarda = guardador(); let ya = new Set();
+  const baja = async (us, otra) => { const cola = colasServidor(otra ? 3 : 0), mal = []; await Promise.all(us.map(u => cola(fuenteRapida(u), async () => { for (let cortes = 0; ;) {
     if (descargando.parar) { mal.push(u); return; } const oc = marcaOculta();
     try {
-      const mvt = u.includes('/mvt/'); let bl = mvt ? null : await idb('teselas', 'readonly', s => s.get(u));
-      if (!bl) { const r = await fetch(u, mvt ? { cache: 'no-cache' } : undefined); if (r.status !== 404) { if (!r.ok) throw new Error('HTTP ' + r.status); bl = await r.blob(); await idb('teselas', 'readwrite', s => s.put(bl, u)); } }
+      const mvt = u.includes('/mvt/'); let bl = mvt || !ya.has(u) ? null : await idb('teselas', 'readonly', s => s.get(u));
+      if (!bl) { const r = await pideImagen(u, mvt ? { cache: 'no-cache' } : undefined); if (r.status !== 404) { if (!r.ok) throw new Error('HTTP ' + r.status); bl = await r.blob(); await guarda(u, bl); } }
       if (bl) z.bytes += bl.size; hechas++; act();
     } catch (e) { if (e && e.name === 'QuotaExceededError') { lleno = true; descargando.parar = true; } else if (huboCorte(oc) && cortes++ < 5) { await aLaVista(); await sleep(500); continue; } mal.push(u); }
     return; } }))); return mal.length && !otra && !descargando.parar ? baja(mal, true) : mal; };
@@ -5500,7 +5515,7 @@ async function prepararSalida(sigue) {
   document.addEventListener('visibilitychange', vuelve);
   let acaba = ''; $('#offCerrar').click(); toast((sigue === true ? 'La salida al campo se había quedado a medias y sigue sola' : 'Preparando la salida al campo') + ': el resumen de la base, abajo en el mapa, se va llenando de verde. Cuando esté entero, está lista.', '', 6000);
   try {
-    act(); const mal = await baja(urls); z.fallos = mal.length; cacheMVT.clear();
+    act(); ya = await guardadasYa(); const mal = await baja(urls); z.fallos = mal.length; cacheMVT.clear();
     if (!descargando.parar) {
       dice('Datos de las parcelas…', 0.9); for (const p of new Set(suyas.map(it => it.p))) await municipios(p).catch(() => {});
       const r = await datosSalida(cajas, suyas, t, (n, de) => dice(`Datos de las parcelas: ${n} de ${de}…`, 0.9 + 0.1 * n / de));

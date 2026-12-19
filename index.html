@@ -51,12 +51,13 @@ body.sin-cab #map:has(#chipCampo.on) #rotuloMapa, body.sin-cab #map:has(#barOrde
 .selb{position:relative;display:flex;flex:1;min-width:0;max-width:320px}
 #btBases{display:none;position:absolute;inset:0;background:none;border:0;padding:0;opacity:0;cursor:pointer}
 @media (pointer:coarse){#btBases{display:block}}
-#listaBases{position:fixed;z-index:3000;overflow-y:auto;overscroll-behavior:contain;background:#fff;color:var(--ink);border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.45);padding:4px 0}
+#listaBases{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;position:fixed;z-index:3000;overflow-y:auto;overscroll-behavior:contain;background:#fff;color:var(--ink);border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.45);padding:4px 0}
 #listaBases button{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:9px 14px;border:0;border-radius:0;border-bottom:1px solid #e7ebee;background:none;color:inherit;font-size:16px;line-height:1.25;text-align:left;overflow-wrap:anywhere}
 #listaBases button:last-child{border-bottom:0}
 #listaBases button::before{content:'';flex:none;width:16px;font-weight:700;color:var(--acc)}
 #listaBases button.sel{background:#e3f1f6;font-weight:700}
 #listaBases button.sel::before{content:'✓'}
+#listaBases .sgp{flex:none;width:14px;height:14px;border-radius:50%;background:var(--ama);border:1.5px solid #b58f00}
 .basesel select{flex:1;min-width:0;width:100%;max-width:320px;padding:6px 8px;border-radius:6px;border:1px solid #4a545e;background:#2b333b;color:#fff;font-size:15px}
 .menu{position:relative}
 .menu>summary{list-style:none;padding:6px 10px;border:1px solid #4a545e;border-radius:6px;background:#2b333b;cursor:pointer;white-space:nowrap;font-size:14px}
@@ -1210,7 +1211,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '19/12/2026 (210)';
+const VERSION = '19/12/2026 (211)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1370,7 +1371,7 @@ const conDib = b => (b.dib && b.dib.length ? ' y un dibujo' : '') + (b.not ? ', 
 const sinGrabar = b => !!S.ajustes.paUrl && !b.prac && !baseVacia(b) && b.sp !== b.modificada;
 function marcarSinGrabar() {
   const bt = $('#btSinGrabar'), sel = $('#selBase'); if (!bt || !sel) return;
-  for (const o of sel.options) { const b = S.bases[o.value]; if (!b) continue; const t = (sinGrabar(b) ? '● ' : '') + b.nombre; if (o.textContent !== t) o.textContent = t; }
+  for (const o of sel.options) { const b = S.bases[o.value]; if (!b) continue; const t = (sinGrabar(b) ? '🟡 ' : '') + b.nombre; if (o.textContent !== t) o.textContent = t; }
   const b = S.bases[S.cur]; bt.hidden = !(b && sinGrabar(b)); document.body.classList.toggle('sg-on', !bt.hidden);
   pintarAsaCab();
 }
@@ -6577,7 +6578,7 @@ $('#selBase').onchange = e => { ponerDibujo(false);  S.cur = e.target.value; gua
 function abrirListaBases() {
   if ($('#listaBases')) { cerrarListaBases(); return; }
   const bt = $('#btBases'), sel = $('#selBase'), d = document.createElement('div'); d.id = 'listaBases'; d.setAttribute('role', 'listbox'); d.setAttribute('aria-label', 'Bases territoriales');
-  d.innerHTML = [...sel.options].map(o => `<button type="button" role="option" data-b="${esc(o.value)}"${o.value === sel.value ? ' class="sel" aria-selected="true"' : ' aria-selected="false"'}>${esc(o.textContent)}</button>`).join('');
+  d.innerHTML = [...sel.options].map(o => `<button type="button" role="option" data-b="${esc(o.value)}"${o.value === sel.value ? ' class="sel" aria-selected="true"' : ' aria-selected="false"'}>${S.bases[o.value] && sinGrabar(S.bases[o.value]) ? '<i class="sgp" role="img" aria-label="Sin grabar en SharePoint:"></i>' : ''}<span>${esc((S.bases[o.value] || {}).nombre || o.textContent)}</span></button>`).join('');
   d.addEventListener('click', e => { const x = e.target.closest('button[data-b]'); if (!x) return; cerrarListaBases(); if (x.dataset.b !== sel.value) { sel.value = x.dataset.b; sel.dispatchEvent(new Event('change', { bubbles: true })); } });
   const mb = $('#menuBase'); if (mb) mb.open = false;
   (document.fullscreenElement || document.body).appendChild(d); bt.setAttribute('aria-expanded', 'true'); colocarListaBases();
@@ -7538,7 +7539,7 @@ const DIAS_REPASO = 30, K_USO = 'bts.uso.v1';
 const REPASOS = {
   basico: [
     { en: ['#menuBase>summary', '#asaCab'], g: 'toque', t: 'Repaso rápido', x: 'Lo básico del visor, en un momento. Puede verlo cuando quiera en «Opciones» → «Aprender». Con «–», el mensaje se esconde un momento, para mirar o mover el mapa.' },
-    { en: ['#selBase', '#asaCab'], g: 'toque', t: 'Elegir la base', x: { movil: 'Arriba está el nombre de la base: tóquelo para cambiar a otra. A su lado, «Opciones»: base nueva, guardar y abrir. Si la barra está escondida, sale tocando la esquina de arriba a la derecha.', pc: 'Arriba está el nombre de la base: púlselo para cambiar a otra. A su lado, «Opciones»: base nueva, guardar y abrir.' } },
+    { en: ['#selBase', '#asaCab'], g: 'toque', t: 'Elegir la base', x: { movil: 'Arriba está el nombre de la base: tóquelo para cambiar a otra. A su lado, «Opciones»: base nueva, guardar y abrir. En la lista, un punto amarillo marca las que están sin grabar en SharePoint. Si la barra está escondida, sale tocando la esquina de arriba a la derecha.', pc: 'Arriba está el nombre de la base: púlselo para cambiar a otra; un punto amarillo marca las que están sin grabar en SharePoint. A su lado, «Opciones»: base nueva, guardar y abrir.' } },
     { en: '#btCandado', g: 'toque', t: 'Quitar el candado', x: 'Una base que ya tiene algo se abre con el candado echado, en blanco, para no cambiar nada sin querer; abierto, se pone verde. Antes de añadir o quitar parcelas, quítelo con un toque.' },
     { en: '#btElegir', g: 'toque', t: 'Añadir y quitar parcelas', x: { movil: 'Un toque y cada parcela que toque en el mapa se añade; otro toque y se quitan; otro más y termina.', pc: 'Con este botón, cada parcela que pulse en el mapa se añade; con el de debajo, se quita. Se termina pulsándolo otra vez.' } },
     { en: '#btEncuadre', g: 'toque', t: 'Ver la base entera', x: 'Un toque y el mapa se ajusta a todas las parcelas de la base. Si tiene zonas separadas, se ajusta a la que tenga a la vista, y un circulito dice cuál es: A, B, C… Con dos toques seguidos pasa a la siguiente y, después de la última, a la base entera.' },

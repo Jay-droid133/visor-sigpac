@@ -1,6 +1,6 @@
 {
-  "name": "Visor de base territorial SIGPAC",
-  "short_name": "Visor SIGPAC",
+  "name": "Visor Bases",
+  "short_name": "Visor Bases",
   "description": "Parcelas SIGPAC de una explotación: superficies oficiales, plano y relación para imprimir.",
   "lang": "es",
   "start_url": "./",

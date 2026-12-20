@@ -1239,7 +1239,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '20/12/2026 (230)';
+const VERSION = '20/12/2026 (231)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -6105,18 +6105,20 @@ async function resaltar(q, lat, lon, rec, si) {
   const recs = await recintosToque(q, lat, lon, rec);
   if (!recs.length) { toast('No se ha podido encontrar el contorno en las parcelas SIGPAC.', 'warn'); return false; }
   if (RES.m.has(k)) return true;
-  const g = capaResalte(q, rec, recs, { renderer: RES.rend, pane: 'resalte' }); g.recs = recs;
+  const g = capaResalte(q, rec, recs, { renderer: RES.rend, pane: 'resalte' }, finLin(map.getZoom())); g.recs = recs;
   g.bb = L.latLngBounds([]); for (const r of recs) g.bb.extend(L.geoJSON(r.g).getBounds());
   g.q = q; g.rec = rec; RES.m.set(k, g); RES.capa.addLayer(g); pintarBotonesRes();
   return true;
 }
-function capaResalte(q, rec, recs, op) {
+const GRO_RES = [8, 4.5];
+function afinarResaltes() { const f = finLin(map.getZoom()); for (const g of RES.m.values()) if (g.fino !== f) { g.fino = f; g.lins.forEach((l, i) => l.setStyle({ weight: GRO_RES[i] * f })); } }
+function capaResalte(q, rec, recs, op, fino = 1) {
   const col = colorEnBase(q, rec), g = L.featureGroup();
   g.addLayer(L.geoJSON({ type: 'FeatureCollection', features: recs.map(r => ({ type: 'Feature', geometry: r.g, properties: {} })) },
     Object.assign({ style: { stroke: false, fillColor: col ? aclarar(col, 0.55) : '#ffffff', fillOpacity: col ? 0.6 : 0.45 }, interactive: false }, op)));
   const segs = contorno(recs);
-  g.addLayer(L.polyline(segs, Object.assign({ color: '#1b1b00', weight: 8, opacity: 0.35, interactive: false, lineCap: 'round' }, op)));
-  g.addLayer(L.polyline(segs, Object.assign({ color: '#e8ff00', weight: 4.5, opacity: 1, interactive: false, lineCap: 'round' }, op)));
+  g.lins = [['#1b1b00', 0.35], ['#e8ff00', 1]].map(([color, opacity], i) => L.polyline(segs, Object.assign({ color, weight: GRO_RES[i] * fino, opacity, interactive: false, lineCap: 'round' }, op)));
+  for (const l of g.lins) g.addLayer(l); g.fino = fino;
   return g;
 }
 async function anadirResaltadas() {
@@ -7038,7 +7040,7 @@ function ponerZoomParc(m, v) { if (!map) return; const z = Math.floor(map.getZoo
   toast(v === 'aqui' ? `${que} de las parcelas del SIGPAC se ven desde aquí (zoom ${zTxt(z)}); más lejos, no.` : `${que} de las parcelas del SIGPAC, siempre que se pueda.`, '', 7000); }
 function verZoomParc() { const z = map.getZoom() + 0.005, c = map.getContainer().classList; c.toggle('sin-lin', z < zParc('zLin')); c.toggle('sin-nz', z < zParc('zNum')); }
 function rotuloZParc() { for (const [m, s] of [['zLin', 'ZLin'], ['zNum', 'ZNum']]) { const v = zParc(m); $('#est' + s).textContent = v ? `: desde el zoom ${zTxt(v)}` + (map ? ` (ahora, ${zTxt(Math.floor(map.getZoom() * 10 + 1e-6) / 10)})` : '') : ''; for (const b of $$(`#seg${s} button`)) { const on = (b.dataset.v === 'aqui') === !!v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } } }
-if (map) { map.on('zoom zoomend', verZoomParc); map.on('movestart zoomstart', () => { LIN_GEN++; }); map.on('moveend zoomend', repasarLindes); verZoomParc(); } rotuloZParc();
+if (map) { map.on('zoom zoomend', verZoomParc); map.on('movestart zoomstart', () => { LIN_GEN++; }); map.on('moveend zoomend', repasarLindes); map.on('moveend zoomend', afinarResaltes); verZoomParc(); } rotuloZParc();
 $('#menuBase').addEventListener('toggle', rotuloZParc);
 function rotuloEncA() { const v = S.ajustes.encAnadir === 'todo' ? 'todo' : 'auto'; for (const b of $$('#segEncA button')) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); } }
 rotuloEncA();
@@ -7596,7 +7598,7 @@ async function imprimir(sinDialogo) {
       for (const { it, d } of pares) { const cp = capaParcela(it, d, false, A.bn, lados.get(it.id)); if (cp.globo) gl.push({ it, d, mk: cp.globo.mk }); if (sit && cp.globo) cp.removeLayer(cp.globo.mk); grp.addLayer(cp); } }
     if (!sit) for (const [p, ref] of puntos) grp.addLayer(L.marker([p.lat, p.lon], { icon: iconoPunto(p.tipo, ref, p.desc), interactive: false }));
     const bb = sit ? Z.z.reduce((q, _, i) => q.extend(limitesZona(Z, i, b)), L.latLngBounds([])) : enZonas ? limitesZona(Z, hj.i, b) : grp.getBounds(); if (!enZonas) for (const t of trazosDe(b)) if (t.e === 'n') for (const q of t.p) bb.extend(q);
-    if (A.pan && A.base) for (const g of RES.m.values()) if (g.recs) capaResalte(g.q, g.rec, g.recs, {}).addTo(pm);
+    if (A.pan && A.base) for (const g of RES.m.values()) if (g.recs) capaResalte(g.q, g.rec, g.recs, {}, finLin(map.getZoom())).addTo(pm);
     if (!bb.isValid() && A.dib) for (const t of trazosDe(b)) for (const q of t.p) bb.extend(q);
     const padRel = colocarRelMin(pm, vP || margenBB(bb)), mg = sit ? 56 : 24; if (sit) { padRel[0] += 32; padRel[1] += 32; }
     const aj = PVM.v[n]; let ajustaV = () => colocarRelMin(pm, vP || margenBB(bb));

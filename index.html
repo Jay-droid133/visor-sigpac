@@ -1242,7 +1242,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '20/12/2026 (236)';
+const VERSION = '20/12/2026 (237)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1484,6 +1484,17 @@ function prepararDeslizarCab() {
   window.addEventListener('pointerup', fin, true); window.addEventListener('pointercancel', fin, true);
   window.addEventListener('click', e => { if (tragar && e.target.closest && e.target.closest('header.top, #asaCab')) { tragar = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 }
+function prepararToqueArriba() {
+  const c = map.getContainer(); let g = null;
+  c.addEventListener('pointerdown', e => {
+    g = null; if (!e.isPrimary || e.pointerType === 'mouse' || !document.body.classList.contains('sin-cab') || !enPantallaCompletaDeVerdad() || modoCampo || ORD.on || DIB.on || algoAbierto()) return;
+    if (e.target.closest && e.target.closest('.leaflet-popup, .leaflet-control, .leaflet-marker-icon.leaflet-interactive, button, #chipCampo, #resumenMapa, #gpsBox')) return;
+    const cam = CAM.b && CAM.b.t < 40 ? CAM.b.b : 0, r = $('#rotuloMapa').getBoundingClientRect(), y = e.clientY - Math.max(0, c.getBoundingClientRect().top);
+    if (y <= Math.max(40, cam) || (r.height && e.clientX >= r.left && e.clientX <= r.right && e.clientY <= r.bottom)) g = { x: e.clientX, y: e.clientY, t: Date.now() };
+  }, true);
+  c.addEventListener('pointermove', e => { if (g && Math.hypot(e.clientX - g.x, e.clientY - g.y) > 10) g = null; }, true);
+  c.addEventListener('click', e => { const q = g; g = null; if (!q || Date.now() - q.t > 600) return; e.stopImmediatePropagation(); e.preventDefault(); ponerCabOculta(false); }, true);
+}
 function prepararAsaCab() {
   const c = map.getContainer();
   c.insertAdjacentHTML('beforeend', '<button type="button" id="asaCab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><div id="rotuloMapa" aria-hidden="true"><span></span></div>');
@@ -1491,7 +1502,7 @@ function prepararAsaCab() {
   a.onclick = () => ponerCabOculta(!document.body.classList.contains('sin-cab'));
   let usado = null; try { usado = localStorage.getItem('bts.uso.v1'); } catch (e) { }
   if (!window.__btsAbrirLibre && window.matchMedia && matchMedia('(pointer:coarse)').matches && (usado || Object.values(S.bases).some(b => !baseVacia(b)))) S.ajustes.sinCab = true;
-  ponerCabOculta(!!S.ajustes.sinCab, true); prepararDeslizarCab();
+  ponerCabOculta(!!S.ajustes.sinCab, true); prepararDeslizarCab(); prepararToqueArriba();
   if (window.ResizeObserver) new ResizeObserver(() => pintarRotulo()).observe($('#rotuloMapa'));
 }
 let SALIDA_QUERIDA = 0;
@@ -7920,7 +7931,7 @@ const REPASOS = {
     { en: '#btZoomDedo', g: 'vert', t: 'Zoom con un dedo', x: 'Deslice sobre el botón del + y el −: hacia arriba acerca y hacia abajo aleja.' },
     { en: '#btModo', g: 'vert', col: true, t: 'Subir y bajar los botones', x: 'Deslice sobre un botón hacia arriba o hacia abajo y se mueve toda su columna, para dejar el que quiera a mano. En la brújula y en el + y − no: ahí giran y acercan el mapa.' },
     { en: '#btEncuadre', g: 'izq', t: 'Esconder los botones', x: 'Deslice los botones hacia el borde de la pantalla y se esconden. Vuelven deslizando desde ese borde hacia dentro.' },
-    { en: ['#selBase', '#asaCab'], g: 'sube', t: 'Esconder la barra de arriba', x: 'Deslice hacia arriba la barra con el nombre de la base y se esconde. Vuelve tocando la esquina de arriba a la derecha, que se pone amarilla si hay cambios sin grabar.' },
+    { en: ['#selBase', '#asaCab'], g: 'sube', t: 'Esconder la barra de arriba', x: 'Deslice hacia arriba la barra con el nombre de la base y se esconde. Vuelve tocando la esquina de arriba a la derecha, que se pone amarilla si hay cambios sin grabar. A pantalla completa, también con un toque arriba del todo.' },
     { en: '#btMano', g: 'toque', t: 'Mano izquierda o derecha', x: 'Un toque en la mano y los botones pasan al otro lado de la pantalla, para usar el pulgar de la mano que prefiera. La letra dice cuál está puesta: I, izquierda; D, derecha. Con los botones escondidos, deslizar desde el otro borde hace lo mismo.' },
     { en: '#btFull', g: 'larga', t: 'Cambiar los botones de sitio', x: 'Mantenga pulsado un botón hasta que tiemblen y arrástrelo a donde quiera. «Hecho» lo guarda. Para tenerlos igual en otro aparato: «Opciones» → «Guardar y abrir» → «Botones y preferencias».' }
   ]

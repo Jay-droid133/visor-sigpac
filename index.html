@@ -19,7 +19,7 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
-@media screen{:root:not(:fullscreen) body{padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}}
+@media screen{:root:not(:fullscreen) body,:root.nav-and body{padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
   display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -1233,7 +1233,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '20/12/2026 (226)';
+const VERSION = '20/12/2026 (227)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -3446,7 +3446,6 @@ const LIG = { on: false, dedo: -1e9, t: null, raf: 0, ms: [], u: 0, n: 0, fin: 0
 const SOLO = { on: false, etq: false };
 const GLB = { t: null, lista: [], copias: null, movidos: 0, n: 0 };
 const ENC = { solo: 0, c: null, z: null, zona: 0, t: 0 };
-let avisoZoomSig = false;
 function difAng(a, b) { return ((b - a + 540) % 360) - 180; }
 function esMovil() { return window.innerWidth <= 760; }
 const GPS = { watch: null, seguir: false, girar: false, ult: null, mk: null, circ: null, rumbo: null, brujula: null, tBrujula: 0, tGps: 0, tCamino: 0, fuente: null, anc: null, evBrujula: 0, brujulaOk: false, etq: '', voz: false, v: 0 };
@@ -4470,7 +4469,6 @@ if (HAY_MAPA) {
   map.on('overlayremove', e => { if (!SOLO.on && S.ajustes.capa === claveCapa(e.layer)) cambiarCapa('no'); });
   map.on('popupopen', () => map.getContainer().classList.add('con-popup'));
   map.on('popupclose', () => map.getContainer().classList.remove('con-popup'));
-  map.on('zoomend', () => { if ((S.ajustes.capa === 'sigpac' || esParc(S.ajustes.capa)) && map.getZoom() < 13 && !avisoZoomSig) { avisoZoomSig = true; toast((esParc(S.ajustes.capa) ? 'Las parcelas' : 'Los recintos') + ' SIGPAC se dibujan al acercarse (zoom 13 o más).', 'warn', 6000); } });
   L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
   const anchoAtrib = () => { const at = map.getContainer().querySelector('.leaflet-control-attribution'); if (!at) return;
     at.style.maxWidth = Math.max(140, map.getContainer().clientWidth - 120) + 'px'; at.style.fontSize = '';
@@ -4607,15 +4605,21 @@ function prepararDeslizarBotones() {
   const asa = $('#asaBotones'), asaD = $('#asaBotonesDer');
   L.DomEvent.disableClickPropagation(asa); L.DomEvent.disableClickPropagation(asaD);
   let ini = null, tragar = false;
+  const limDe = (h, x) => Math.max(16, Math.min(28, (h < 0 ? x : window.innerWidth - x) - 8));
   const mover = e => {
     if (!ini || e.pointerId !== ini.id || ini.full) return;
     if (ORD.on) { fin(); return; }
     const dx = e.clientX - ini.x, dy = e.clientY - ini.y;
-    if (Math.abs(dx) > ini.lim && Math.abs(dy) < Math.abs(dx) * 0.7 && Math.sign(dx) === ini.hacia) {
-      tragar = true;
+    if (ini.pos && !ini.suyo) {
+      if (Math.hypot(dx, dy) < 10) return;
+      if (Math.sign(dx) !== ini.hacia || Math.abs(dy) >= Math.abs(dx)) { fin(); return; }
+      ini.suyo = true; tragarToqueMapa(); const p = L.DomUtil.getPosition(map._mapPane), d = p.subtract(ini.pos); if (d.x || d.y) map.panBy(d, { animate: false });
+    }
+    if (Math.abs(dx) > ini.lim && Math.abs(dy) < Math.abs(dx) && Math.sign(dx) === ini.hacia) {
+      tragar = !ini.pos;
       if (ini.acc === 'izq') ponerBotonesOcultos(true); else if (ini.acc === 'der') ponerBotonesDerOcultos(true);
       else if (ini.acc === 'asaIzq') ponerBotonesOcultos(false); else ponerBotonesDerOcultos(false);
-      if ((ini.acc === 'izq' || ini.acc === 'der') && !enPantallaCompleta()) ini.full = true; else fin();
+      if ((ini.acc === 'izq' || ini.acc === 'der') && !enPantallaCompleta() && !FULL_AUTO.no) ini.full = true; else fin();
     }
   };
   const fin = e => { const full = ini && ini.full && e && e.type === 'pointerup'; ini = null; if (full) pantallaCompleta(); window.removeEventListener('pointermove', mover, true); window.removeEventListener('pointerup', fin, true); window.removeEventListener('pointercancel', fin, true); };
@@ -4625,11 +4629,22 @@ function prepararDeslizarBotones() {
       if (!acc) { const k = e.target.closest && e.target.closest('.leaflet-control'); if (!k || e.target.closest('#btZoomDedo, #btBrujula')) return;
         if (k.classList.contains('z-der')) { h = 1; acc = 'der'; } else if (k.classList.contains('z-izq') || !col.classList.contains('rejilla')) { h = -1; acc = 'izq'; } else return; }
       fin(); tragar = false; ini = { x: e.clientX, y: e.clientY, id: e.pointerId, hacia: h, acc,
-        lim: Math.max(20, Math.min(40, (h < 0 ? e.clientX : window.innerWidth - e.clientX) - 8)) };
+        lim: limDe(h, e.clientX) };
       window.addEventListener('pointermove', mover, true); window.addEventListener('pointerup', fin, true); window.addEventListener('pointercancel', fin, true);
     }, true);
     el.addEventListener('click', e => { if (tragar) { tragar = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   };
+  const MARGEN = { lado: 26, alto: 12 };
+  map.getContainer().addEventListener('pointerdown', e => {
+    if (ini && e.pointerId !== ini.id) { fin(); return; }
+    if (e.pointerType === 'mouse' || ORD.on || DIB.on || (e.target.closest && e.target.closest('.leaflet-control, .leaflet-popup, .chincheta, button'))) return;
+    for (const k of col.querySelectorAll('.z-izq, .z-der')) {
+      const der = k.classList.contains('z-der'); if (c.classList.contains(der ? 'sin-botones-der' : 'sin-botones')) continue;
+      const r = k.getBoundingClientRect(); if (!r.width || e.clientY < r.top - MARGEN.alto || e.clientY > r.bottom + MARGEN.alto || e.clientX < r.left - MARGEN.lado || e.clientX > r.right + MARGEN.lado) continue;
+      const h = der ? 1 : -1; fin(); ini = { x: e.clientX, y: e.clientY, id: e.pointerId, hacia: h, acc: der ? 'der' : 'izq', lim: limDe(h, e.clientX), pos: L.DomUtil.getPosition(map._mapPane).clone() };
+      window.addEventListener('pointermove', mover, true); window.addEventListener('pointerup', fin, true); window.addEventListener('pointercancel', fin, true); return;
+    }
+  }, true);
   deslizar(col, -1); deslizar(asa, 1, 'asaIzq'); deslizar(asaD, -1, 'asaDer');
   for (const el of [col, asa, asaD]) el.addEventListener('touchmove', e => { if (e.cancelable && !e.target.closest('.leaflet-control-layers-expanded')) e.preventDefault(); }, { passive: false });
   prepararDeslizarBarra();
@@ -5021,16 +5036,40 @@ function salirOrden() {
   guardar(); toast('Sitio de los botones guardado' + ({ movil: ' para el móvil en vertical', apais: ' para el móvil apaisado', pc: ' para el ordenador' })[perfilBot()] + '. «Opciones» → «Manejo» → «Botones del mapa en su sitio de siempre» lo deshace.', 'ok');
 }
 
-const FULL_AUTO = { no: false };
+const FULL_AUTO = { no: false, nav: false, h: 0 };
+function pedirCompleta() {
+  const de = document.documentElement; return de.requestFullscreen ? de.requestFullscreen({ navigationUI: FULL_AUTO.nav ? 'show' : 'hide' }) : de.webkitRequestFullscreen && de.webkitRequestFullscreen();
+}
+function marcarNav() { document.documentElement.classList.toggle('nav-and', FULL_AUTO.nav && enPantallaCompleta()); }
+(function botonesAndroid() {
+  let t = null; const op = { capture: true, passive: true };
+  const poner = entra => {
+    t = null; if (FULL_AUTO.nav || !enPantallaCompleta() || !document.exitFullscreen) return; FULL_AUTO.nav = true;
+    try { const r = document.exitFullscreen(); if (r && r.then) r.then(() => entra && pedirCompleta()).catch(() => { }); } catch (e) { }
+  };
+  window.addEventListener('touchstart', e => {
+    t = null; if (e.touches.length !== 1 || FULL_AUTO.nav || !enPantallaCompleta()) return; const q = e.touches[0], b = e.target.closest && e.target.closest('.tabs');
+    if (window.innerHeight - q.clientY <= (b ? 12 : 24)) t = { x: q.clientX, y: q.clientY, t: Date.now(), si: false };
+  }, op);
+  window.addEventListener('touchmove', e => {
+    if (!t || t.si) return; const q = e.touches[0], dy = t.y - q.clientY; if (e.touches.length !== 1 || Date.now() - t.t > 800) { t = null; return; }
+    if (dy > 24 && Math.abs(q.clientX - t.x) < dy) t.si = true;
+  }, op);
+  window.addEventListener('touchend', () => { if (t && t.si) poner(true); t = null; }, op);
+  window.addEventListener('touchcancel', () => { if (t && (t.si || Date.now() - t.t <= 800)) poner(false); t = null; }, op);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { FULL_AUTO.h = Date.now(); return; }
+    if (FULL_AUTO.nav && !enPantallaCompleta() && Date.now() - FULL_AUTO.h >= 3000) FULL_AUTO.nav = false;
+  });
+  for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, marcarNav);
+})();
 function pantallaCompletaAuto(e) {
   if (FULL_AUTO.no || enPantallaCompleta() || !(window.matchMedia && matchMedia('(pointer:coarse)').matches)) return;
   if (e && e.pointerType === 'mouse') return;
   if (e && e.target && e.target.closest && e.target.closest('#btFull')) return;
-  const de = document.documentElement, f = de.requestFullscreen || de.webkitRequestFullscreen; if (!f) return;
-  try { const r = f.call(de, { navigationUI: 'hide' }); if (r && r.catch) r.catch(() => { }); } catch (er) { }
+  try { const r = pedirCompleta(); if (r && r.catch) r.catch(() => { }); } catch (er) { }
 }
 window.addEventListener('pointerup', pantallaCompletaAuto, true);
-document.addEventListener('visibilitychange', () => { if (document.hidden) FULL_AUTO.no = false; });
 function enPantallaCompleta() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
 function enPantallaCompletaDeVerdad() { return enPantallaCompleta() || !!(window.matchMedia && matchMedia('(display-mode: fullscreen)').matches); }
 (function ocuparCamara() { const m = document.querySelector('meta[name=viewport]'); if (m && !/Android/.test(navigator.userAgent)) m.content = 'width=device-width, initial-scale=1'; })();
@@ -5042,10 +5081,9 @@ function datosPantalla() {
 }
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-ayuda=ayCam]')) $('#camDatos').textContent = datosPantalla(); }, true);
 function pantallaCompleta() {
-  const de = document.documentElement;
   try {
-    if (enPantallaCompleta()) { FULL_AUTO.no = true; (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
-    const r = de.requestFullscreen ? de.requestFullscreen({ navigationUI: 'hide' }) : de.webkitRequestFullscreen();
+    if (enPantallaCompleta()) { FULL_AUTO.no = true; FULL_AUTO.nav = false; (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    FULL_AUTO.no = FULL_AUTO.nav = false; const r = pedirCompleta();
     if (r && r.catch) r.catch(e => toast('No se ha podido poner la pantalla completa: ' + (e && e.message || 'el navegador no lo permite') + '.', 'err'));
   } catch (e) { toast('No se ha podido poner la pantalla completa.', 'err'); }
 }
@@ -5395,8 +5433,8 @@ function verEtiquetasRec() {
 }
 function cambiarCapa(c) {
   S.ajustes.capa = c; guardar(); aplicarCapa(); cargarIman();
-  if ((c === 'sigpac' || esParc(c)) && map && map.getZoom() < 13) { avisoZoomSig = true; toast((esParc(c) ? 'Parcelas SIGPAC elegidas' : 'Recintos SIGPAC elegidos') + ': se dibujan al acercarse (zoom 13 o más).', 'warn', 8000); }
-  else if (esParc(c) && map && map.getZoom() < zParc('zLin')) toast(`Parcelas SIGPAC: las lindes se ven desde el zoom ${zTxt(zParc('zLin'))}, como eligió en «Opciones» → «Aspecto del mapa».`, '', 8000);
+  if (map && map.getZoom() < 13) return;
+  if (esParc(c) && map && map.getZoom() < zParc('zLin')) toast(`Parcelas SIGPAC: las lindes se ven desde el zoom ${zTxt(zParc('zLin'))}, como eligió en «Opciones» → «Aspecto del mapa».`, '', 8000);
   else if (esParc(c) && map && map.getZoom() < 15) toast('Parcelas SIGPAC: las lindes se ven ya; los números, al acercarse más (zoom 15 o más).', '', 6000);
 }
 function aplicarCapa() {

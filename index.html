@@ -189,10 +189,13 @@ button.num:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .fila:where(.toc){background:#c9e6f0}
 .fila.toc{box-shadow:inset 0 0 0 2px var(--acc);border-radius:4px}
 .fila.load .sup{color:var(--mut);font-weight:400}
+#totales tr.uso{cursor:pointer}
 #totales tr.uso td:first-child{position:relative}
+#totales .ub{padding:0;border:0;background:none;display:block;text-align:left}
 #totales .un{position:absolute;left:34px;top:1px;z-index:5;visibility:hidden;white-space:nowrap;background:#1d2329;color:#fff;font-size:13px;font-weight:600;line-height:1.3;padding:4px 9px;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:none}
 #totales .un::after{content:'';position:absolute;right:100%;top:7px;border:5px solid transparent;border-right-color:#1d2329}
 @media (hover:hover){html:not(.dedo) #totales tr.uso:hover .un{visibility:visible}#totales tr.uso:hover{background:#eef2f4}}
+#totales tr.uso.on{background:#e8ff3a}
 .fila.bad{background:var(--red-bg)}
 .fila.bad .sup{color:#b00400;font-size:11px}
 .fila .acc{display:flex;gap:2px;justify-content:flex-end}
@@ -1253,7 +1256,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '20/12/2026 (246)';
+const VERSION = '20/12/2026 (247)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1960,6 +1963,7 @@ function recuperarItem(id) {
   if (it.rec) revisarCompletas(clave(it));
 }
 const NO_JUNTAR = new Set(), PEND_COMP = new Set();
+const USO = { u: '', capa: null, gs: [], av: null };
 const RES = { capa: null, rend: null, m: new Map() };
 function revisarCompletas(k) {
   setTimeout(() => {
@@ -2828,7 +2832,7 @@ function pintarTotales() {
   const t = totales(), el = $('#totales'), b = base(); $('#btRetry').hidden = !b.items.some(fallida);
   if (!b.items.length && !t.dib) { el.innerHTML = ''; pintarResumenMapa(t); return; }
   const filas = Object.entries(t.usos).sort((a, c) => c[1] - a[1]).map(([u, s]) =>
-    `<tr class="uso"><td><b>${esc(u)}</b>${NOM_USO[u] ? `<span class="un" role="tooltip">${NOM_USO[u]}</span>` : ''}<div class="bar"><i style="width:${t.par ? (s / t.par * 100).toFixed(1) : 0}%"></i></div></td><td class="n">${ha(s)} ha</td><td class="n">${t.par ? num(s / t.par * 100, 1) : '0'} %</td></tr>`).join('');
+    `<tr class="uso${USO.u === u ? ' on' : ''}" data-u="${esc(u)}"><td><button type="button" class="ub" aria-pressed="${USO.u === u}" aria-label="Resaltar en el mapa: ${esc(NOM_USO[u] || u)}"><b>${esc(u)}</b></button>${NOM_USO[u] ? `<span class="un" role="tooltip">${NOM_USO[u]}</span>` : ''}<div class="bar"><i style="width:${t.par ? (s / t.par * 100).toFixed(1) : 0}%"></i></div></td><td class="n">${ha(s)} ha</td><td class="n">${t.par ? num(s / t.par * 100, 1) : '0'} %</td></tr>`).join('');
   let av = '';
   if (t.carg) av += `<div class="msg warn">Consultando ${t.carg} parcela(s) en el SIGPAC…</div>`;
   if (t.mal) av += `<div class="msg err">${t.mal} parcela(s) no existen en el SIGPAC y no cuentan en el total.</div>`;
@@ -4595,7 +4599,7 @@ if (HAY_MAPA) {
   map.addControl(new Rsl());
   $('#btResaltar').onclick = () => { if (DIB.on) ponerDibujo(false); else ponerModoCampo('resaltar'); };
   prepararDibujo();
-  RES.capa = L.layerGroup().addTo(map);
+  RES.capa = L.layerGroup().addTo(map); USO.capa = L.layerGroup().addTo(map);
   if (!map.getPane('resalte')) { const pn = map.createPane('resalte'); pn.style.zIndex = 450; pn.style.pointerEvents = 'none'; }
   RES.rend = L.svg({ padding: 1, pane: 'resalte' });
   const Fij = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
@@ -5510,7 +5514,7 @@ function pintarMapa() {
     grpPts.addLayer(m);
   }
   colocarBocadillos(map);
-  pintarDibujo();
+  pintarDibujo(); pintarUso();
   programarGlobos(60);
 }
 function verEtiquetasRec() {
@@ -5538,7 +5542,7 @@ function ponerOjo(e) {
   if (!map) return;
   map.getContainer().classList.toggle('sin-etq', SOLO.etq);
   if (SOLO.on) ponerDibujo(false);
-  for (const l of [grpHerm, grpParc, grpPts, GLB.copias, RES.capa, TOQ.capa, DIB.capa]) if (l) { if (SOLO.on) map.removeLayer(l); else if (!map.hasLayer(l)) l.addTo(map); }
+  for (const l of [grpHerm, grpParc, grpPts, GLB.copias, USO.capa, RES.capa, TOQ.capa, DIB.capa]) if (l) { if (SOLO.on) map.removeLayer(l); else if (!map.hasLayer(l)) l.addTo(map); }
   if (SOLO.on && map.hasLayer(grpRec)) map.removeLayer(grpRec);
   if (!SOLO.on) { verEtiquetasRec(); programarGlobos(); }
   aplicarCapa();
@@ -5962,6 +5966,7 @@ function cambiarLetra(i, j) {
   ZON.letra = null; guardar(); pintarTotales(); pintarZonaBot(); toast(`La zona ${letraZ(i)} es ahora la ${letraZ(j)}, y la ${letraZ(j)}, la ${letraZ(i)}.${i && j ? '' : ' La principal es siempre la A.'}`, 'ok');
 }
 $('#totales').addEventListener('click', e => {
+  const tu = e.target.closest('tr.uso'); if (tu) { ponerUso(tu.dataset.u); return; }
   const z = e.target.closest('[data-zl]'), p = e.target.closest('[data-zp]'); if (p) { if (p.dataset.zp === 'no') { ZON.letra = null; pintarTotales(); } else if (p.dataset.zp === 'auto') letrasSolas(); else if (ZON.letra) cambiarLetra(ZON.letra.i, +p.dataset.zp); return; }
   if (!z || conCandado()) return; const i = +z.dataset.zl; ZON.letra = ZON.letra && ZON.letra.i === i ? null : { i, id: base().id }; pintarTotales();
 });
@@ -6192,7 +6197,7 @@ async function resaltar(q, lat, lon, rec, si) {
   return true;
 }
 const GRO_RES = [8, 4.5];
-function afinarResaltes() { const f = finLin(map.getZoom()); for (const g of RES.m.values()) if (g.fino !== f) { g.fino = f; g.lins.forEach((l, i) => l.setStyle({ weight: GRO_RES[i] * f })); } }
+function afinarResaltes() { const f = finLin(map.getZoom()); for (const g of [...USO.gs, ...RES.m.values()]) if (g.fino !== f) { g.fino = f; g.lins.forEach((l, i) => l.setStyle({ weight: GRO_RES[i] * f })); } }
 function capaResalte(q, rec, recs, op, fino = 1) {
   const col = colorEnBase(q, rec), g = L.featureGroup();
   g.addLayer(L.geoJSON({ type: 'FeatureCollection', features: recs.map(r => ({ type: 'Feature', geometry: r.g, properties: {} })) },
@@ -6201,6 +6206,24 @@ function capaResalte(q, rec, recs, op, fino = 1) {
   g.lins = [['#1b1b00', 0.35], ['#e8ff00', 1]].map(([color, opacity], i) => L.polyline(segs, Object.assign({ color, weight: GRO_RES[i] * fino, opacity, interactive: false, lineCap: 'round' }, op)));
   for (const l of g.lins) g.addLayer(l); g.fino = fino;
   return g;
+}
+function pintarUso() {
+  if (!USO.capa) return; USO.capa.clearLayers(); USO.gs = []; if (!USO.u) return;
+  for (const it of base().items) { const d = datos(it); if (it.est === 'quitada' || !d || d.st !== 'ok') continue;
+    const recs = d.rec.filter(r => r.uso === USO.u); if (!recs.length) continue; const q = qDeItem(it);
+    const g = capaResalte(q, it.rec, recs, { renderer: RES.rend, pane: 'resalte' }, finLin(map.getZoom())); Object.assign(g, { q, rec: it.rec, recs }); USO.gs.push(g); USO.capa.addLayer(g); }
+  if (!USO.gs.length && !totales().carg) { USO.u = ''; pintarBotonesUso(); }
+}
+function pintarBotonesUso() { for (const tr of document.querySelectorAll('#totales tr.uso')) { const si = tr.dataset.u === USO.u; tr.classList.toggle('on', si); $('.ub', tr).setAttribute('aria-pressed', si); } }
+function ponerUso(u) {
+  if (!map) return; if (USO.av) { USO.av.remove(); USO.av = null; }
+  USO.u = USO.u === u ? '' : u; if (USO.u && SOLO.on) ponerOjo('todo');
+  pintarUso(); pintarBotonesUso(); if (!USO.gs.length) return;
+  const bbs = USO.gs.flatMap(g => g.recs.map(r => L.geoJSON(r.g).getBounds())), v = vistaVisible();
+  if (!bbs.some(x => v.intersects(x))) map.fitBounds(margenBB(bbs.reduce((a, x) => a.extend(x), L.latLngBounds([]))), { padding: [20, 20], maxZoom: 18 });
+  if (!esMovil() || apaisadoMovil()) return;
+  abrirPanel(false); const n = bbs.length, sp = toast(`${NOM_USO[u] || u}: ${n} recinto${n === 1 ? '' : 's'}, ${ha(USO.gs.reduce((s, g) => s + g.recs.reduce((t, r) => t + r.sup, 0), 0))} ha`, '', 12000), bt = document.createElement('button');
+  bt.type = 'button'; bt.className = 'acc'; bt.textContent = 'Quitar'; bt.onclick = () => { if (USO.u === u) ponerUso(u); else sp.parentNode.remove(); }; sp.after(bt); USO.av = sp.parentNode;
 }
 async function anadirResaltadas() {
   if (conCandado()) return; const gs = [...RES.m.values()]; if (!gs.length) { toast('No hay nada resaltado.', 'warn'); return; }
@@ -6931,6 +6954,7 @@ let BASE_VISTA = S.cur;
 function cambiarBase() {
   if (BASE_VISTA !== S.cur) { BASE_VISTA = S.cur; dejarDeSeguir('base'); }
   if (map) map.closePopup();
+  USO.u = ''; if (USO.av) { USO.av.remove(); USO.av = null; }
   ponerDibujo(false);
   histDe(base()); candadoDeBase(); if (aspectoDeBase()) { verAspecto(); guardar(); } pintarAspecto();
   pintarBases(); pintarTitulo(); pintarDatos(); pintar();
@@ -7697,7 +7721,7 @@ async function imprimir(sinDialogo) {
       for (const { it, d } of pares) { const cp = capaParcela(it, d, false, A.bn, lados.get(it.id)); if (cp.globo) gl.push({ it, d, mk: cp.globo.mk }); if (sit && cp.globo) cp.removeLayer(cp.globo.mk); grp.addLayer(cp); } }
     if (!sit) for (const [p, ref] of puntos) grp.addLayer(L.marker([p.lat, p.lon], { icon: iconoPunto(p.tipo, ref, p.desc), interactive: false }));
     const bb = sit ? Z.z.reduce((q, _, i) => q.extend(limitesZona(Z, i, b)), L.latLngBounds([])) : enZonas ? limitesZona(Z, hj.i, b) : grp.getBounds(); if (!enZonas) for (const t of trazosDe(b)) if (t.e === 'n') for (const q of t.p) bb.extend(q);
-    if (A.pan && A.base) for (const g of RES.m.values()) if (g.recs) capaResalte(g.q, g.rec, g.recs, {}, finLin(map.getZoom())).addTo(pm);
+    if (A.pan && A.base) for (const g of [...USO.gs, ...RES.m.values()]) if (g.recs) capaResalte(g.q, g.rec, g.recs, {}, finLin(map.getZoom())).addTo(pm);
     if (!bb.isValid() && A.dib) for (const t of trazosDe(b)) for (const q of t.p) bb.extend(q);
     const padRel = colocarRelMin(pm, vP || margenBB(bb)), mg = sit ? 56 : 24; if (sit) { padRel[0] += 32; padRel[1] += 32; }
     const aj = PVM.v[n]; let ajustaV = () => colocarRelMin(pm, vP || margenBB(bb));
@@ -7814,7 +7838,7 @@ base().items.forEach(it => cargarParcela(it));
 encuadrarAlLlegar(S.cur);
 if (esMovil()) abrirPanel(!base().items.length);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__bts = { datosPref, abrirPaq, PREF, PANO, salidaUrls: () => { const c = cajasSalida(base()).map(x => ampliarM(x, SAL_M)), u = [...new Set(c.flatMap(x => urlsZona(x)))]; return { u, e: urlsEntre(c, u), p: urlsPanoramica(c, u) }; }, cambiarLetra: (i, j) => cambiarLetra(i, j), retomarSalida: () => retomarSalida(), borrarZona: id => borrarZona(id), reglaZonas: (b, Z) => reglaZonas(b, Z), txtRegla: q => txtRegla(q), coordDeTexto: t => coordDeTexto(t), quitarResaltes: a => quitarResaltes(a), PUNT, PVM, metrosDib: (P, c) => metrosDib(P, c), finLin: z => finLin(z), recintoAqui: (a, o) => recintoAqui(a, o), juntarPestanas: () => juntarPestanas(), clave: x => clave(x), PEST, escribirNota: (a, o, n) => escribirNota(a, o, n), trozoEn: (a, o) => trozoEn(a, o), txtVa: p => txtVa(p), dibApretado, dibDeApretado, conBorde: () => conBorde(), urlGuardarSP: (b, n) => urlGuardarSP(b, n), guardarEnSP: b => guardarEnSP(b), tablaPegada: t => tablaPegada(t), leerSolicitud: f => leerSolicitud(f), zonasBase: b => zonasBase(b), subBase: (b, Z, i) => subBase(b, Z, i), txtDist: m => txtDist(m), tocarEncuadre: pasa => tocarEncuadre(pasa), encuadrar: z => encuadrar(z), pintarTotales: () => pintarTotales(), ENC, ZON, PMS, practicar: (r, w) => practicar(r, w), pasoDib: a => pasoDib(a), tarjetaDib: e => tarjetaDib(e), marcarDib: (e, x) => marcarDib(e, x), sumaDib: (b, f) => sumaDib(b, f), limpiarDib: a => limpiarDib(a), LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIAS() { return GUIAS; }, crearJuntos: () => crearJuntos(), esconderMsj: s => esconderMsj(s), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
+window.__bts = { USO, datosPref, abrirPaq, PREF, PANO, salidaUrls: () => { const c = cajasSalida(base()).map(x => ampliarM(x, SAL_M)), u = [...new Set(c.flatMap(x => urlsZona(x)))]; return { u, e: urlsEntre(c, u), p: urlsPanoramica(c, u) }; }, cambiarLetra: (i, j) => cambiarLetra(i, j), retomarSalida: () => retomarSalida(), borrarZona: id => borrarZona(id), reglaZonas: (b, Z) => reglaZonas(b, Z), txtRegla: q => txtRegla(q), coordDeTexto: t => coordDeTexto(t), quitarResaltes: a => quitarResaltes(a), PUNT, PVM, metrosDib: (P, c) => metrosDib(P, c), finLin: z => finLin(z), recintoAqui: (a, o) => recintoAqui(a, o), juntarPestanas: () => juntarPestanas(), clave: x => clave(x), PEST, escribirNota: (a, o, n) => escribirNota(a, o, n), trozoEn: (a, o) => trozoEn(a, o), txtVa: p => txtVa(p), dibApretado, dibDeApretado, conBorde: () => conBorde(), urlGuardarSP: (b, n) => urlGuardarSP(b, n), guardarEnSP: b => guardarEnSP(b), tablaPegada: t => tablaPegada(t), leerSolicitud: f => leerSolicitud(f), zonasBase: b => zonasBase(b), subBase: (b, Z, i) => subBase(b, Z, i), txtDist: m => txtDist(m), tocarEncuadre: pasa => tocarEncuadre(pasa), encuadrar: z => encuadrar(z), pintarTotales: () => pintarTotales(), ENC, ZON, PMS, practicar: (r, w) => practicar(r, w), pasoDib: a => pasoDib(a), tarjetaDib: e => tarjetaDib(e), marcarDib: (e, x) => marcarDib(e, x), sumaDib: (b, f) => sumaDib(b, f), limpiarDib: a => limpiarDib(a), LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIAS() { return GUIAS; }, crearJuntos: () => crearJuntos(), esconderMsj: s => esconderMsj(s), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },
   empaquetar, desempaquetar, urlGuardarSP, aAppInstalada, textoPegarSP, resumenSP, recibirBase, leerHash, guardar, borrarPunto, ha, margenBB, orientPlano, colocarBocadillos, ponerModoCampo, quitarItem, recuperarItem, fijarDeclarado, deshacer, rehacer, HIST, listaPoligonos, listaParcelas, idb, OFF, urlsZona, SAL, salidaLista, prepararSalida, limpiarSalidas, repetirRed, recGuardada, cajasSalida, datosDe: it => datos(it), GPS, VOZ, SIM, geoVoz, mirarLindes, pasoVoz, vozACero, vozAdelanto, simularVoz, ponerVoz };
 const numVersion = v => +(/[(]([0-9]+)[)]/.exec(v || '') || [])[1] || 0;
 function avisarVersion() {

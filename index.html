@@ -1241,7 +1241,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '20/12/2026 (234)';
+const VERSION = '20/12/2026 (235)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -3748,7 +3748,7 @@ function finGirar() { if (GPS.girar) { GPS.girar = false; estadoBotonGPS(); avis
 function dejarDeSeguir(motivo) {
   if (!GPS.seguir) return; const giraba = GPS.girar;
   GPS.seguir = false; GPS.girar = false; estadoBotonGPS();
-  const por = motivo === 'mover' ? 'lo has movido' : motivo === 'encuadrar' ? 'has encuadrado la base' : motivo === 'dibujar' ? 'has empezado a dibujar' : 'estás moviendo la chincheta';
+  const por = motivo === 'mover' ? 'lo has movido' : motivo === 'encuadrar' ? 'has encuadrado la base' : motivo === 'base' ? 'has abierto otra base' : motivo === 'dibujar' ? 'has empezado a dibujar' : 'estás moviendo la chincheta';
   avisoGPS((giraba ? 'El mapa ya no gira contigo ni te sigue: ' : 'El mapa ya no te sigue: ') + por + '. Toca el botón de ubicación para volver.', '', 5000);
 }
 function gestoGiro() {
@@ -5987,12 +5987,14 @@ function enEncuadre() {
 function reencuadrar(ms) { if (enEncuadre()) setTimeout(() => { if (enEncuadre()) { ENC.solo = Date.now() + 400; encuadrar(ENC.zona && zonaEnc(zonasBase(base()))); } }, ms || 0); }
 let TOQUE_MAPA = 0;
 function encuadrarAlLlegar(id) {
-  const t0 = Date.now(); let primero = true;
+  const t0 = Date.now(); let primero = true, vista = null, fuera = 0;
+  const igual = () => vista ? Math.abs(map.getZoom() - vista.z) < 0.02 && map.project(map.getCenter()).distanceTo(map.project(vista.c)) < 3 : !ENC.zona && enEncuadre();
   const mirar = () => {
-    const b = S.bases[id];
-    if (TOQUE_MAPA >= t0 || S.cur !== id || !b || Date.now() - t0 > 120000) return;
-    ENC.solo = Date.now() + 400; if (!map || b.items.some(it => { const d = datos(it); return !d || d.st === 'cargando'; })) { if (map && primero) encuadrar(); primero = false; setTimeout(mirar, 300); return; }
-    encuadrar();
+    const b = S.bases[id]; if (S.cur !== id || !b || !map || Date.now() - t0 > 120000) return;
+    const falta = b.items.some(it => { const d = datos(it); return !d || d.st === 'cargando'; });
+    if (!primero && (!igual() || (TOQUE_MAPA >= t0 && map._popup && map._popup.isOpen()))) { if (++fuera < 3) setTimeout(mirar, 300); return; }
+    fuera = 0; if (primero || !falta) { ENC.solo = Date.now() + 400; const v = ENC.vid; encuadrar(); vista = ENC.vid !== v && ENC.c ? null : { c: map.getCenter(), z: map.getZoom() }; }
+    primero = false; if (falta) setTimeout(mirar, 300);
   };
   setTimeout(mirar, 300);
 }
@@ -6852,14 +6854,16 @@ $('#btBases').onclick = abrirListaBases;
 window.addEventListener('resize', () => { if ($('#listaBases')) setTimeout(colocarListaBases, 60); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarListaBases(); });
 document.addEventListener('pointerdown', e => { const d = $('#listaBases'); if (d && !d.contains(e.target) && e.target !== $('#btBases')) setTimeout(cerrarListaBases, 0); }, true);
-function cambiarBase(nueva) {
+let BASE_VISTA = S.cur;
+function cambiarBase() {
+  if (BASE_VISTA !== S.cur) { BASE_VISTA = S.cur; dejarDeSeguir('base'); }
   if (map) map.closePopup();
   ponerDibujo(false);
   histDe(base()); candadoDeBase(); if (aspectoDeBase()) { verAspecto(); guardar(); } pintarAspecto();
   pintarBases(); pintarTitulo(); pintarDatos(); pintar();
   base().items.forEach(it => cargarParcela(it));
   panoLuego(); setTimeout(() => { retomarSalida().catch(() => {}); }, 2500);
-  if (nueva) encuadrarAlLlegar(S.cur); else setTimeout(encuadrar, 300);
+  encuadrarAlLlegar(S.cur);
 }
 $('#menuBase').addEventListener('click', e => {
   const bt = e.target.closest('button[data-m]'); if (!bt) return; $('#menuBase').open = false;
@@ -6968,7 +6972,7 @@ $('#fileImp').onchange = async e => {
       .map(p => Object.assign({ id: uid(), tipo: TIPOS[p.tipo] ? p.tipo : 'otro', desc: String(p.desc || ''), lat: +p.lat, lon: +p.lon, prec: p.prec == null ? null : +p.prec, origen: ['gps', 'mapa', 'utm'].includes(p.origen) ? p.origen : 'mapa', fecha: +p.fecha || Date.now() }, p.tipo === 'nota' ? leerVa(p.va) : null));
     { const d = limpiarDib(src.dib); if (d.length) { nb.dib = d; if (src.dibSb) nb.dibSb = 1; } } { const z = limpiarZl(src.zl); if (z) nb.zl = z; } ponerNot(nb, src.not);
     if (+src.fij) nb.fij = +src.fij; else if (nb.items.some(x => x.est)) nb.fij = Date.now();
-    ponerDibujo(false); S.bases[nb.id] = nb; S.cur = nb.id; guardar(); cambiarBase(true);
+    ponerDibujo(false); S.bases[nb.id] = nb; S.cur = nb.id; guardar(); cambiarBase();
     toast(`Abierta ${cq(nb.nombre)}: ${nb.items.length} parcelas y ${nb.puntos.length} puntos${conDib(nb)}.`);
   } catch (err) { toast('No se ha podido abrir el archivo: ' + err.message + '.', 'err'); }
 };
@@ -7105,7 +7109,7 @@ async function recibirBase(nb, serie) {
   }
   nb.anc = nb.anc || []; alDiaSP(nb); delete HIST[nb.id]; delete DIB.H[nb.id];  if (ya && ya.asp) nb.asp = ya.asp; S.bases[nb.id] = nb; HUELLAS[nb.id] = huella(nb);
   if (serie) return ya ? 'actualizada' : 'nueva';
-  S.cur = nb.id; guardarYa(); cambiarBase(!ya);
+  S.cur = nb.id; guardarYa(); cambiarBase();
   toast(`${ya ? 'Cargada' : 'Abierta'} ${cq(nb.nombre)} desde SharePoint: ${nb.items.length} parcelas y ${nb.puntos.length} puntos.`);
   return ya ? 'actualizada' : 'nueva';
 }
@@ -7121,7 +7125,7 @@ async function recibirVarias(txt, t) {
   if (!llegan.length && !R.mal) { toast('No ha llegado ninguna base de SharePoint.', 'warn'); return 'nada'; }
   const cambia = vacia && !llegan.includes(antes.id) && llegan.length;
   if (cambia) S.cur = llegan.sort((a, b) => (S.bases[b].modificada || 0) - (S.bases[a].modificada || 0))[0];
-  const ok = guardarYa(); cambiarBase(!!cambia);
+  const ok = guardarYa(); cambiarBase();
   const n = (k, uno, mas) => R[k] ? [R[k] + ' ' + (R[k] === 1 ? uno : mas)] : [], [i, de] = /^\d{1,2}-\d{1,2}$/.test(t || '') ? t.split('-').map(Number) : [1, 1];
   toast(`De SharePoint${de > 1 ? `, tanda ${i} de ${de}` : ''}: ` + [...n('nueva', 'nueva', 'nuevas'), ...n('actualizada', 'actualizada', 'actualizadas'), ...n('igual', 'ya estaba al día', 'ya estaban al día'), ...n('conservada', 'se queda como está en este aparato', 'se quedan como están en este aparato')].join(', ') + (llegan.length ? '.' : 'ninguna.') + (llegan.length ? ' Están en la lista de bases.' : ''), ok ? 'ok' : 'warn', 12000);
   if (R.mal) toast(`${R.mal === 1 ? 'Una base no se ha podido abrir' : R.mal + ' bases no se han podido abrir'}: ${vieja ? 'se guardaron con una versión más nueva del visor. Actualice este («Opciones» → «Buscar una versión nueva») y vuelva a traerlas' : 'el enlace ha llegado cortado o dañado. Ábralas de una en una desde la app'}.`, 'err', 15000);
@@ -7722,7 +7726,7 @@ ${pts}</Folder></Document></kml>`;
 function pintar() { pintarLista(); pintarTotales(); pintarPuntos(); pintarMapa(); estadoCampo(); }
 pintarBases(); cargarSelMun(); pintar();
 base().items.forEach(it => cargarParcela(it));
-if (base().items.length || base().puntos.length) setTimeout(encuadrar, 400);
+encuadrarAlLlegar(S.cur);
 if (esMovil()) abrirPanel(!base().items.length);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
 window.__bts = { datosPref, abrirPaq, PREF, PANO, salidaUrls: () => { const c = cajasSalida(base()).map(x => ampliarM(x, SAL_M)), u = [...new Set(c.flatMap(x => urlsZona(x)))]; return { u, e: urlsEntre(c, u), p: urlsPanoramica(c, u) }; }, cambiarLetra: (i, j) => cambiarLetra(i, j), retomarSalida: () => retomarSalida(), borrarZona: id => borrarZona(id), reglaZonas: (b, Z) => reglaZonas(b, Z), txtRegla: q => txtRegla(q), coordDeTexto: t => coordDeTexto(t), quitarResaltes: a => quitarResaltes(a), PUNT, PVM, metrosDib: (P, c) => metrosDib(P, c), finLin: z => finLin(z), recintoAqui: (a, o) => recintoAqui(a, o), juntarPestanas: () => juntarPestanas(), clave: x => clave(x), PEST, escribirNota: (a, o, n) => escribirNota(a, o, n), trozoEn: (a, o) => trozoEn(a, o), txtVa: p => txtVa(p), dibApretado, dibDeApretado, conBorde: () => conBorde(), urlGuardarSP: (b, n) => urlGuardarSP(b, n), guardarEnSP: b => guardarEnSP(b), tablaPegada: t => tablaPegada(t), leerSolicitud: f => leerSolicitud(f), zonasBase: b => zonasBase(b), subBase: (b, Z, i) => subBase(b, Z, i), txtDist: m => txtDist(m), tocarEncuadre: pasa => tocarEncuadre(pasa), encuadrar: z => encuadrar(z), pintarTotales: () => pintarTotales(), ENC, ZON, PMS, practicar: (r, w) => practicar(r, w), pasoDib: a => pasoDib(a), tarjetaDib: e => tarjetaDib(e), marcarDib: (e, x) => marcarDib(e, x), sumaDib: (b, f) => sumaDib(b, f), limpiarDib: a => limpiarDib(a), LIG, ponerLigero: () => ponerLigero(), esLento: () => esLento(), pintarRotulo: () => pintarRotulo(), medirFluidez: o => medirFluidez(o), get MED() { return MED; }, conclusionFlu: r => conclusionFlu(r), textoFlu: m => textoFlu(m), get GUIA() { return GUIA; }, get GUIAS() { return GUIAS; }, crearJuntos: () => crearJuntos(), esconderMsj: s => esconderMsj(s), get REP() { return REP; }, get REPASOS() { return REPASOS; }, verRepaso: q => verRepaso(q), cerrarRepaso: () => cerrarRepaso(), CAM, colocarCamara, medirCamara, apartarNumCam, ponerOjo, anilloLimpio, dibAPaquete, dibDePaquete, capaTrazo, meterPunto, puntosTrazo, DIB, ponerDibujo, pintarDibujo, medidasDib, partirPor, limpiarDib, trazosDe, ordenDib, get modoCampo() { return modoCampo; }, toast, avisoError, ponerMano, ponerCandado, pintar, algoAbierto, anadirResaltadas, quitarResaltadas, resaltar, RES, REJ, celdaDe, colocarRejilla, ponerBotonesDerOcultos, ordenPorDefecto, ENC, enEncuadre, padEncuadre, lindesDentro, contorno, ponerCabOculta, marcarSinGrabar, FULL_AUTO, entrarOrden, salirOrden, ordenActual, ORD, perfilBot, recintosHermanos, TOQ, grpHermCapa: () => grpHerm, teselaMVT, ponerBarraOculta, ponerBotonesOcultos, resaltar, quitarResaltes, RES, recintosToque, capaParcela, supParcela, encuadrarToque, geoParcelaMVT, quitarRecinto, quitarRecintosParcela, revisarCompletas, recuperarItem, recolocarGlobos, get numRec() { return numRec; }, abrirPopup, refsPuntos, ponerPanelOcultoPC, get sigpacPN() { return sigpacPN; }, capaParcActiva, NUMP, ladosCompartidos, partesParcela, puntoEtiqueta, puntoEtiquetaRecinto, rotularCortadas, CORT, recolocarGlobos, GLB, ponerSoloFondo, SOLO, rotularVecinas, get pvEstado() { return pvEstado; }, ponerPanelOculto, apaisadoMovil, textoMaps, regaLocal, limpiarEtq, ESPEJO, limites, EXT_REAL_VENTANA: EXT.ventana, pintarMapa, get ELEGIDAS() { return ELEGIDAS; }, aplicarCapa, leerMVT, prepararMVT, codIne, arreglarOcr, frasesParcelas, datosSolicitud, GIRO, ponerGiro, vistaVisible, get chincheta() { return chincheta; }, GEO, S, DATA, htmlPaginas, datosTxt, munRega, normMun, INE_MUN, MUN_ALIAS, municipios, datos, anadir, get sigpacR() { return sigpacR; }, get sigpacP() { return sigpacP; }, get grpParc() { return grpParc; }, get catastro() { return catastro; }, analizarPares, imprimir, totales, EXT, guardarPunto, get map() { return map; },

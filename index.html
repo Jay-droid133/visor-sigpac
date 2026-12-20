@@ -1239,7 +1239,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '20/12/2026 (231)';
+const VERSION = '20/12/2026 (232)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -4640,7 +4640,7 @@ function prepararDeslizarBotones() {
     }, true);
     el.addEventListener('click', e => { if (tragar) { tragar = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   };
-  const MARGEN = { lado: 96, cerca: 26, alto: 12 };
+  const MARGEN = { lado: 52, cerca: 26, alto: 12 };
   map.getContainer().addEventListener('pointerdown', e => {
     if (ini && e.pointerId !== ini.id) { fin(); return; }
     if (!e.isPrimary || e.pointerType === 'mouse' || ORD.on || DIB.on || (e.target.closest && e.target.closest('.leaflet-control, .leaflet-popup, .chincheta, button'))) return;

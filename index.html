@@ -186,6 +186,8 @@ button.num:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .fila input::placeholder{color:#a3acb3;font-weight:400;font-size:12px}
 .fila .sup{text-align:right;font-weight:700;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums;overflow:hidden}
 .fila:where(:nth-child(odd)){background:#e9edf0}
+.fila:where(.toc){background:#c9e6f0}
+.fila.toc{box-shadow:inset 0 0 0 2px var(--acc);border-radius:4px}
 .fila.load .sup{color:var(--mut);font-weight:400}
 .fila.bad{background:var(--red-bg)}
 .fila.bad .sup{color:#b00400;font-size:11px}
@@ -1247,7 +1249,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '20/12/2026 (243)';
+const VERSION = '20/12/2026 (244)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -2457,7 +2459,7 @@ function pintarLista() {
   const nmN = numFila(FILA.mun) ? nombreDeMun(+selProv.value, numFila(FILA.mun)) : '';
   h += `<li class="fila nueva" data-id="nueva"><span class="num">${siguienteOrden()}</span>${inp('nueva', 'mun', FILA.mun, 'Mun.', nmN ? nmN + ' (' + (PROV[+selProv.value] || '') + ')' : 'Código del municipio (provincia de arriba)')}${inp('nueva', 'pol', FILA.pol, 'Pol.')}${inp('nueva', 'par', FILA.par, 'Parc.')}${inp('nueva', 'rec', FILA.rec, 'Rec.')}<span class="sup"></span><span></span></li>
     <li class="fila mases" data-id="nueva"><span></span><button class="mas" data-a="masMun" tabindex="-1" title="Otro municipio: mete esta fila y empieza otra en blanco" aria-label="Otro municipio">+</button><button class="mas" data-a="masPol" tabindex="-1" title="Otro polígono del mismo municipio" aria-label="Otro polígono">+</button><button class="mas" data-a="masPar" tabindex="-1" title="Otra parcela del mismo polígono" aria-label="Otra parcela">+</button><button class="mas" data-a="masRec" tabindex="-1" title="Otro recinto de la misma parcela" aria-label="Otro recinto">+</button><span></span><span></span></li>`;
-  repintando = true; ul.innerHTML = h; repintando = false; pintarNubes();
+  repintando = true; ul.innerHTML = h; repintando = false; pintarNubes(); marcarFilas();
   if (foco) { const el = ul.querySelector(`[data-id="${foco.id}"] input[data-f="${foco.f}"]`); if (el) { el.focus(); try { el.setSelectionRange(foco.s, foco.e); } catch (e) { } } }
 }
 const qDeItem = it => ({ provincia: it.p, municipio: it.m, agregado: it.a, zona: it.z, poligono: it.pol, parcela: it.par });
@@ -2468,6 +2470,17 @@ async function resaltarFila(it, centrar) {
   if (centrar) { await resaltar(qDeItem(it), null, null, it.rec, true); verParcela(it); return; }
   if (await resaltar(qDeItem(it), null, null, it.rec) && !RES.dicho) { RES.dicho = true; toast(`Resaltad${it.rec ? 'o el recinto' : 'a la parcela'} ${it.pol}/${it.par}${it.rec ? '/' + it.rec : ''}. Con una pulsación larga, además se centra en el mapa.`, 'ok'); }
 }
+let FILAS_TOQ = [];
+function marcarFilas(ids) {
+  if (ids) FILAS_TOQ = ids;
+  for (const li of document.querySelectorAll('#lista li[data-id]')) { const si = FILAS_TOQ.includes(li.dataset.id); li.classList.toggle('toc', si); if (si) li.setAttribute('aria-current', 'true'); else li.removeAttribute('aria-current'); }
+  if (ids && ids.length) irAFilaTocada();
+}
+function irAFilaTocada() {
+  const li = document.querySelector('#lista li.toc'), pane = $('#p-parc'); if (!li || !pane.classList.contains('on') || (esMovil() && !apaisadoMovil() && !$('#side').classList.contains('open'))) return;
+  const a = li.getBoundingClientRect(), p = pane.getBoundingClientRect(); if (a.top < p.top || a.bottom > p.bottom) pane.scrollTop += a.top + a.height / 2 - p.top - p.height / 2;
+}
+const filasDeToque = q => { const k = claveRes(q), enRec = S.ajustes.modo === 'recinto'; return base().items.filter(it => claveRes(qDeItem(it)) === k && (!it.rec || !enRec || it.rec === +q.recinto)).map(it => it.id); };
 async function llenarDesplegable(i) {
   const f = i.dataset.f, li = i.closest('li[data-id]'); if (!li) return;
   const val = k => { const x = li.querySelector(`input[data-f="${k}"]`); return x ? numFila(x.value) : NaN; };
@@ -6260,8 +6273,10 @@ async function abrirPopup(ll, op) {
   }, true);
   if (!op.punto && !op.gps) boton('Poner un texto aquí', ev => { ev.stopPropagation(); escribirNota(lat, lon); });
   popup = L.popup({ maxWidth: 300, autoPanPaddingTopLeft: [10, 10], autoPanPaddingBottomRight: [10, GPS.watch !== null ? 70 : 20] }).setLatLng(ll).setContent(box).openOn(map);
+  const pp = popup;
   consultaPunto(lat, lon).then(async q => {
     if (!q) { sig.textContent = 'Aquí no hay ningún recinto SIGPAC.'; return; }
+    const fs = filasDeToque(q); if (fs.length && popup === pp && map.hasLayer(pp)) { marcarFilas(fs); pp.once('remove', () => { if (FILAS_TOQ === fs) marcarFilas([]); }); }
     const mn = await nombreMun(q.provincia, q.municipio);
     const it = parcelaListaEn(q);
     const enRec = S.ajustes.modo === 'recinto';
@@ -7323,6 +7338,7 @@ function prepararDeslizarBarra() {
 function abrirPanel(abrir) {
   const s = $('#side'), estaba = s.classList.contains('open'); if (abrir && !estaba) notarVista(); s.classList.toggle('open', abrir); $('#tgSide').setAttribute('aria-expanded', abrir);
   if (!abrir && estaba && esMovil() && !apaisadoMovil()) ponerBarraOculta(true);
+  if (abrir && !estaba) irAFilaTocada();
   if (map) setTimeout(() => map.invalidateSize(), 260);
 }
 $$('.tabs button[data-t]').forEach(b => b.onclick = () => {
@@ -7344,7 +7360,7 @@ $('#tgSide').onclick = () => abrirPanel(!$('#side').classList.contains('open'));
 })();
 function elegirPestana(b) {
   $$('.tabs button[data-t]').forEach(x => x.setAttribute('aria-selected', x === b));
-  $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.t));
+  const ya = $('#p-parc').classList.contains('on'); $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.t)); if (!ya) irAFilaTocada();
 }
 (() => { let y0 = null, bt = null; const t = $('#side .tabs');
   t.addEventListener('pointerdown', e => { y0 = esMovil() ? e.clientY : null; bt = e.target.closest ? e.target.closest('button[data-t]') : null; });

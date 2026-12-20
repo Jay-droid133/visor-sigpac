@@ -1245,7 +1245,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '20/12/2026 (238)';
+const VERSION = '20/12/2026 (239)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -1468,13 +1468,21 @@ function ponerCabOculta(si, sinGuardar) {
   pintarAsaCab();
   if (map) setTimeout(() => { map.invalidateSize(); if (typeof colocarResumen === 'function') colocarResumen(); }, 60);
 }
+const CAB_MARGEN = 56;
 function prepararDeslizarCab() {
   const h = $('header.top'), a = $('#asaCab'); let g = null, tragar = false;
   const coger = (e, el, d) => { if (((GUIA.on && GUIA.r !== 'gestos') || REP.on) && !msjOculto() || e.pointerType === 'mouse' || !e.isPrimary || (e.target.closest && e.target.closest('.menu .dd'))) return; g = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now(), el, d, dy: 0, si: false }; h.classList.remove('vuelve'); };
   h.addEventListener('pointerdown', e => coger(e, h, -1), true); a.addEventListener('pointerdown', e => { if (document.body.classList.contains('sin-cab')) coger(e, a, 1); }, true);
+  map.getContainer().addEventListener('pointerdown', e => {
+    if (!e.isPrimary) { if (g && g.pos && !g.si) g = null; return; }
+    if (document.body.classList.contains('sin-cab') || ORD.on || DIB.on || algoAbierto() || e.clientY - map.getContainer().getBoundingClientRect().top > CAB_MARGEN) return;
+    if (e.target.closest && e.target.closest('.leaflet-control, .leaflet-popup, .chincheta, button, #chipCampo')) return;
+    coger(e, h, -1); if (g) g.pos = L.DomUtil.getPosition(map._mapPane).clone();
+  }, true);
   window.addEventListener('pointermove', e => {
     if (!g || e.pointerId !== g.id) return; const dx = e.clientX - g.x, dy = e.clientY - g.y;
-    if (!g.si) { if (Math.hypot(dx, dy) < 8) return; if (dy * g.d <= 0 || Math.abs(dy) < Math.abs(dx)) { g = null; return; } g.si = true; }
+    if (!g.si) { if (Math.hypot(dx, dy) < 8) return; if (dy * g.d <= 0 || Math.abs(dy) * (g.pos ? 0.6 : 1) < Math.abs(dx)) { g = null; return; } g.si = true;
+      if (g.pos) { tragarToqueMapa(); const d = L.DomUtil.getPosition(map._mapPane).subtract(g.pos); if (d.x || d.y) map.panBy(d, { animate: false }); } }
     g.dy = dy; if (g.d < 0) h.style.translate = '0 ' + Math.min(0, Math.round(dy)) + 'px';
   }, true);
   for (const el of [h, a]) el.addEventListener('touchmove', e => { if (g && g.si && e.cancelable) e.preventDefault(); }, { passive: false });

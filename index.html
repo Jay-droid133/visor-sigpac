@@ -1233,7 +1233,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '19/12/2026 (225)';
+const VERSION = '20/12/2026 (226)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -7035,18 +7035,41 @@ async function guardarEnSP(b) {
     toast(`Abriendo Power Apps para guardar ${cq(b.nombre)}…` + (copiada ? ' Si la app no dice «Guardada», pulse en ella «Pegar del visor», pegue y «Guardar».' : ''), '', 15000);
   } catch (e) { toast('No se ha podido preparar el envío: ' + e.message, 'err'); }
 }
-async function recibirBase(nb) {
+async function recibirBase(nb, serie) {
   const ya = S.bases[nb.id];
-  if (ya && (ya.modificada || 0) === nb.modificada) { if (nb.anc) ya.anc = nb.anc; alDiaSP(ya); S.cur = ya.id; guardar(); cambiarBase(); toast(`${cq(ya.nombre)} ya estaba al día.`); return 'igual'; }
+  if (ya && (ya.modificada || 0) === nb.modificada) { if (nb.anc) ya.anc = nb.anc; alDiaSP(ya); if (serie) return 'igual'; S.cur = ya.id; guardar(); cambiarBase(); toast(`${cq(ya.nombre)} ya estaba al día.`); return 'igual'; }
   ponerDibujo(false);
   const falta = !!(ya && nb.anc && ya.sp === ya.modificada && !nb.anc.includes(ya.modificada));
   if (ya && ((ya.modificada || 0) > nb.modificada || ya.sp !== ya.modificada || falta) && await preguntarSP(ya, nb, falta) !== 'cargar') {
-    S.cur = ya.id; guardar(); cambiarBase(); toast(`Se mantiene la base de este aparato; SharePoint no cambia. Para subirla, use «Guardar en SharePoint».`, 'warn', 9000); return 'conservada';
+    if (serie) return 'conservada'; S.cur = ya.id; guardar(); cambiarBase(); toast(`Se mantiene la base de este aparato; SharePoint no cambia. Para subirla, use «Guardar en SharePoint».`, 'warn', 9000); return 'conservada';
   }
   nb.anc = nb.anc || []; alDiaSP(nb); delete HIST[nb.id]; delete DIB.H[nb.id];  if (ya && ya.asp) nb.asp = ya.asp; S.bases[nb.id] = nb; HUELLAS[nb.id] = huella(nb);
+  if (serie) return ya ? 'actualizada' : 'nueva';
   S.cur = nb.id; guardarYa(); cambiarBase(!ya);
   toast(`${ya ? 'Cargada' : 'Abierta'} ${cq(nb.nombre)} desde SharePoint: ${nb.items.length} parcelas y ${nb.puntos.length} puntos.`);
   return ya ? 'actualizada' : 'nueva';
+}
+async function recibirVarias(txt, t) {
+  const R = { nueva: 0, actualizada: 0, igual: 0, conservada: 0, mal: 0 }, llegan = [], antes = base(), vacia = baseVacia(antes); let vieja = false;
+  for (const d of txt.split('.').filter(Boolean)) {
+    try {
+      if ((await abrirPaq(d)).f === 'btspref') continue;
+      const nb = await desempaquetar(d), pregunta = S.bases[nb.id], r = await recibirBase(nb, true); R[r]++; llegan.push(nb.id);
+      if (pregunta && r !== 'igual') await new Promise(s => setTimeout(s, 250));
+    } catch (e) { R.mal++; if (e.humano) vieja = true; }
+  }
+  if (!llegan.length && !R.mal) { toast('No ha llegado ninguna base de SharePoint.', 'warn'); return 'nada'; }
+  const cambia = vacia && !llegan.includes(antes.id) && llegan.length;
+  if (cambia) S.cur = llegan.sort((a, b) => (S.bases[b].modificada || 0) - (S.bases[a].modificada || 0))[0];
+  const ok = guardarYa(); cambiarBase(!!cambia);
+  const n = (k, uno, mas) => R[k] ? [R[k] + ' ' + (R[k] === 1 ? uno : mas)] : [], [i, de] = /^\d{1,2}-\d{1,2}$/.test(t || '') ? t.split('-').map(Number) : [1, 1];
+  toast(`De SharePoint${de > 1 ? `, tanda ${i} de ${de}` : ''}: ` + [...n('nueva', 'nueva', 'nuevas'), ...n('actualizada', 'actualizada', 'actualizadas'), ...n('igual', 'ya estaba al día', 'ya estaban al día'), ...n('conservada', 'se queda como está en este aparato', 'se quedan como están en este aparato')].join(', ') + (llegan.length ? '.' : 'ninguna.') + (llegan.length ? ' Están en la lista de bases.' : ''), ok ? 'ok' : 'warn', 12000);
+  if (R.mal) toast(`${R.mal === 1 ? 'Una base no se ha podido abrir' : R.mal + ' bases no se han podido abrir'}: ${vieja ? 'se guardaron con una versión más nueva del visor. Actualice este («Opciones» → «Buscar una versión nueva») y vuelva a traerlas' : 'el enlace ha llegado cortado o dañado. Ábralas de una en una desde la app'}.`, 'err', 15000);
+  if (i < de && S.ajustes.paUrl) {
+    const sp = toast(`Faltan bases por traer: quedan ${de - i === 1 ? 'una tanda' : de - i + ' tandas'}.`, '', 60000), bt = document.createElement('button'); bt.type = 'button'; bt.className = 'acc'; bt.textContent = 'Traer las siguientes';
+    bt.onclick = () => { guardarYa(); abrirApp(urlApp() + '&tanda=' + (i + 1)); }; sp.after(bt);
+  }
+  return R;
 }
 function ventanaPropia(d, nada, fuera) {
   return new Promise(res => {
@@ -7136,6 +7159,7 @@ async function leerHash() {
     if (/^https:\/\/apps\.powerapps\.com\/play\//i.test(u)) { const ya = S.ajustes.paUrl === u; if (!ya && S.ajustes.paUrl && !confirm('Este enlace quiere conectar el visor con otra app de Power Apps, distinta de la que tiene puesta: a partir de ahora las bases se mandarían a esa.\n\n' + u + '\n\n¿Cambiarla?')) return r; S.ajustes.paUrl = u; guardar(); if (!ya) toast('Visor conectado con la app «Bases territoriales».'); r = 'conectado'; }
     else toast('El enlace para conectar con Power Apps no es válido.', 'err');
   }
+  if (q.get('ds')) r = await recibirVarias(q.get('ds'), q.get('t'));
   if (q.get('d')) {
     try { const o = await abrirPaq(q.get('d')); r = o && o.f === 'btspref' ? recibirPref(o) : await recibirBase(await desempaquetar(q.get('d'))); }
     catch (e) { toast('No se ha podido abrir la base que llega de SharePoint: ' + (e.humano || /^el enlace/.test(e.message) ? e.message : 'el enlace ha llegado cortado o dañado. Ábrala otra vez desde la app') + '.', 'err', 12000); r = 'error'; }

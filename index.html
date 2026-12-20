@@ -194,6 +194,7 @@ button.num:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .fila .acc button:disabled{opacity:.35}
 .fila .acc button[data-a=del]{color:#b00400;border-color:#efb3ae}
 .fila .acc button svg{width:14px;height:14px}
+.fila .acc button[data-a=res]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .fila .acc button[data-a=res] svg{width:17px;height:17px}
 .fila .acc button.on{background:#e8ff3a;border-color:#9aa800}
 .fila .det{grid-column:2/-1;font-size:12px;color:#b00400;line-height:1.3}
@@ -982,7 +983,7 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
       </div>
 
       <h2 id="hLista"><span id="hListaTxt">Parcelas</span><button type="button" class="q" data-ayuda="ayLista" aria-label="Ayuda" aria-expanded="false">?</button></h2>
-      <p class="hint ay" id="ayLista" hidden style="margin:2px 0 0">Última fila: municipio (código), polígono, parcela y, si es un recinto suelto, recinto. Intro o <b>+</b> la mete en la lista. El <b>+</b> bajo cada casilla empieza otra fila con lo de su izquierda igual: otro recinto, otra parcela, otro polígono u otro municipio. Las casillas de las filas puestas también se pueden cambiar. El número de cada fila lleva a esa parcela en el mapa, y el rotulador la resalta (otra vez, deja de resaltarla).</p>
+      <p class="hint ay" id="ayLista" hidden style="margin:2px 0 0">Última fila: municipio (código), polígono, parcela y, si es un recinto suelto, recinto. Intro o <b>+</b> la mete en la lista. El <b>+</b> bajo cada casilla empieza otra fila con lo de su izquierda igual: otro recinto, otra parcela, otro polígono u otro municipio. Las casillas de las filas puestas también se pueden cambiar. El número de cada fila lleva a esa parcela en el mapa, y el rotulador la resalta (otra vez, deja de resaltarla); manteniéndolo pulsado, la resalta y la centra en el mapa.</p>
       <div class="campo-bar"><button class="btn" id="btDeshacer" type="button" title="Deshacer el último cambio de la lista" disabled>↶ Deshacer</button><button class="btn" id="btRehacer" type="button" title="Rehacer lo deshecho" disabled>↷ Rehacer</button></div>
       <p class="hint" id="hintCampo" hidden></p>
       <ul class="lista" id="lista"></ul>
@@ -1245,7 +1246,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '20/12/2026 (241)';
+const VERSION = '20/12/2026 (242)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -2449,7 +2450,7 @@ function pintarLista() {
     h += `<li class="fila ${cls}${it.rec ? ' rec' : ''}${it.est === 'nueva' ? ' nue' : it.est === 'quitada' ? ' qui' : ''}" data-id="${it.id}">
       <button type="button" class="num" data-a="ver" title="${it.est === 'nueva' ? 'Parcela nueva' : it.est === 'quitada' ? 'Parcela quitada (no suma)' : 'Declarada'}: ver en el mapa" aria-label="Ver en el mapa la nº ${it.ord}">${it.ord}</button>${inp(it.id, 'mun', it.m, '', nm)}${inp(it.id, 'pol', it.pol)}${inp(it.id, 'par', it.par)}${inp(it.id, 'rec', it.rec || '', '—')}
       <span class="sup" title="${esc(tit)}">${sup}</span>
-      <span class="acc">${rep ? '<button data-a="rep" title="Reintentar la consulta al SIGPAC" aria-label="Reintentar">⟳</button>' : ''}<button type="button" data-a="res" class="${resaltadaFila(it) ? 'on' : ''}" aria-pressed="${resaltadaFila(it)}" title="Resaltar en el mapa (otra vez: dejar de resaltar)" aria-label="Resaltar la nº ${it.ord}"${puedeResaltar(it) ? '' : ' disabled'}>${ICO.res}</button><button data-a="sub" title="Subir (intercambia el número con la anterior)" ${i ? '' : 'disabled'} aria-label="Subir">↑</button><button data-a="baj" title="Bajar (intercambia el número con la siguiente)" ${i < b.items.length - 1 ? '' : 'disabled'} aria-label="Bajar">↓</button>${b.fij && it.est === 'quitada' ? '<button data-a="recu" title="Recuperar: vuelve a estar declarada" aria-label="Recuperar">↺</button>' : `<button data-a="del" title="${b.fij && !it.est ? 'Quitar: queda en amarillo, como quitada' : 'Quitar de la lista'}" aria-label="Quitar">${ICO.del}</button>`}</span>
+      <span class="acc">${rep ? '<button data-a="rep" title="Reintentar la consulta al SIGPAC" aria-label="Reintentar">⟳</button>' : ''}<button type="button" data-a="res" class="${resaltadaFila(it) ? 'on' : ''}" aria-pressed="${resaltadaFila(it)}" title="Resaltar en el mapa (otra vez: dejar de resaltar). Pulsación larga: resaltar y centrar" aria-label="Resaltar la nº ${it.ord}"${puedeResaltar(it) ? '' : ' disabled'}>${ICO.res}</button><button data-a="sub" title="Subir (intercambia el número con la anterior)" ${i ? '' : 'disabled'} aria-label="Subir">↑</button><button data-a="baj" title="Bajar (intercambia el número con la siguiente)" ${i < b.items.length - 1 ? '' : 'disabled'} aria-label="Bajar">↓</button>${b.fij && it.est === 'quitada' ? '<button data-a="recu" title="Recuperar: vuelve a estar declarada" aria-label="Recuperar">↺</button>' : `<button data-a="del" title="${b.fij && !it.est ? 'Quitar: queda en amarillo, como quitada' : 'Quitar de la lista'}" aria-label="Quitar">${ICO.del}</button>`}</span>
       ${det ? `<span class="det">${det}</span>` : ''}</li>`;
   });
   const nmN = numFila(FILA.mun) ? nombreDeMun(+selProv.value, numFila(FILA.mun)) : '';
@@ -2461,9 +2462,10 @@ function pintarLista() {
 const qDeItem = it => ({ provincia: it.p, municipio: it.m, agregado: it.a, zona: it.z, poligono: it.pol, parcela: it.par });
 const resaltadaFila = it => RES.m.has(claveRes(qDeItem(it), it.rec));
 const puedeResaltar = it => { const d = datos(it); return !!map && (resaltadaFila(it) || (!!d && d.st === 'ok')); };
-async function resaltarFila(it) {
-  if (!resaltadaFila(it) && SOLO.on) ponerOjo('todo');
-  if (await resaltar(qDeItem(it), null, null, it.rec) && !RES.dicho) { RES.dicho = true; toast(`Resaltad${it.rec ? 'o el recinto' : 'a la parcela'} ${it.pol}/${it.par}${it.rec ? '/' + it.rec : ''}. Con su número de la lista, el mapa va a ${it.rec ? 'él' : 'ella'}.`, 'ok'); }
+async function resaltarFila(it, centrar) {
+  if ((centrar || !resaltadaFila(it)) && SOLO.on) ponerOjo('todo');
+  if (centrar) { await resaltar(qDeItem(it), null, null, it.rec, true); verParcela(it); return; }
+  if (await resaltar(qDeItem(it), null, null, it.rec) && !RES.dicho) { RES.dicho = true; toast(`Resaltad${it.rec ? 'o el recinto' : 'a la parcela'} ${it.pol}/${it.par}${it.rec ? '/' + it.rec : ''}. Con una pulsación larga, además se centra en el mapa.`, 'ok'); }
 }
 async function llenarDesplegable(i) {
   const f = i.dataset.f, li = i.closest('li[data-id]'); if (!li) return;
@@ -2698,6 +2700,7 @@ $('#lista').addEventListener('click', e => {
   else if (a === 'rep') { cargarParcela(it, true); return; }
   guardar(); pintar();
 });
+pulsacionLarga($('#lista'), e => { const id = e.target.closest('[data-id]').dataset.id, it = base().items.find(x => x.id === id); if (it) resaltarFila(it, true); }, e => !!e.target.closest('button[data-a="res"]:not(:disabled)'));
 $('#btRenum').onclick = () => { if (conCandado()) return; base().items.forEach((it, i) => it.ord = i + 1); guardar(); pintar(); toast('Parcelas renumeradas de 1 a ' + base().items.length + '.'); };
 $('#btVaciar').onclick = () => { if (conCandado()) return; const b = base(); if (!b.items.length) return; if (!confirm(`¿Quitar las ${b.items.length} parcelas de ${cq(b.nombre)}? Los puntos guardados se conservan.`)) return; b.items = []; delete b.fij; guardar(); pintar(); };
 const fallida = it => { const d = datos(it); return !!d && (d.st === 'error' || d.st === 'noexiste' || !!d.aviso || (d.st === 'ok' && !!resumen(d.rec).calc)); };
@@ -7293,23 +7296,23 @@ function ponerBarraOculta(si, sinGuardar) {
   if (!sinGuardar) { S.ajustes.sinBarra = !!si; guardar(); }
   if (map) setTimeout(() => { map.invalidateSize(); if (typeof colocarResumen === 'function') colocarResumen(); }, 260);
 }
-function prepararLargaResumen(el, alDar) {
+function pulsacionLarga(el, hacer, vale = () => true) {
   let t = 0, x = 0, y = 0; const quita = () => { clearTimeout(t); t = 0; };
-  el.addEventListener('pointerdown', e => { quita(); if (!e.isPrimary || e.button) return; x = e.clientX; y = e.clientY;
-    t = setTimeout(() => { t = 0; alDar(); if (navigator.vibrate) try { navigator.vibrate(40); } catch (_) { }
+  el.addEventListener('pointerdown', e => { quita(); if (!e.isPrimary || e.button || !vale(e)) return; x = e.clientX; y = e.clientY;
+    t = setTimeout(() => { t = 0; if (navigator.vibrate) try { navigator.vibrate(40); } catch (_) { }
       const trago = ev => { ev.stopPropagation(); ev.preventDefault(); };
       window.addEventListener('pointerup', () => { window.addEventListener('click', trago, { capture: true, once: true }); setTimeout(() => window.removeEventListener('click', trago, true), 300); }, { capture: true, once: true });
-      salidaDesdeMapa(); }, 550); });
+      hacer(e); }, 550); });
   el.addEventListener('pointermove', e => { if (t && Math.hypot(e.clientX - x, e.clientY - y) > 10) quita(); });
   for (const n of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(n, quita);
-  el.addEventListener('contextmenu', e => e.preventDefault());
+  el.addEventListener('contextmenu', e => { if (vale(e)) e.preventDefault(); });
 }
 function prepararDeslizarBarra() {
   const c = map.getContainer();
   for (const a of [c.querySelector('.leaflet-control-scale'), document.getElementById('resumenMapa')]) {
   if (a) { L.DomEvent.disableClickPropagation(a);
     const vale = () => document.body.classList.contains('sin-barra') || (esMovil() && !apaisadoMovil() && !$('#side').classList.contains('open'));
-    if (a.id === 'resumenMapa') prepararLargaResumen(a, () => { p0 = null; });
+    if (a.id === 'resumenMapa') pulsacionLarga(a, () => { p0 = null; salidaDesdeMapa(); });
     let p0 = null; a.addEventListener('pointerdown', e => { p0 = vale() ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null; });
     a.addEventListener('pointerup', e => { if (!p0 || e.pointerId !== p0.id) return; const ok = Math.hypot(e.clientX - p0.x, e.clientY - p0.y) < 15; p0 = null; if (ok && vale()) { e.stopPropagation(); ponerBarraOculta(!document.body.classList.contains('sin-barra')); } });
     a.addEventListener('pointercancel', () => { p0 = null; });
@@ -7910,7 +7913,7 @@ const REPASOS = {
     { en: '#inRega', tab: 'parc', g: 'toque', t: 'El REGA dice el municipio', x: 'Con el candado quitado, escriba el REGA: ES y 12 cifras. Si es de Badajoz o Cáceres, debajo sale su municipio y, si la base aún no tiene parcelas, queda ya elegido para añadirlas. No es obligatorio.' },
     { en: '#lista li.fila.nueva', tab: 'parc', g: 'toque', t: 'Añadir parcelas tecleando', x: 'En la última fila, la vacía, escriba el municipio, el polígono y la parcela. Al entrar en cada casilla sale la lista de los que hay. Con Intro, la parcela pasa a la lista.' },
     { en: '#lista li.fila.mases', tab: 'parc', g: 'toque', t: 'Un recinto suelto', x: 'Si no es la parcela entera, escriba también el recinto en la última casilla. El «+» de debajo deja la fila lista para otro recinto de la misma parcela; los demás «+», para otra parcela, otro polígono u otro municipio.' },
-    { en: ['#lista li[data-id]', '#hLista'], tab: 'parc', g: 'toque', t: 'Las filas de la lista', x: 'Tocando el número de una fila, el mapa va a esa parcela. El rotulador la resalta en amarillo, y otro toque lo quita. Si en el número sale una nube tachada, esa parcela no tiene los datos guardados para usarla sin cobertura.' },
+    { en: ['#lista li[data-id]', '#hLista'], tab: 'parc', g: 'toque', t: 'Las filas de la lista', x: 'Tocando el número de una fila, el mapa va a esa parcela. El rotulador la resalta en amarillo, y otro toque lo quita; mantenido, la resalta y la centra. Si en el número sale una nube tachada, esa parcela no tiene los datos guardados para usarla sin cobertura.' },
     { en: '#inPares', tab: 'parc', abre: '#dTexto', g: 'toque', t: 'Muchas de una vez', x: 'Elija el municipio y escriba el texto: «polígono 5 parcelas 228, 230 y 232», o 6 47, una por línea; para un recinto suelto, 6 47 3. «Pasar a la lista» las añade todas. También puede pegar aquí un texto copiado, y pasa solo, o una imagen.' },
     { en: '#btLeerSol', tab: 'parc', abre: '#dTexto', g: 'toque', t: 'Una foto de la solicitud', x: 'Haga una foto de la solicitud o de la comunicación de régimen interior, elija su PDF, o pegue la imagen en la casilla de las parcelas. El visor saca las parcelas y los datos de la base, y los deja escritos para que los revise. También lee la tabla de parcelas de la aplicación de la Junta.' },
     { en: '#btLeerSol', tab: 'parc', abre: '#dTexto', g: '', t: 'Los datos personales no van a ninguna parte', x: 'La foto y el PDF se leen en este mismo aparato y no se mandan. Al SIGPAC solo se le preguntan polígonos y parcelas. Los datos de la base salen únicamente si usted quiere: al guardar en SharePoint o en un archivo, o al abrir un sitio en Google Maps.' },

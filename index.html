@@ -1239,7 +1239,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '20/12/2026 (232)';
+const VERSION = '20/12/2026 (233)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -4641,9 +4641,13 @@ function prepararDeslizarBotones() {
     el.addEventListener('click', e => { if (tragar) { tragar = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   };
   const MARGEN = { lado: 52, cerca: 26, alto: 12 };
+  const VUELTA = 60;
   map.getContainer().addEventListener('pointerdown', e => {
     if (ini && e.pointerId !== ini.id) { fin(); return; }
     if (!e.isPrimary || e.pointerType === 'mouse' || ORD.on || DIB.on || (e.target.closest && e.target.closest('.leaflet-control, .leaflet-popup, .chincheta, button'))) return;
+    const rc = c.getBoundingClientRect(), vIz = c.classList.contains('sin-botones') && e.clientX < rc.left + VUELTA, vDe = c.classList.contains('sin-botones-der') && e.clientX > rc.right - VUELTA;
+    if (vIz || vDe) { fin(); ini = { lejos: true, x: e.clientX, y: e.clientY, id: e.pointerId, hacia: vIz ? 1 : -1, acc: vIz ? 'asaIzq' : 'asaDer', lim: 28, pos: L.DomUtil.getPosition(map._mapPane).clone() };
+      window.addEventListener('pointermove', mover, true); window.addEventListener('pointerup', fin, true); window.addEventListener('pointercancel', fin, true); return; }
     for (const k of col.querySelectorAll('.z-izq, .z-der')) {
       const der = k.classList.contains('z-der'); if (c.classList.contains(der ? 'sin-botones-der' : 'sin-botones')) continue;
       const r = k.getBoundingClientRect(); if (!r.width || e.clientY < r.top - MARGEN.alto || e.clientY > r.bottom + MARGEN.alto || e.clientX < r.left - MARGEN.lado || e.clientX > r.right + MARGEN.lado) continue;

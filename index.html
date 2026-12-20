@@ -986,7 +986,7 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
       </div>
 
       <h2 id="hLista"><span id="hListaTxt">Parcelas</span><button type="button" class="q" data-ayuda="ayLista" aria-label="Ayuda" aria-expanded="false">?</button></h2>
-      <p class="hint ay" id="ayLista" hidden style="margin:2px 0 0">Última fila: municipio (código), polígono, parcela y, si es un recinto suelto, recinto. Intro o <b>+</b> la mete en la lista. El <b>+</b> bajo cada casilla empieza otra fila con lo de su izquierda igual: otro recinto, otra parcela, otro polígono u otro municipio. Las casillas de las filas puestas también se pueden cambiar. El número de cada fila lleva a esa parcela en el mapa, y el rotulador la resalta (otra vez, deja de resaltarla); manteniéndolo pulsado, la resalta y la centra en el mapa.</p>
+      <p class="hint ay" id="ayLista" hidden style="margin:2px 0 0">Última fila: municipio (código), polígono, parcela y, si es un recinto suelto, recinto. Intro o <b>+</b> la mete en la lista. Al pinchar en una casilla, lo de su izquierda se rellena con la fila de encima. El <b>+</b> bajo cada casilla empieza otra fila con lo de su izquierda igual: otro recinto, otra parcela, otro polígono u otro municipio. Las casillas de las filas puestas también se pueden cambiar. El número de cada fila lleva a esa parcela en el mapa, y el rotulador la resalta (otra vez, deja de resaltarla); manteniéndolo pulsado, la resalta y la centra en el mapa.</p>
       <div class="campo-bar"><button class="btn" id="btDeshacer" type="button" title="Deshacer el último cambio de la lista" disabled>↶ Deshacer</button><button class="btn" id="btRehacer" type="button" title="Rehacer lo deshecho" disabled>↷ Rehacer</button></div>
       <p class="hint" id="hintCampo" hidden></p>
       <ul class="lista" id="lista"></ul>
@@ -1249,7 +1249,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '20/12/2026 (244)';
+const VERSION = '20/12/2026 (245)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -2024,8 +2024,8 @@ async function cargarSelMun() {
   }
 }
 selProv.onchange = () => { S.ajustes.prov = +selProv.value; guardar(); cargarSelMun(); };
-selMun.onchange = () => { S.ajustes.mun[selProv.value] = +selMun.value; guardar(); munFilaDesdeSelector(); pintarLista(); };
-$('#munCod').addEventListener('input', () => { munFilaDesdeSelector(); pintarLista(); });
+selMun.onchange = () => { S.ajustes.mun[selProv.value] = +selMun.value; guardar(); munFilaDesdeSelector(); filaDicha(); pintarLista(); };
+$('#munCod').addEventListener('input', () => { munFilaDesdeSelector(); filaDicha(); pintarLista(); });
 function archivoSolicitud(dt) {
   if (!dt) return null;
   const vale = f => f && (f.type === 'application/pdf' || /^image\//.test(f.type) || /\.pdf$/i.test(f.name || ''));
@@ -2317,7 +2317,7 @@ function proponerDatos(d) {
     for (const k of ['tit', 'rega', 'fin']) if (cambios[k] && !String(base()[k] || '').trim()) base()[k] = cambios[k];
     pintarDatos(); nombreCambiado();
     let okMun = true;
-    if (cambios.mun) { try { okMun = await elegirMun(cambios.mun.p, cambios.mun.ni); } catch (e) { okMun = false; } munFilaDesdeSelector(); pintarLista(); }
+    if (cambios.mun) { try { okMun = await elegirMun(cambios.mun.p, cambios.mun.ni); } catch (e) { okMun = false; } munFilaDesdeSelector(); filaDicha(); pintarLista(); }
     bt.parentNode.innerHTML = okMun ? '<b>Datos puestos.</b> Ahora pulse «Pasar a la lista».' : '<b>Datos puestos</b>, pero no se ha podido elegir el municipio (sin conexión): elíjalo a mano.';
   };
 }
@@ -2460,7 +2460,7 @@ function pintarLista() {
   h += `<li class="fila nueva" data-id="nueva"><span class="num">${siguienteOrden()}</span>${inp('nueva', 'mun', FILA.mun, 'Mun.', nmN ? nmN + ' (' + (PROV[+selProv.value] || '') + ')' : 'Código del municipio (provincia de arriba)')}${inp('nueva', 'pol', FILA.pol, 'Pol.')}${inp('nueva', 'par', FILA.par, 'Parc.')}${inp('nueva', 'rec', FILA.rec, 'Rec.')}<span class="sup"></span><span></span></li>
     <li class="fila mases" data-id="nueva"><span></span><button class="mas" data-a="masMun" tabindex="-1" title="Otro municipio: mete esta fila y empieza otra en blanco" aria-label="Otro municipio">+</button><button class="mas" data-a="masPol" tabindex="-1" title="Otro polígono del mismo municipio" aria-label="Otro polígono">+</button><button class="mas" data-a="masPar" tabindex="-1" title="Otra parcela del mismo polígono" aria-label="Otra parcela">+</button><button class="mas" data-a="masRec" tabindex="-1" title="Otro recinto de la misma parcela" aria-label="Otro recinto">+</button><span></span><span></span></li>`;
   repintando = true; ul.innerHTML = h; repintando = false; pintarNubes(); marcarFilas();
-  if (foco) { const el = ul.querySelector(`[data-id="${foco.id}"] input[data-f="${foco.f}"]`); if (el) { el.focus(); try { el.setSelectionRange(foco.s, foco.e); } catch (e) { } } }
+  if (foco) { const el = ul.querySelector(`[data-id="${foco.id}"] input[data-f="${foco.f}"]`); if (el) { volviendo = true; try { el.focus(); } finally { volviendo = false; } try { el.setSelectionRange(foco.s, foco.e); } catch (e) { } } }
 }
 const qDeItem = it => ({ provincia: it.p, municipio: it.m, agregado: it.a, zona: it.z, poligono: it.pol, parcela: it.par });
 const resaltadaFila = it => RES.m.has(claveRes(qDeItem(it), it.rec));
@@ -2550,7 +2550,7 @@ function abrirDesp(i) {
   if (c !== DESP.clave || DESP.inp === i) DESP.filtrar = false;
   DESP.inp = i; DESP.clave = c; DESP.act = -1; llenarDesplegable(i);
 }
-$('#lista').addEventListener('focusin', e => { if (e.target.matches && e.target.matches('input[data-f]')) abrirDesp(e.target); });
+$('#lista').addEventListener('focusin', e => { if (e.target.matches && e.target.matches('input[data-f]')) { rellenarDeArriba(e.target); abrirDesp(e.target); } });
 $('#lista').addEventListener('focusout', e => {
   if (!e.target.matches || !e.target.matches('input[data-f]')) return;
   setTimeout(() => { if (document.activeElement !== DESP.inp || !DESP.inp || !DESP.inp.isConnected) { if (!repintando) DESP.clave = ''; cerrarDesp(); } }, 0);
@@ -2656,17 +2656,35 @@ async function cambiarFila(id, f, v) {
 }
 function vaciarMun() { delete S.ajustes.mun[selProv.value]; selMun.value = ''; $('#munCod').value = ''; $('#parseMsg').innerHTML = ''; $('#datosSolCaja').replaceChildren(); munFilaDesdeSelector(); pintarLista(); }
 function munFilaDesdeSelector() { FILA.mun = selMun.value || $('#munCod').value || ''; }
+function munDeFila(el) {
+  const m = numFila(el.value), o = m ? selMun.querySelector(`option[value="${m}"]`) : null;
+  if (!$('#munManual').hidden) $('#munCod').value = m || ''; else selMun.value = o ? String(m) : '';
+  if (o) { S.ajustes.mun[selProv.value] = m; guardar(); }
+  el.title = o ? nombreDeMun(+selProv.value, m) + ' (' + PROV[+selProv.value] + ')' : 'Código del municipio (provincia de arriba)';
+}
+let FILA_DICHA = null, volviendo = false;
+const ultimaFila = () => { const l = base().items; return l[l.length - 1] || null; };
+function filaDicha() { const u = ultimaFila(); FILA_DICHA = u ? u.id : ''; }
+function rellenarDeArriba(i) {
+  const li = i.closest('li[data-id]'), u = ultimaFila(), corte = CAMPOS_FILA.indexOf(i.dataset.f);
+  if (volviendo || !u || corte < 1 || S.ajustes.candado || li.dataset.id !== 'nueva') return;
+  if (u.p !== +selProv.value || (u.a || 0) !== (+$('#inAgr').value || 0) || (u.z || 0) !== (+$('#inZona').value || 0)) return;
+  const de = { mun: u.m, pol: u.pol, par: u.par }, vieja = FILA_DICHA !== u.id && !FILA.par && !FILA.rec;
+  const pon = (k, v) => { const el = li.querySelector(`input[data-f="${k}"]`); FILA[k] = el.value = v; if (k === 'mun') munDeFila(el); };
+  for (const k of CAMPOS_FILA.slice(0, corte)) {
+    if (numFila(FILA[k]) === de[k]) continue;
+    if (String(FILA[k]).trim() && !vieja) return;
+    if (k === 'mun' && FILA.pol) pon('pol', '');
+    pon(k, String(de[k]));
+    if (k === 'par') filaTras = `${u.m}|${u.pol}|${u.par}`;
+  }
+}
 $('#lista').addEventListener('input', e => {
   const f = e.target.dataset.f; if (!f) return; const id = e.target.closest('[data-id]').dataset.id;
   if (id !== 'nueva') { EDIC[id + '|' + f] = e.target.value; return; }
-  FILA[f] = e.target.value;
+  FILA[f] = e.target.value; filaDicha();
   if (f !== 'rec') filaTras = '';
-  if (f === 'mun') {
-    const m = numFila(e.target.value), o = m ? selMun.querySelector(`option[value="${m}"]`) : null;
-    if (!$('#munManual').hidden) $('#munCod').value = m || ''; else selMun.value = o ? String(m) : '';
-    if (o) { S.ajustes.mun[selProv.value] = m; guardar(); }
-    e.target.title = o ? nombreDeMun(+selProv.value, m) + ' (' + PROV[+selProv.value] + ')' : 'Código del municipio (provincia de arriba)';
-  }
+  if (f === 'mun') munDeFila(e.target);
 });
 $('#lista').addEventListener('keydown', e => {
   const f = e.target.dataset.f; if (!f || e.key !== 'Enter') return; e.preventDefault();

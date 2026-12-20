@@ -894,6 +894,8 @@ body.sin-barra #map .leaflet-control-scale::after{content:'';position:absolute;l
           <div class="marg"><span>Orden de la lista de bases <button type="button" class="q" data-ayuda="ayOrdB" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segOrdB"><button data-m="ordB" data-v="fecha">Fecha</button><button data-m="ordB" data-v="rega">REGA</button><button data-m="ordB" data-v="sol">Solicitud</button></span></div>
           <p class="hint ay" id="ayOrdB" hidden>La lista que sale al tocar el nombre de la base, arriba. «Fecha»: primero la que se cambió más tarde. «REGA»: por código. «Solicitud»: por número, de mayor a menor. Las que no tengan REGA o solicitud van al final. En el móvil se cambia también en la propia lista, con «Orden».</p>
           <div class="marg"><span>Al añadir parcelas <button type="button" class="q" data-ayuda="ayEncA" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segEncA"><button data-m="encA" data-v="auto">Solo si no se ve</button><button data-m="encA" data-v="todo">Encuadrar todo</button></span></div>
+          <div class="marg"><span>Botones escondidos: sacarlos por el otro lado <button type="button" class="q" data-ayuda="ayOtroL" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segOtroL"><button data-m="otroL" data-v="si">Sí</button><button data-m="otroL" data-v="no">No</button></span></div>
+          <p class="hint ay" id="ayOtroL" hidden>En el móvil, con los botones escondidos, deslizar hacia dentro desde el borde contrario los saca en ese lado: es otra manera de cambiar de mano, como el botón de la mano. Con «No», solo vuelven por el lado en el que estaban.</p>
           <div class="marg"><span>Al pasar de una zona a otra <button type="button" class="q" data-ayuda="ayVuelo" aria-label="Ayuda" aria-expanded="false">?</button></span><span class="seg" id="segVuelo"><button data-m="vuelo" data-v="no">Saltar</button><button data-m="vuelo" data-v="si">Alejar y acercar</button></span></div>
           <p class="hint ay" id="ayVuelo" hidden>Con una base en zonas separadas, un toque en el botón de encuadrar ajusta el mapa a la zona que se ve (o a toda la base, si el mapa está lejos), y dos toques seguidos pasan a la zona siguiente. «Saltar»: el mapa va directo a ella. «Alejar y acercar»: el mapa se aleja hasta que se ve toda la base y luego se acerca a la zona nueva, y así se ve hacia dónde queda.</p>
           <p class="hint ay" id="ayEncA" hidden>«Solo si no se ve»: si la parcela añadida ya se ve en la pantalla (por ejemplo, al tocarla en el mapa), el mapa no se mueve; si queda fuera, el mapa va a ella. «Encuadrar todo»: como antes, el mapa encuadra todas las parcelas de la base cada vez que se añade una.</p>
@@ -1239,7 +1241,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '20/12/2026 (233)';
+const VERSION = '20/12/2026 (234)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -4624,6 +4626,7 @@ function prepararDeslizarBotones() {
     if (Math.abs(dx) > ini.lim && Math.abs(dy) < Math.abs(dx) && Math.sign(dx) === ini.hacia) {
       tragar = !ini.pos;
       if (ini.acc === 'izq') ponerBotonesOcultos(true); else if (ini.acc === 'der') ponerBotonesDerOcultos(true);
+      else if (ini.acc === 'otro') { ponerBotonesOcultos(false); ponerBotonesDerOcultos(false); ponerMano(enEspejo() ? 'izq' : 'der'); }
       else if (ini.acc === 'asaIzq') ponerBotonesOcultos(false); else ponerBotonesDerOcultos(false);
       if ((ini.acc === 'izq' || ini.acc === 'der') && !enPantallaCompleta() && !FULL_AUTO.no) ini.full = true; else fin();
     }
@@ -4645,8 +4648,9 @@ function prepararDeslizarBotones() {
   map.getContainer().addEventListener('pointerdown', e => {
     if (ini && e.pointerId !== ini.id) { fin(); return; }
     if (!e.isPrimary || e.pointerType === 'mouse' || ORD.on || DIB.on || (e.target.closest && e.target.closest('.leaflet-control, .leaflet-popup, .chincheta, button'))) return;
-    const rc = c.getBoundingClientRect(), vIz = c.classList.contains('sin-botones') && e.clientX < rc.left + VUELTA, vDe = c.classList.contains('sin-botones-der') && e.clientX > rc.right - VUELTA;
-    if (vIz || vDe) { fin(); ini = { lejos: true, x: e.clientX, y: e.clientY, id: e.pointerId, hacia: vIz ? 1 : -1, acc: vIz ? 'asaIzq' : 'asaDer', lim: 28, pos: L.DomUtil.getPosition(map._mapPane).clone() };
+    const rc = c.getBoundingClientRect(), bIz = e.clientX < rc.left + VUELTA, bDe = e.clientX > rc.right - VUELTA, oIz = c.classList.contains('sin-botones'), oDe = c.classList.contains('sin-botones-der'), vIz = bIz && oIz, vDe = bDe && oDe;
+    const otro = !vIz && !vDe && S.ajustes.otroLado !== 'no' && (enEspejo() ? bIz && oDe : bDe && oIz);
+    if (vIz || vDe || otro) { fin(); ini = { lejos: true, x: e.clientX, y: e.clientY, id: e.pointerId, hacia: bIz ? 1 : -1, acc: otro ? 'otro' : vIz ? 'asaIzq' : 'asaDer', lim: 28, pos: L.DomUtil.getPosition(map._mapPane).clone() };
       window.addEventListener('pointermove', mover, true); window.addEventListener('pointerup', fin, true); window.addEventListener('pointercancel', fin, true); return; }
     for (const k of col.querySelectorAll('.z-izq, .z-der')) {
       const der = k.classList.contains('z-der'); if (c.classList.contains(der ? 'sin-botones-der' : 'sin-botones')) continue;
@@ -6883,6 +6887,7 @@ $('#menuBase').addEventListener('click', e => {
   if (m === 'prefGuardar') guardarPref();
   if (m === 'encDesc') { ponerEncDesc(bt.dataset.v === 'si'); toast(bt.dataset.v === 'si' ? 'Mientras se descarga una base, la pantalla se queda encendida.' : 'Mientras se descarga una base, la pantalla se apaga como siempre; la descarga sigue al volver.', ''); }
   if (m === 'ordB') { ponerOrdBases(bt.dataset.v); toast(`Lista de bases, por ${ORD_BASES[bt.dataset.v]}.`, ''); }
+  if (m === 'otroL') { S.ajustes.otroLado = bt.dataset.v; guardar(); rotuloOtroLado(); toast(bt.dataset.v === 'no' ? 'Los botones escondidos vuelven solo por su lado.' : 'Los botones escondidos salen por el lado desde el que se deslice.', ''); }
   if (m === 'vuelo') { S.ajustes.vueloZona = bt.dataset.v; guardar(); rotuloVuelo(); toast(bt.dataset.v === 'si' ? 'Al pasar de una zona a otra, el mapa se aleja hasta ver toda la base y se acerca a la nueva.' : 'Al pasar de una zona a otra, el mapa va directo.', ''); }
   if (m === 'encA') { S.ajustes.encAnadir = bt.dataset.v; guardar(); rotuloEncA(); toast(bt.dataset.v === 'todo' ? 'Al añadir parcelas, el mapa encuadra todas.' : 'Al añadir parcelas, el mapa solo se mueve si la nueva no se ve.', ''); }
   if (m === 'halo') { S.ajustes.halo = bt.dataset.v; guardar(); rotuloHalo(); for (const c of [sigpacP, sigpacPN]) if (c && c._map) c.redraw(); toast(bt.dataset.v === 'no' ? 'Lindes del SIGPAC sin borde.' : 'Lindes del SIGPAC con borde.', ''); }
@@ -7049,7 +7054,8 @@ $('#menuBase').addEventListener('toggle', rotuloZParc);
 function rotuloEncA() { const v = S.ajustes.encAnadir === 'todo' ? 'todo' : 'auto'; for (const b of $$('#segEncA button')) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); } }
 rotuloEncA();
 function rotuloVuelo() { const v = S.ajustes.vueloZona === 'si' ? 'si' : 'no'; for (const b of $$('#segVuelo button')) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); } }
-rotuloVuelo(); rotuloEncDesc(); rotuloOrdBases();
+function rotuloOtroLado() { const v = S.ajustes.otroLado === 'no' ? 'no' : 'si'; for (const b of $$('#segOtroL button')) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); } }
+rotuloVuelo(); rotuloOtroLado(); rotuloEncDesc(); rotuloOrdBases();
 function rotuloEtqPP() { $('#btEtqPP').textContent = (S.ajustes.etqPP !== false ? '☑' : '☐') + ' Polígono:parcela bajo el número'; }
 rotuloEtqPP();
 function rotuloInstalada() {
@@ -7163,7 +7169,7 @@ const ID_PREF = 'preferencias-visor', NOM_PREF = 'Preferencias del visor', PERF_
 const nomPerfil = t => String(t || '').replace(/[|\s]+/g, ' ').trim().slice(0, 40).trim(), clavePerfil = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const deLista = (...l) => v => l.includes(v), siNo = deLista(true, false), zoomOk = v => typeof v === 'number' && v >= 1 && v <= 22, enteroEn = (a, z) => v => Number.isInteger(v) && v >= a && v <= z;
 const PREF = { fondo: deLista('pnoa', 'sigpac', 'mtn', 'ign'), capa: deLista('no', 'sigpac', 'parc', 'parcn', 'cat'), huso: deLista('auto', '29', '30'), mano: deLista('izq', 'der'), etqPP: siNo, ladosC: deLista('fino', 'puntos'), halo: deLista('si', 'no'),
-  zLin: zoomOk, zNum: zoomOk, margen: deLista('poco', 'normal', 'mucho'), encAnadir: deLista('auto', 'todo'), vueloZona: deLista('si', 'no'), ordBases: deLista('fecha', 'rega', 'sol'), resGiro: deLista('no', 'poca', 'normal'),
+  zLin: zoomOk, zNum: zoomOk, margen: deLista('poco', 'normal', 'mucho'), encAnadir: deLista('auto', 'todo'), vueloZona: deLista('si', 'no'), otroLado: deLista('si', 'no'), ordBases: deLista('fecha', 'rega', 'sol'), resGiro: deLista('no', 'poca', 'normal'),
   orient: deLista('auto', 'h', 'v'), relacion: deLista('plano', 'aparte'), zonasImp: deLista('una', 'mas', 'junta'), bn: siNo, tamImp: deLista('g', 'n', 'p', 'mp'), ptsImp: siNo, dibImp: siNo, impEnc: siNo, impEst: siNo,
   dibIman: siNo, dibPres: siNo, dibHalo: siNo, dibG: enteroEn(0, 4), dibC: v => esHex(v) || enteroEn(0, 3)(v), dibCol: esHex };
 const objeto = o => o && typeof o === 'object' && !Array.isArray(o);
@@ -7905,7 +7911,7 @@ const REPASOS = {
     { en: '#btModo', g: 'vert', col: true, t: 'Subir y bajar los botones', x: 'Deslice sobre un botón hacia arriba o hacia abajo y se mueve toda su columna, para dejar el que quiera a mano. En la brújula y en el + y − no: ahí giran y acercan el mapa.' },
     { en: '#btEncuadre', g: 'izq', t: 'Esconder los botones', x: 'Deslice los botones hacia el borde de la pantalla y se esconden. Vuelven deslizando desde ese borde hacia dentro.' },
     { en: ['#selBase', '#asaCab'], g: 'sube', t: 'Esconder la barra de arriba', x: 'Deslice hacia arriba la barra con el nombre de la base y se esconde. Vuelve tocando la esquina de arriba a la derecha, que se pone amarilla si hay cambios sin grabar.' },
-    { en: '#btMano', g: 'toque', t: 'Mano izquierda o derecha', x: 'Un toque en la mano y los botones pasan al otro lado de la pantalla, para usar el pulgar de la mano que prefiera. La letra dice cuál está puesta: I, izquierda; D, derecha.' },
+    { en: '#btMano', g: 'toque', t: 'Mano izquierda o derecha', x: 'Un toque en la mano y los botones pasan al otro lado de la pantalla, para usar el pulgar de la mano que prefiera. La letra dice cuál está puesta: I, izquierda; D, derecha. Con los botones escondidos, deslizar desde el otro borde hace lo mismo.' },
     { en: '#btFull', g: 'larga', t: 'Cambiar los botones de sitio', x: 'Mantenga pulsado un botón hasta que tiemblen y arrástrelo a donde quiera. «Hecho» lo guarda. Para tenerlos igual en otro aparato: «Opciones» → «Guardar y abrir» → «Botones y preferencias».' }
   ]
 };

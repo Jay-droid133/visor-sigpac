@@ -53,10 +53,16 @@ body.sin-cab #map:has(#chipCampo.on) #rotuloMapa, body.sin-cab #map:has(#barOrde
 #btBases{display:none;position:absolute;inset:0;background:none;border:0;padding:0;opacity:0;cursor:pointer}
 @media (pointer:coarse){#btBases{display:block}}
 #listaBases{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;position:fixed;z-index:3000;overflow-y:auto;overscroll-behavior:contain;background:#fff;color:var(--ink);border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.45);padding:0 0 4px}
-#listaBases .lb-cab{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px 6px 14px;background:#eef2f4;border-bottom:1px solid #cfd8dc;border-radius:10px 10px 0 0}
+#listaBases .lb-cab{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px 6px 14px;background:#eef2f4;border-bottom:1px solid #cfd8dc;border-radius:10px 10px 0 0}
 #listaBases .lb-cab b{font-size:15px;line-height:1.2}
-#listaBases .lb-cab button{width:auto;flex:none;min-height:44px;padding:6px 12px;border:1px solid var(--acc);border-radius:8px;background:#fff;color:var(--acc);font-size:15px;font-weight:600;white-space:nowrap}
-#listaBases .lb-cab button::before{content:'⇅';width:auto}
+#listaBases .lb-bus{position:relative;flex:1 0 100%;margin-left:-6px}
+#listaBases .lb-bus input{display:block;box-sizing:border-box;width:100%;height:44px;margin:0;padding:6px 46px 6px 12px;border:1px solid var(--acc);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:16px}
+#listaBases .lb-bus button{position:absolute;top:0;right:0;width:44px;min-height:44px;padding:0;justify-content:center;border:0;background:none;color:#5b6770;font-size:18px}
+#listaBases .lb-bus button[hidden]{display:none}
+#listaBases .lb-bus button::before{content:none}
+#listaBases .lb-no{margin:0;padding:16px 14px;font-size:16px;color:#5b6770;overflow-wrap:anywhere}
+#listaBases .lb-cab #btOrdB{width:auto;flex:none;min-height:44px;padding:6px 12px;border:1px solid var(--acc);border-radius:8px;background:#fff;color:var(--acc);font-size:15px;font-weight:600;white-space:nowrap}
+#listaBases .lb-cab #btOrdB::before{content:'⇅';width:auto}
 #listaBases button{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:9px 14px;border:0;border-radius:0;border-bottom:1px solid #e7ebee;background:none;color:inherit;font-size:16px;line-height:1.25;text-align:left;overflow-wrap:anywhere}
 #listaBases .lb-l button:last-child{border-bottom:0}
 #listaBases button::before{content:'';flex:none;width:16px;font-weight:700;color:var(--acc)}
@@ -1233,7 +1239,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '20/12/2026 (229)';
+const VERSION = '20/12/2026 (230)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -2548,7 +2554,7 @@ function verCasilla(llevar) {
     else if (map && e.closest('#map .leaflet-popup')) { const t = e.closest('.leaflet-popup').getBoundingClientRect(), q = e.getBoundingClientRect(), tope = arriba + 8;
       const baja = Math.min((t.bottom - t.top < fin - tope ? t.bottom : q.bottom) - fin + 8, q.top - tope); if (baja > 1) map.panBy(GIRO.b ? rotPt(0, baja, GIRO.b) : [0, baja], { animate: false }); }
   }
-  colocarDesp();
+  colocarDesp(); if ($('#listaBases')) colocarListaBases();
 }
 document.addEventListener('focusin', e => {
   clearTimeout(TEC.t); if (!esTexto(e.target) || !pantTactil()) { TEC.t = setTimeout(() => { if (!esTexto(document.activeElement)) { TEC.sup = false; verCasilla(); } }, 150); return; }
@@ -6815,9 +6821,12 @@ $('#selBase').onchange = e => { ponerDibujo(false);  S.cur = e.target.value; gua
 function abrirListaBases() {
   if ($('#listaBases')) { cerrarListaBases(); return; }
   const bt = $('#btBases'), sel = $('#selBase'), d = document.createElement('div'); d.id = 'listaBases'; basesAlDia();
-  d.innerHTML = `<div class="lb-cab"><b id="lbTit">Bases del dispositivo</b>${sel.options.length > 1 ? '<button type="button" id="btOrdB"></button>' : ''}</div><div class="lb-l" role="listbox" aria-labelledby="lbTit"></div>`;
-  const filas = () => { const bo = $('#btOrdB', d), t = ORD_BASES[ordBases()]; if (bo) { bo.textContent = 'Orden: ' + t; bo.setAttribute('aria-label', `Ordenadas por ${t}. Cambiar el orden`); } $('.lb-l', d).innerHTML = [...sel.options].map(o => `<button type="button" role="option" data-b="${esc(o.value)}"${o.value === sel.value ? ' class="sel" aria-selected="true"' : ' aria-selected="false"'}>${S.bases[o.value] && sinGrabar(S.bases[o.value]) ? '<i class="sgp" role="img" aria-label="Sin grabar en SharePoint:"></i>' : ''}<span>${esc((S.bases[o.value] || {}).nombre || o.textContent)}</span></button>`).join(''); };
+  d.innerHTML = `<div class="lb-cab"><b id="lbTit">Bases del dispositivo</b>${sel.options.length > 1 ? '<button type="button" id="btOrdB"></button><div class="lb-bus"><input id="inBusB" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Buscar: nombre, finca…" aria-label="Buscar en las bases del dispositivo"><button type="button" id="btBusX" aria-label="Borrar lo escrito" hidden>✕</button></div>' : ''}</div><div class="lb-l" role="listbox" aria-labelledby="lbTit"></div>`;
+  const inB = $('#inBusB', d), busca = () => { const pal = sinTildes(inB ? inB.value : '').split(/\s+/).filter(Boolean); return o => { if (!pal.length) return true; const b = S.bases[o.value], t = sinTildes(b ? b.nombre + ' ' + resumenSP(b) : o.textContent); return pal.every(x => t.includes(x)); }; };
+  const filas = () => { if (inB) $('#btBusX', d).hidden = !inB.value; const bo = $('#btOrdB', d), t = ORD_BASES[ordBases()]; if (bo) { bo.textContent = 'Orden: ' + t; bo.setAttribute('aria-label', `Ordenadas por ${t}. Cambiar el orden`); } $('.lb-l', d).innerHTML = [...sel.options].filter(busca()).map(o => `<button type="button" role="option" data-b="${esc(o.value)}"${o.value === sel.value ? ' class="sel" aria-selected="true"' : ' aria-selected="false"'}>${S.bases[o.value] && sinGrabar(S.bases[o.value]) ? '<i class="sgp" role="img" aria-label="Sin grabar en SharePoint:"></i>' : ''}<span>${esc((S.bases[o.value] || {}).nombre || o.textContent)}</span></button>`).join('') || `<p class="lb-no" role="status">Ninguna base con «${esc(inB.value.trim())}».</p>`; };
   filas();
+  if (inB) { inB.oninput = () => { filas(); d.scrollTop = 0; }; $('#btBusX', d).onclick = () => { inB.value = ''; inB.oninput(); inB.focus(); };
+    inB.onkeydown = e => { if (e.key !== 'Enter') return; e.preventDefault(); const q = $$('button[data-b]', d); if (inB.value.trim() && q.length === 1) q[0].click(); else inB.blur(); }; }
   d.addEventListener('click', e => { if (e.target.closest('#btOrdB')) { const k = Object.keys(ORD_BASES); ponerOrdBases(k[(k.indexOf(ordBases()) + 1) % k.length]); filas(); d.scrollTop = 0; return; }
     const x = e.target.closest('button[data-b]'); if (!x) return; cerrarListaBases(); if (x.dataset.b !== sel.value) { sel.value = x.dataset.b; sel.dispatchEvent(new Event('change', { bubbles: true })); } });
   const mb = $('#menuBase'); if (mb) mb.open = false;
@@ -6826,7 +6835,7 @@ function abrirListaBases() {
 }
 function colocarListaBases() {
   const d = $('#listaBases'); if (!d) return; const q = $('#btBases').getBoundingClientRect(); if (!q.width) { cerrarListaBases(); return; }
-  const an = Math.min(innerWidth - 16, Math.max(q.width, 420)); d.style.width = an + 'px'; d.style.left = Math.max(8, Math.min(innerWidth - 8 - an, q.left)) + 'px'; d.style.top = q.bottom + 4 + 'px'; d.style.maxHeight = Math.max(120, innerHeight - q.bottom - 16) + 'px';
+  const an = Math.min(innerWidth - 16, Math.max(q.width, 420)); d.style.width = an + 'px'; d.style.left = Math.max(8, Math.min(innerWidth - 8 - an, q.left)) + 'px'; d.style.top = q.bottom + 4 + 'px'; d.style.maxHeight = Math.max(120, innerHeight - TEC.h - q.bottom - 16) + 'px';
 }
 function cerrarListaBases() { const d = $('#listaBases'); if (d) d.remove(); $('#btBases').setAttribute('aria-expanded', 'false'); }
 $('#btBases').onclick = abrirListaBases;

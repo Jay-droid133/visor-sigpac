@@ -185,6 +185,7 @@ button.num:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media (pointer:coarse){#desp{font-size:16px}#desp .o{padding:10px 14px}}
 .fila input::placeholder{color:#a3acb3;font-weight:400;font-size:12px}
 .fila .sup{text-align:right;font-weight:700;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums;overflow:hidden}
+.fila:where(:nth-child(odd)){background:#e9edf0}
 .fila.load .sup{color:var(--mut);font-weight:400}
 .fila.bad{background:var(--red-bg)}
 .fila.bad .sup{color:#b00400;font-size:11px}
@@ -1246,7 +1247,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '20/12/2026 (242)';
+const VERSION = '20/12/2026 (243)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',

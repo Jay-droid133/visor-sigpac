@@ -734,6 +734,7 @@ body.sin-barra #resumenMapa{pointer-events:auto;cursor:pointer}
 #map .leaflet-top.leaflet-left.rejilla{position:absolute;top:0;left:0;right:0;bottom:0;display:block;max-height:none;transition:none;transform:none;pointer-events:none;touch-action:auto}
 #map .leaflet-top.leaflet-left.rejilla>.leaflet-control{position:absolute;margin:0;pointer-events:auto;transition:transform .2s ease;touch-action:none}
 #map.sin-botones .rejilla>.z-izq,#map.sin-botones-der .rejilla>.z-der{transform:translateX(var(--fuera,0));pointer-events:none}
+#map.sin-trans .rejilla>.leaflet-control{transition:none!important}
 #map.sin-zoom .leaflet-control-zoom{display:none!important}
 .ctl button#btBrujula.girado{background:#ffe066}
 #map.campo1 .cam:not(.cam-q) #btQuitarP,#map.campo1 .cam.cam-q #btElegir{display:none}
@@ -1241,7 +1242,7 @@ function utmDe(lat, lon) { const h = S.ajustes.huso === 'auto' ? null : +S.ajust
 const fUTM = u => `X ${Math.round(u.x)} · Y ${Math.round(u.y)}`;
 const fUTMcopia = u => `X: ${Math.round(u.x)}  Y: ${Math.round(u.y)}  Huso ${u.h} (ETRS89)`;
 
-const VERSION = '20/12/2026 (235)';
+const VERSION = '20/12/2026 (236)';
 const SIGPAC = 'https://sigpac-hubcloud.es';
 const PROV = { 1: 'Araba/Álava', 2: 'Albacete', 3: 'Alicante', 4: 'Almería', 5: 'Ávila', 6: 'Badajoz', 7: 'Illes Balears', 8: 'Barcelona', 9: 'Burgos', 10: 'Cáceres',
   11: 'Cádiz', 12: 'Castellón', 13: 'Ciudad Real', 14: 'Córdoba', 15: 'A Coruña', 16: 'Cuenca', 17: 'Girona', 18: 'Granada', 19: 'Guadalajara', 20: 'Gipuzkoa',
@@ -4607,6 +4608,11 @@ function ponerBotonesDerOcultos(si, sinGuardar) {
   if (antes !== !!si) { rotuloLuego(); reencuadrar(320); setTimeout(colocarResumen, 260); }
   if (!sinGuardar) { S.ajustes.sinBotonesDer = !!si; guardar(); }
 }
+function sacarPorOtroLado() {
+  const c = map.getContainer(), k = c.classList; k.add('sin-trans', 'sin-botones', 'sin-botones-der');
+  ponerMano(enEspejo() ? 'izq' : 'der', 320); void c.offsetWidth; k.remove('sin-trans');
+  ponerBotonesOcultos(false); ponerBotonesDerOcultos(false);
+}
 function prepararDeslizarBotones() {
   const col = map._controlCorners.topleft, c = map.getContainer();
   c.insertAdjacentHTML('beforeend', '<button id="asaBotones" title="Mostrar los botones" aria-label="Mostrar los botones del mapa">›</button><button id="asaBotonesDer" title="Mostrar los botones" aria-label="Mostrar los botones de la derecha del mapa">‹</button>');
@@ -4626,7 +4632,7 @@ function prepararDeslizarBotones() {
     if (Math.abs(dx) > ini.lim && Math.abs(dy) < Math.abs(dx) && Math.sign(dx) === ini.hacia) {
       tragar = !ini.pos;
       if (ini.acc === 'izq') ponerBotonesOcultos(true); else if (ini.acc === 'der') ponerBotonesDerOcultos(true);
-      else if (ini.acc === 'otro') { ponerBotonesOcultos(false); ponerBotonesDerOcultos(false); ponerMano(enEspejo() ? 'izq' : 'der'); }
+      else if (ini.acc === 'otro') sacarPorOtroLado();
       else if (ini.acc === 'asaIzq') ponerBotonesOcultos(false); else ponerBotonesDerOcultos(false);
       if ((ini.acc === 'izq' || ini.acc === 'der') && !enPantallaCompleta() && !FULL_AUTO.no) ini.full = true; else fin();
     }
@@ -4736,9 +4742,9 @@ function filasBot(k) {
 }
 function enEspejo() { return S.ajustes.mano === 'der'; }
 function aIzq(ci, R) { return enEspejo() ? R.nc - 1 - ci : ci; }
-function ponerMano(m) {
+function ponerMano(m, espera = 60) {
   S.ajustes.mano = m === 'der' ? 'der' : 'izq'; guardar(); pintarMano();
-  if (map) { colocarRejilla(); reencuadrar(60); }
+  if (map) { colocarRejilla(); reencuadrar(espera); }
   toast(S.ajustes.mano === 'der' ? 'Mano derecha: los botones, en espejo.' : 'Mano izquierda: los botones, como siempre.', '', 4000);
 }
 function pintarMano() {
